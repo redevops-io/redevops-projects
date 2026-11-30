@@ -1,19 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import type { DataClient } from "../data/client";
 import type { Section } from "./Rail";
-import type { SidekickContext } from "../data/types";
+import type { SidekickContext, SidekickReply } from "../data/types";
+import type { ContextApi, FollowupContext, FollowupProposal } from "../data/context";
+import { Citations, Followups, ShapedBy } from "./SidekickExtras";
 import { deployment } from "../data/deployment";
 
-interface Msg { who: "you" | "sk"; text: string; actions?: { label: string; kind: string; ref?: string }[]; }
+interface Msg {
+  who: "you" | "sk"; text: string; actions?: { label: string; kind: string; ref?: string }[];
+  // only the installed app sends these; a reply without them is drawn as it always was
+  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { proposals?: FollowupProposal[]; shaped?: FollowupContext };
+}
+
+function extrasOf(r: SidekickReply): Msg["extras"] {
+  const f = r.followups;
+  const proposals = Array.isArray(f) ? f : f?.proposals;
+  const shaped = r.context ?? (f && !Array.isArray(f) ? f.context : undefined);
+  if (!r.citations?.length && !proposals?.length && !shaped) return undefined;
+  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, proposals, shaped };
+}
 
 // A seed carries a suggested prompt into the panel. `send:false` pre-fills the input and
 // focuses it (the user edits before sending); `send:true` submits immediately so the panel
 // opens straight onto the answer. `nonce` lets the same text re-trigger and is consumed once.
 export interface SidekickSeed { text: string; send: boolean; nonce: number; }
 
-export function Sidekick({ open, ctx, client, onClose, seed, go }:
+export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEntry }:
   { open: boolean; ctx: SidekickContext; client: DataClient; onClose: () => void;
-    seed?: SidekickSeed | null; go?: (s: Section) => void }) {
+    seed?: SidekickSeed | null; go?: (s: Section) => void;
+    /** the installed app's context routes, when it offers them (follow-ups are applied through them) */
+    context?: ContextApi | null; openEntry?: (id: string) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -43,7 +59,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go }:
     setInput("");
     try {
       const reply = await client.askSidekick(ctx, text);
-      setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions }]);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // a refused or failed request must be said, not swallowed: the person asked something and is waiting
       const why = (e as { status?: number })?.status === 401 || (e as { status?: number })?.status === 403
@@ -78,6 +94,9 @@ export function Sidekick({ open, ctx, client, onClose, seed, go }:
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.who}`}>
               {m.text}
+              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} />}
+              {m.extras?.proposals && <Followups proposals={m.extras.proposals} api={context ?? null} />}
+              {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (
                 <div className="acts">
                   {m.actions.map((a, j) => (

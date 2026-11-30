@@ -1,0 +1,738 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+import { MockDataClient, type DataClient } from "./data/client";
+import { makeDesktopApi } from "./data/desktop";
+import { makeContextApi } from "./data/context";
+import { Sidekick } from "./components/Sidekick";
+
+// The installed app's "Your context" screens and the Sidekick panel's new reply fields, against a router that stands in
+// for the app's routes (mocked fetch, as in Desktop.test.tsx). Every request is recorded so bodies can be asserted.
+class Fail { constructor(public status: number, public error: string, public detail: string) {} }
+interface Call { method: string; path: string; search: string; body: any }
+
+const DECL = {
+  capabilities: [{
+    capability_id: "invoice_followup", title: "Invoice follow-ups", summary: "What happens after an invoice goes out.", terms: [], keys: [
+      { key: "followup.owner", role: "preference", type: "string", description: "Who owns the follow-up", scopes: ["global", "app", "workflow"], default: "Me", choices: null, effect: "" },
+      { key: "followup.days", role: "preference", type: "integer", description: "Days until it is due", scopes: ["global", "workflow"], default: 14, choices: null, minimum: 1, maximum: 90, effect: "" },
+      { key: "followup.tone", role: "preference", type: "string", description: "How the message sounds", scopes: ["global", "app", "workflow"], choices: ["friendly", "formal"], effect: "" },
+      { key: "followup.max_amount", role: "constraint", type: "integer", description: "Never propose a follow-up above", scopes: ["workflow"], choices: null, minimum: 0, maximum: 1000000, restrictive: true, effect: "Bigger invoices are left for you." },
+      { key: "followup.rules", role: "convention", type: "object", description: "Your own workflows", scopes: ["global"], choices: null, effect: "" },
+    ],
+  }],
+  applications: [
+    { id: "invoices", name: "Invoices", collections: [{ name: "invoices", fields: [
+      { name: "status", type: "choice", required: true, choices: ["sent", "paid", "overdue"] }, { name: "amount", type: "number", required: false, choices: null }, { name: "customer", type: "text", required: false, choices: null }] }] },
+    { id: "tasks", name: "Tasks", collections: [{ name: "tasks", fields: [
+      { name: "title", type: "text", required: true, choices: null }, { name: "owner", type: "text", required: false, choices: null }, { name: "due", type: "date", required: false, choices: null }] }] },
+  ],
+  kinds: ["preference", "rule", "convention", "objective", "term", "note"], scopes: ["global", "app", "workflow"],
+};
+
+const entry = (id: string, over: Record<string, unknown>) => ({ id, kind: "preference", level: "global", ref: "", key: "", value: null, text: "", enabled: true, source: "user", created: 1, updated: 1, version: 1, ...over });
+const ENTRIES = () => [
+  entry("e1", { key: "followup.owner", value: "Dana" }),
+  entry("e2", { key: "followup.days", value: 21, level: "workflow", ref: "invoice_followup" }),
+  entry("e3", { kind: "rule", key: "followup.max_amount", value: 5000, level: "workflow", ref: "invoice_followup" }),
+  entry("e4", { kind: "term", key: "net 30", value: "pay within 30 days", level: "app", ref: "invoices" }),
+  entry("e5", { kind: "note", text: "Dana is away in August" }),
+  entry("e6", { kind: "convention", key: "followup.rules", value: { id: "chase", title: "Chase overdue", when: { app: "invoices", collection: "invoices", field: "status", equals: "overdue" }, then: [{ app: "tasks", collection: "tasks", values: { title: "Call {customer}" } }] } }),
+  entry("e7", { kind: "objective", text: "Get paid inside 30 days" }),
+];
+const stateOf = (entries: any[], over: Record<string, unknown> = {}) => ({
+  state: "ok", detail: "", revision: 1, entries, by_kind: {}, limit: 200, location: "/Users/someone/.rails/context.json",
+  storage_note: "Your context is kept on this computer only.", conflicts: [], ...over,
+});
+const EGRESS = () => ({ state: "ok", endpoints: [], environment: [], local_only: true, note: "", categories: {
+  question: "The question you ask", context: "What you told Sidekick about how you work", knowledge: "Passages from your documents", app_state: "Records from your applications" } });
+
+function world(over: { features?: Record<string, boolean>; state?: any; egress?: any } = {}) {
+  const w = {
+    calls: [] as Call[],
+    features: { approvals: false, agents: false, applications: false, context: true, ...over.features } as Record<string, boolean>,
+    state: over.state ?? stateOf(ENTRIES()),
+    egress: over.egress ?? EGRESS(),
+    handlers: {} as Record<string, (body: any, url: URL) => unknown>,
+    on(route: string, f: (body: any, url: URL) => unknown) { w.handlers[route] = f; },
+    count(prefix: string) { return w.calls.filter((c) => c.path.startsWith(prefix)).length; },
+    to(route: string) { return w.calls.filter((c) => `${c.method} ${c.path}` === route); },
+  };
+  const defaults: Record<string, (b: any, u: URL) => unknown> = {
+    "GET /api/desktop": () => w.features,
+    "GET /api/approvals": () => ({ waiting: [], recent: [], problems: [] }),
+    // the real shapes: the header carries only counts; the list and the clashes are at /entries
+    "GET /api/context/state": () => ({ ...w.state, entries: w.state.entries.length, conflicts: w.state.conflicts.length }),
+    "GET /api/context/entries": () => ({ state: { state: w.state.state, detail: w.state.detail }, entries: w.state.entries, conflicts: w.state.conflicts }),
+    "GET /api/context/declarations": () => DECL,
+    "GET /api/model-egress": () => w.egress,
+    "GET /api/context/locations": () => ({ locations: [], note: "" }),
+  };
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "http://app.local");
+    const method = (init?.method ?? "GET").toUpperCase();
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    w.calls.push({ method, path: url.pathname, search: url.search, body });
+    let h = w.handlers[`${method} ${url.pathname}`] ?? defaults[`${method} ${url.pathname}`];
+    if (!h) {
+      const en = /^\/api\/context\/entries\/([^/]+)(\/enabled)?$/.exec(url.pathname);
+      if (en) {
+        const e = w.state.entries.find((x: any) => x.id === decodeURIComponent(en[1]));
+        if (method === "POST" && en[2]) h = () => { e.enabled = body.enabled; return { entry: e }; };
+        if (method === "DELETE") h = () => { w.state.entries = w.state.entries.filter((x: any) => x !== e); return { deleted: true }; };
+        if (method === "PUT") h = () => { Object.assign(e, body, { version: e.version + 1 }); return { entry: e }; };
+      }
+      if (method === "POST" && url.pathname === "/api/context/entries") h = () => { const e = entry(`n${w.state.entries.length + 1}`, body); w.state.entries.push(e); return { entry: e, declared_by: ["invoice_followup"], conflicts: [] }; };
+    }
+    if (!h) return new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
+    const out = h(body, url);
+    if (out instanceof Fail) return new Response(JSON.stringify({ detail: { error: out.error, detail: out.detail } }), { status: out.status });
+    return new Response(JSON.stringify(out), { status: 200 });
+  });
+  return { w, fetchMock: fetchMock as unknown as typeof fetch };
+}
+
+const show = async (desktop: ReturnType<typeof makeDesktopApi> | null, hash = "#/context", client: DataClient = new MockDataClient()) => {
+  window.location.hash = hash;
+  render(<App client={client} desktop={desktop} />);
+  await act(async () => { await Promise.resolve(); });
+};
+const open = async (w: ReturnType<typeof world>, hash = "#/context", client?: DataClient) => {
+  await show(makeDesktopApi("/", w.fetchMock), hash, client);
+  await screen.findByRole("heading", { level: 1, name: "Your context" });
+};
+const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+const nav = () => screen.getByRole("navigation", { name: "Primary" });
+const last = (w: ReturnType<typeof world>, route: string) => { const c = w.w.to(route); return c[c.length - 1]; };
+
+beforeEach(() => { localStorage.clear(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("the screen is offered only where the app says so", () => {
+  it("an installed app without the flag, and a hosted page, show no new entry and make no new request", async () => {
+    const w = world({ features: { approvals: true, agents: true, applications: true, context: false } });
+    await show(makeDesktopApi("/", w.fetchMock), "#/today");
+    await waitFor(() => expect(within(nav()).getByRole("button", { name: /Approvals/ })).toBeTruthy());
+    expect(within(nav()).queryByRole("button", { name: /Your context/ })).toBeNull();
+    cleanup();
+    await show(makeDesktopApi("/", w.fetchMock), "#/context");
+    expect(await screen.findByText("This screen is part of the installed app.")).toBeTruthy();
+    await act(async () => { await Promise.resolve(); });
+    const asked = w.w.calls.map((c) => c.path);
+    expect(asked.some((p) => p.startsWith("/api/context") || p.startsWith("/api/model-egress") || p.startsWith("/api/workflows"))).toBe(false);
+    cleanup();
+    await show(null, "#/context");
+    expect(within(nav()).queryByRole("button", { name: /Your context/ })).toBeNull();
+    expect(screen.getByText("This screen is part of the installed app.")).toBeTruthy();
+  });
+
+  it("an installed app with the flag offers it beside Approvals, Agents and Applications", async () => {
+    const w = world({ features: { approvals: true, agents: true, applications: true, context: true } });
+    await open(w, "#/today").catch(() => {});
+    expect(await within(nav()).findByRole("button", { name: "Your context" })).toBeTruthy();
+  });
+});
+
+describe("what Sidekick knows", () => {
+  it("is grouped by kind, in plain words, with the reach of each entry", async () => {
+    const w = world();
+    await open(w);
+    for (const h of ["Preferences", "Rules", "Workflows you defined", "Objectives", "Your words", "Notes"]) expect(screen.getByRole("heading", { name: h })).toBeTruthy();
+    expect(screen.getByText("Who owns the follow-up")).toBeTruthy();
+    expect(screen.getByText("“net 30” means “pay within 30 days”")).toBeTruthy();
+    expect(screen.getByText("In the Invoices application")).toBeTruthy();
+    expect(screen.getAllByText(/^Everywhere/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/In the workflow “Invoice follow-ups”/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/What it does: Bigger invoices are left for you/)).toBeTruthy();
+    expect(screen.getByText(/Your context is kept on this computer only/)).toBeTruthy();
+    expect(screen.getByText("/Users/someone/.rails/context.json")).toBeTruthy();
+    const text = document.body.textContent ?? "";
+    for (const jargon of ["followup.owner", "invoice_followup", "capability id", "e1"]) expect(text).not.toContain(jargon);
+  });
+
+  it("switches an entry on and off, and deletes with an inline confirmation (no browser dialog)", async () => {
+    const w = world();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await open(w);
+    const sw = screen.getByRole("switch", { name: "Use: Who owns the follow-up" }) as HTMLInputElement;
+    expect(sw.checked).toBe(true);
+    fireEvent.click(sw);
+    await waitFor(() => expect(last(w, "POST /api/context/entries/e1/enabled")?.body).toEqual({ enabled: false }));
+    await waitFor(() => expect((screen.getByRole("switch", { name: "Use: Who owns the follow-up" }) as HTMLInputElement).checked).toBe(false));
+    expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete: Dana is away in August" }));
+    expect(w.w.to("DELETE /api/context/entries/e5")).toHaveLength(0);                    // asked first
+    fireEvent.click(screen.getByRole("button", { name: "Delete now" }));
+    await waitFor(() => expect(w.w.to("DELETE /api/context/entries/e5")).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText("Dana is away in August")).toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("shows clashing entries side by side and keeps one by switching the others off", async () => {
+    const entries = [...ENTRIES(), entry("e8", { key: "followup.owner", value: "Sam" })];
+    const w = world({ state: stateOf(entries, { conflicts: [{ kind: "preference", level: "global", ref: "", key: "followup.owner", entry_ids: ["e1", "e8"] }] }) });
+    await open(w);
+    const banner = screen.getByRole("region", { name: "Entries that disagree" });
+    expect(within(banner).getByText("Dana")).toBeTruthy();
+    expect(within(banner).getByText("Sam")).toBeTruthy();
+    expect(within(banner).getAllByRole("button", { name: /^Keep this one/ })).toHaveLength(2);
+    fireEvent.click(within(banner).getByRole("button", { name: /Keep this one: Who owns the follow-up Sam/ }));
+    await waitFor(() => expect(w.w.to("POST /api/context/entries/e1/enabled")).toHaveLength(1));
+    expect(last(w, "POST /api/context/entries/e1/enabled").body).toEqual({ enabled: false });
+    expect(w.w.to("POST /api/context/entries/e8/enabled")).toHaveLength(0);
+  });
+
+  it("an unusable store says so, disables every edit control, and starts again only after a confirmation", async () => {
+    const w = world({ state: stateOf([], { state: "corrupt", detail: "The file ended in the middle." }) });
+    w.w.on("POST /api/context/recover", () => { w.w.state = stateOf([]); return { recovered: true }; });
+    await open(w);
+    expect(screen.getByText(/Your saved context is damaged/)).toBeTruthy();
+    expect(screen.getByText("The file ended in the middle.")).toBeTruthy();
+    tab("Add or edit");
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    tab("Workflows you define");
+    expect((screen.getByRole("button", { name: "Save workflow" }) as HTMLButtonElement).disabled).toBe(true);
+    tab("Remove everything");
+    expect((screen.getByLabelText(/To confirm, type/) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    expect(w.w.to("POST /api/context/recover")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, start again" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/recover")).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText(/Your saved context is damaged/)).toBeNull());
+  });
+
+  it("controls are disabled for a newer version too, and the list's own switches cannot be used", async () => {
+    const w = world({ state: stateOf(ENTRIES(), { state: "newer_version", detail: "" }) });
+    await open(w);
+    expect(screen.getByText(/written by a newer version/)).toBeTruthy();
+    expect((screen.getByRole("switch", { name: "Use: Who owns the follow-up" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Edit: Who owns the follow-up" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Delete: Who owns the follow-up" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("adding and changing an entry", () => {
+  it("is built from the declarations, offers only the reach a setting allows, and sends what was typed", async () => {
+    const w = world();
+    w.w.on("POST /api/context/entries", (b) => { const e = entry("n9", b); w.w.state.entries.push(e); return { entry: e, declared_by: [], conflicts: [], warning: "No workflow uses this key yet, so it changes nothing for now." }; });
+    await open(w);
+    tab("Add or edit");
+    expect(screen.getByRole("option", { name: "Invoice follow-ups" })).toBeTruthy();
+    const days = screen.getByLabelText(/^Days until it is due/) as HTMLInputElement;
+    // nothing filled in yet: every reach any setting allows is offered
+    expect(screen.getByRole("radio", { name: "One application" })).toBeTruthy();
+    fireEvent.change(days, { target: { value: "30" } });
+    expect(screen.getByRole("radio", { name: "Everywhere" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "One application" })).toBeNull();            // days may not be set per application
+    fireEvent.change(screen.getByLabelText(/^Never propose a follow-up above/), { target: { value: "2000" } });
+    expect(screen.queryByRole("radio", { name: "Everywhere" })).toBeNull();                  // the rule is for one workflow only
+    expect(screen.getByRole("radio", { name: "This workflow only" })).toBeTruthy();
+    expect(screen.getByText(/What it does: Bigger invoices are left for you/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^Never propose a follow-up above/), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("radio", { name: "This workflow only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/entries")).toHaveLength(1));
+    expect(w.w.to("POST /api/context/entries")[0].body).toEqual({ kind: "preference", level: "workflow", ref: "invoice_followup", key: "followup.days", value: 30 });
+    expect(await screen.findByText(/No workflow uses this key yet/)).toBeTruthy();
+  });
+
+  it("sends a rule as a rule and a choice as the choice", async () => {
+    const w = world();
+    await open(w);
+    tab("Add or edit");
+    fireEvent.change(screen.getByLabelText(/^How the message sounds/), { target: { value: "formal" } });
+    fireEvent.change(screen.getByLabelText(/^Never propose a follow-up above/), { target: { value: "750" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/entries")).toHaveLength(2));
+    const bodies = w.w.to("POST /api/context/entries").map((c) => c.body);
+    expect(bodies).toContainEqual({ kind: "preference", level: "workflow", ref: "invoice_followup", key: "followup.tone", value: "formal" });
+    expect(bodies).toContainEqual({ kind: "rule", level: "workflow", ref: "invoice_followup", key: "followup.max_amount", value: 750 });
+  });
+
+  it("refuses a number outside the declared range before asking the app", async () => {
+    const w = world();
+    await open(w);
+    tab("Add or edit");
+    fireEvent.change(screen.getByLabelText(/^Days until it is due/), { target: { value: "400" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter 90 or less.")).toBeTruthy();
+    expect(w.w.to("POST /api/context/entries")).toHaveLength(0);
+  });
+
+  it("says in plain words why the app refused", async () => {
+    const w = world();
+    const refuse = (error: string, detail = "server words") => w.w.on("POST /api/context/entries", () => new Fail(422, error, detail));
+    await open(w);
+    tab("Add or edit");
+    const owner = () => screen.getByLabelText(/^Who owns the follow-up/);
+    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    refuse("reserved_key"); fireEvent.change(owner(), { target: { value: "x" } }); save();
+    expect(await screen.findByText("Context shapes what is suggested; it cannot change approvals, permissions, policy, sending of data or passwords.")).toBeTruthy();
+    refuse("secret_detected"); save();
+    expect(await screen.findByText("This looks like a password or key. Keep those in your credential store; write only its name here.")).toBeTruthy();
+    refuse("bad_key"); save();
+    expect(await screen.findByText(/Sidekick does not know that setting/)).toBeTruthy();
+    refuse("bad_value", "That value is too long for this setting."); save();
+    expect(await screen.findByText("That value is too long for this setting.")).toBeTruthy();
+  });
+
+  it("changes an entry with the version it was opened at, and asks for a reload when it is stale", async () => {
+    const w = world();
+    await open(w);
+    fireEvent.click(screen.getByRole("button", { name: "Edit: Days until it is due" }));
+    const days = await screen.findByLabelText(/^Days until it is due/) as HTMLInputElement;
+    expect(days.value).toBe("21");
+    fireEvent.change(days, { target: { value: "30" } });
+    w.w.on("PUT /api/context/entries/e2", () => new Fail(409, "stale", "changed"));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/changed somewhere else since you opened it/)).toBeTruthy();
+    expect(last(w, "PUT /api/context/entries/e2").body).toEqual({ version: 1, value: 30 });
+    delete w.w.handlers["PUT /api/context/entries/e2"];
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.getByText("Saved.")).toBeTruthy());
+  });
+
+  it("adds the person's own words and a note", async () => {
+    const w = world();
+    await open(w);
+    tab("Add or edit");
+    fireEvent.change(screen.getByLabelText(/^What would you like to customise/), { target: { value: "term" } });
+    fireEvent.change(screen.getByLabelText(/^Your word/), { target: { value: "PO" } });
+    fireEvent.change(screen.getByLabelText(/^What it means/), { target: { value: "purchase order" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/entries")).toHaveLength(1));
+    expect(w.w.to("POST /api/context/entries")[0].body).toEqual({ kind: "term", level: "global", ref: "", key: "PO", value: "purchase order" });
+  });
+
+  it("a link to an entry opens its edit form", async () => {
+    const w = world();
+    await open(w, "#/context/e2");
+    expect(((await screen.findByLabelText(/^Days until it is due/)) as HTMLInputElement).value).toBe("21");
+  });
+});
+
+describe("workflows you define", () => {
+  const pick = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  async function fillRule() {
+    tab("Workflows you define");
+    fireEvent.change(screen.getByLabelText(/^Name of the workflow/), { target: { value: "Chase unpaid invoice" } });
+    pick(/^In this application/, "invoices");
+    pick(/^A new or changed item in this list/, "invoices");
+    pick(/^Where this field/, "status");
+    pick(/^is/, "overdue");
+    pick("Step 1: application", "tasks");
+    pick("Step 1: list", "tasks");
+  }
+
+  it("builds exactly the documented rule from a form, with placeholders from chips", async () => {
+    const w = world();
+    await open(w);
+    await fillRule();
+    expect(screen.getByRole("option", { name: "overdue" })).toBeTruthy();                   // a select, because the field has choices
+    const title = screen.getByLabelText(/^Step 1: Title/) as HTMLInputElement;
+    act(() => title.focus());
+    fireEvent.change(title, { target: { value: "Chase " } });
+    fireEvent.click(screen.getByRole("button", { name: "Step 1: insert customer" }));
+    expect(title.value).toBe("Chase {customer}");
+    const owner = screen.getByLabelText(/^Step 1: Owner/) as HTMLInputElement;
+    act(() => owner.focus());
+    fireEvent.click(screen.getByRole("button", { name: "Step 1: insert Owner" }));
+    expect(owner.value).toBe("{owner}");
+    const due = screen.getByLabelText(/^Step 1: Due/) as HTMLInputElement;
+    act(() => due.focus());
+    fireEvent.click(screen.getByRole("button", { name: "Step 1: insert Due date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/entries")).toHaveLength(1));
+    expect(w.w.to("POST /api/context/entries")[0].body).toEqual({
+      kind: "convention", key: "followup.rules",
+      value: {
+        id: "chase-unpaid-invoice", title: "Chase unpaid invoice",
+        when: { app: "invoices", collection: "invoices", field: "status", equals: "overdue" },
+        then: [{ app: "tasks", collection: "tasks", values: { title: "Chase {customer}", owner: "{owner}", due: "{due}" } }],
+      },
+    });
+  });
+
+  it("checks the rule before saving and shows the app's own words when it refuses one", async () => {
+    const w = world();
+    await open(w);
+    tab("Workflows you define");
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    expect(await screen.findByText("Give the workflow a name.")).toBeTruthy();
+    expect(w.w.to("POST /api/context/entries")).toHaveLength(0);
+    await fillRule();
+    fireEvent.change(screen.getByLabelText(/^Step 1: Title/), { target: { value: "Call {nobody}" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    expect(await screen.findByText(/\{nobody\} is not something Sidekick can fill in/)).toBeTruthy();
+    expect(w.w.to("POST /api/context/entries")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText(/^Step 1: Title/), { target: { value: "Call" } });
+    w.w.on("POST /api/context/entries", () => new Fail(422, "bad_rule", "A step writes to a list this application does not have."));
+    fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
+    expect(await screen.findByText("A step writes to a list this application does not have.")).toBeTruthy();
+  });
+
+  it("allows one to five steps", async () => {
+    const w = world();
+    await open(w);
+    tab("Workflows you define");
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Add another step" }));
+    expect((screen.getByRole("button", { name: "Add another step" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Five steps is the most.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove step 5" }));
+    expect((screen.getByRole("button", { name: "Add another step" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("what Sidekick will use", () => {
+  it("says what applies and, for what does not, why, in plain words", async () => {
+    const w = world();
+    w.w.on("GET /api/context/applied", () => ({
+      capability_id: "invoice_followup", convention_entries: [], values: {}, sources: {}, terms: { "net 30": "pay within 30 days" }, objectives: [{ entry_id: "e7", key: "", value: "Get paid inside 30 days", level: "global", ref: "" }],
+      applied: [{ entry_id: "e1", key: "followup.owner", value: "Dana", level: "global", ref: "", effect: "New follow-ups are given to Dana.", used_for: "owner" }],
+      skipped: [
+        { entry_id: "e2", reason: "overridden" }, { entry_id: "e3", reason: "contradicted_by_evidence" }, { entry_id: "e4", reason: "fact_not_settable" },
+        { entry_id: "e5", reason: "unknown_key" }, { entry_id: "e7", reason: "scope_not_supported" }],
+      conflicts: [], discrepancies: [{ key: "followup.days", entry_id: "e2", you_said: 21, evidence_says: 45 }],
+    }));
+    await open(w);
+    tab("What Sidekick will use");
+    expect(await screen.findByText(/New follow-ups are given to Dana/)).toBeTruthy();
+    expect(last(w, "GET /api/context/applied").search).toBe("?capability=invoice_followup");
+    expect(screen.getByText("Not used: another of your entries is more specific.")).toBeTruthy();
+    expect(screen.getByText("Not used: the application's own record says otherwise, and the record wins.")).toBeTruthy();
+    expect(screen.getByText("Not used: this is read from the application.")).toBeTruthy();
+    expect(screen.getAllByText("Not used: not used by this workflow.")).toHaveLength(2);
+    expect(screen.getByText(/For “Days until it is due” you said 21, but the application's own record says 45/)).toBeTruthy();
+    expect(within(screen.getByRole("heading", { name: "Your objectives in use" }).nextElementSibling as HTMLElement).getByText(/Get paid inside 30 days/)).toBeTruthy();
+    expect(within(screen.getByRole("heading", { name: "Your words in use" }).nextElementSibling as HTMLElement).getByText(/“net 30” means “pay within 30 days”/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^In this application/), { target: { value: "invoices" } });
+    await waitFor(() => expect(last(w, "GET /api/context/applied").search).toBe("?capability=invoice_followup&app_id=invoices"));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit: Who owns the follow-up" }));
+    expect(((await screen.findByLabelText(/^Who owns the follow-up/)) as HTMLInputElement).value).toBe("Dana");
+  });
+});
+
+describe("import and export", () => {
+  it("saves the pack as a file without leaving the computer", async () => {
+    const w = world();
+    const pack = JSON.stringify({ schema: "aos.context-pack/v1", count: 2, digest: "d", entries: [] });
+    w.w.on("GET /api/context/export", () => JSON.parse(pack));
+    const made: Blob[] = [];
+    (URL as any).createObjectURL = vi.fn((b: Blob) => { made.push(b); return "blob:fake"; });
+    (URL as any).revokeObjectURL = vi.fn();
+    const clicked: { download: string; href: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { clicked.push({ download: this.download, href: this.href }); });
+    await open(w);
+    tab("Import and export");
+    const before = w.w.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Save to a file" }));
+    expect(await screen.findByText(/Saved 2 entries to a file named your-context.json/)).toBeTruthy();
+    expect(clicked).toEqual([{ download: "your-context.json", href: "blob:fake" }]);
+    expect(made).toHaveLength(1);
+    expect(made[0].type).toBe("application/json");
+    expect(w.w.calls.slice(before).map((c) => `${c.method} ${c.path}`)).toEqual(["GET /api/context/export"]);
+  });
+
+  it("reviews a file first, then adds only what was chosen, switched off", async () => {
+    const w = world();
+    const pack = { schema: "aos.context-pack/v1", count: 3, digest: "d", entries: [{ a: 1 }, { b: 2 }, { c: 3 }] };
+    w.w.on("POST /api/context/import/review", () => ({ count: 3, new: 1, conflicts: 0, already_here: 1, refused: 1, entries: [
+      { index: 0, status: "new", kind: "preference", scope: "global", key: "followup.tone", value: "formal", text: "" },
+      { index: 1, status: "already_here", kind: "note", scope: "global", key: "", value: null, text: "Dana is away in August" },
+      { index: 2, status: "refused", code: "reserved_key", message: "Context cannot change approvals.", kind: "rule", scope: "global", key: "approvals.skip", value: true, text: "" }] }));
+    w.w.on("POST /api/context/import/apply", () => ({ added: 1, ids: ["x1"], enabled: false, message: "They are switched off." }));
+    await open(w);
+    tab("Import and export");
+    expect(screen.getByText(/Everything you bring in arrives switched off/)).toBeTruthy();
+    const input = screen.getByLabelText(/^File saved from Your context/) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([JSON.stringify(pack)], "mine.json", { type: "application/json" })] } });
+    const table = await screen.findByRole("table", { name: "What is in the file" });
+    expect(w.w.to("POST /api/context/import/review")[0].body).toEqual({ pack });
+    expect(w.w.to("POST /api/context/import/apply")).toHaveLength(0);                        // reviewing writes nothing
+    expect(within(table).getByText("New")).toBeTruthy();
+    expect(within(table).getByText("Already here")).toBeTruthy();
+    expect(within(table).getByText("Refused").closest("td")!.textContent).toContain("Context cannot change approvals.");
+    const boxes = within(table).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => [b.checked, b.disabled])).toEqual([[true, false], [false, true], [false, true]]);
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 entry, switched off" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/import/apply")).toHaveLength(1));
+    expect(w.w.to("POST /api/context/import/apply")[0].body).toEqual({ pack, indexes: [0] });
+    expect(await screen.findByText(/Added 1 entry, all switched off/)).toBeTruthy();
+    expect(screen.getByText(/Turn each one on, one by one/)).toBeTruthy();
+  });
+
+  it("says when the file is not one of ours, without asking the app", async () => {
+    const w = world();
+    await open(w);
+    tab("Import and export");
+    fireEvent.change(screen.getByLabelText(/^File saved from Your context/), { target: { files: [new File(["not json"], "x.json")] } });
+    expect(await screen.findByText("That is not a file saved from Your context.")).toBeTruthy();
+    expect(w.w.to("POST /api/context/import/review")).toHaveLength(0);
+  });
+});
+
+describe("your folders", () => {
+  it("registers a place again with the existing flow, putting no path in any address, and can forget it", async () => {
+    const w = world();
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "Contracts", remembered: true }], note: "" }));
+    w.w.on("POST /api/context/locations/forget", () => ({ forgotten: true }));
+    const client = new MockDataClient();
+    const spec = { kind: "files", location: "/Users/someone/Contracts", provider: "", access_mode: "read_only", allowed_content_types: ["pdf"], allowed_schemas: [], indexing_policy: "automatic", name: "Contracts" };
+    const order: string[] = [];
+    const propose = vi.spyOn(client, "proposeSource").mockImplementation(async (p) => { order.push("propose"); return { project_id: p, sources: [spec], assumptions: [], questions: [] }; });
+    const confirm = vi.spyOn(client, "confirmSources").mockImplementation(async () => { order.push("confirm"); return []; });
+    await open(w, "#/context", client);
+    tab("Your folders");
+    expect(await screen.findByText(/Remembering a place does not give access/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Register again: Contracts" }));
+    expect(propose).not.toHaveBeenCalled();                                                  // asked first
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register it" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(order).toEqual(["propose", "confirm"]);
+    expect(propose).toHaveBeenCalledWith(expect.any(String), 'use the files in "/Users/someone/Contracts" as context');
+    expect(confirm).toHaveBeenCalledWith(expect.any(String), [expect.objectContaining({ kind: "files", location: "/Users/someone/Contracts" })], "you");
+    expect(await screen.findByText(/Registered/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Forget this place: Contracts" }));
+    await waitFor(() => expect(w.w.to("POST /api/context/locations/forget")).toHaveLength(1));
+    expect(w.w.to("POST /api/context/locations/forget")[0].body).toEqual({ path: "/Users/someone/Contracts" });
+    for (const c of w.w.calls) expect(c.path + c.search).not.toMatch(/Contracts|someone/);
+  });
+
+  it("quotes a path with spaces in the request, confirms the unquoted path, and refuses a name it cannot quote", async () => {
+    const w = world({ state: stateOf(ENTRIES(), { knowledge: { engine: "builtin", pdf: false, pypdf: false, docx: true, isolated: true } }) });
+    const spaced = "/Users/someone/Library/Application Support/Contracts";
+    const bad = '/Users/someone/odd "name"';
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: spaced, label: "", remembered: true }, { path: bad, label: "", remembered: true }], note: "" }));
+    const client = new MockDataClient();
+    const spec = { kind: "files", location: spaced, provider: "", access_mode: "read_only", allowed_content_types: [], allowed_schemas: [], indexing_policy: "automatic", name: "" };
+    const propose = vi.spyOn(client, "proposeSource").mockResolvedValue({ project_id: "p", sources: [spec], assumptions: [], questions: [] });
+    const confirm = vi.spyOn(client, "confirmSources").mockResolvedValue([]);
+    await open(w, "#/context", client);
+    tab("Your folders");
+    expect(await screen.findByText("Documents: PDF not available in this build.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: `Register again: ${spaced}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register it" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(propose.mock.calls[0][1]).toBe(`use the files in "${spaced}" as context`);
+    expect((confirm.mock.calls[0][1] as any[])[0].location).toBe(spaced);
+    fireEvent.click(screen.getByRole("button", { name: `Register again: ${bad}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register it" }));
+    expect(await screen.findByText(/double quote or a line break/)).toBeTruthy();
+    expect(propose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not confirm a place Sidekick has questions about", async () => {
+    const w = world();
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "", remembered: true }], note: "" }));
+    const client = new MockDataClient();
+    vi.spyOn(client, "proposeSource").mockResolvedValue({ project_id: "p", sources: [], assumptions: [], questions: ["Which folder do you mean?"] });
+    const confirm = vi.spyOn(client, "confirmSources");
+    await open(w, "#/context", client);
+    tab("Your folders");
+    fireEvent.click(await screen.findByRole("button", { name: /^Register again/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register it" }));
+    expect(await screen.findByText(/Which folder do you mean/)).toBeTruthy();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("where your words may go", () => {
+  it("says nothing leaves the computer when nothing is authorized", async () => {
+    const w = world();
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText("Nothing leaves this computer.")).toBeTruthy();
+  });
+
+  it("shows an address found in the environment as not authorized, and pre-fills the form from it", async () => {
+    const w = world({ egress: { ...EGRESS(), environment: [{ name: "MODEL_URL", url: "http://models.lan:8000/v1", state: "configured, not authorized: nothing is sent to it" }] } });
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText("A model address is configured (http://models.lan:8000/v1) but NOT authorized: nothing is sent to it.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize http://models.lan:8000/v1" }));
+    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("http://models.lan:8000/v1");
+  });
+
+  it("lists what each authorized address may receive, in words, and revokes after a confirmation", async () => {
+    const w = world({ egress: { ...EGRESS(), local_only: false, endpoints: [{ id: "ep1", url: "http://models.lan:8000/v1", model: "qwen", boundary: "inside", categories: ["question", "knowledge"], key_env: "LAN_KEY", note: "", authorized_at: 1 }] } });
+    w.w.on("DELETE /api/model-egress/ep1", () => { w.w.egress = { ...EGRESS() }; return { revoked: true }; });
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText("The question you ask", { selector: "li" })).toBeTruthy();
+    expect(screen.getByText("Passages from your documents", { selector: "li" })).toBeTruthy();
+    expect(screen.queryByText("Records from your applications", { selector: "li" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke http://models.lan:8000/v1" }));
+    expect(w.w.to("DELETE /api/model-egress/ep1")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Revoke now" }));
+    await waitFor(() => expect(w.w.to("DELETE /api/model-egress/ep1")).toHaveLength(1));
+    expect(await screen.findByText("Nothing leaves this computer.")).toBeTruthy();
+  });
+
+  it("sends allow_external only after the app refused and the person ticked, and never sends a key", async () => {
+    const w = world();
+    let refuse = true;
+    w.w.on("POST /api/model-egress", (b) => (refuse && !b.allow_external ? new Fail(422, "external_not_allowed", "That address is outside your network.") : { id: "ep2" }));
+    await open(w);
+    tab("Where your words may go");
+    await screen.findByText("Nothing leaves this computer.");
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "https://api.example.com/v1" } });
+    fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: "m1" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.change(screen.getByLabelText(/^Environment variable that holds the key/), { target: { value: "sk-live-abcdef123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByText(/name of an environment variable/)).toBeTruthy();         // a key is never sent, even by mistake
+    expect(w.w.to("POST /api/model-egress")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText(/^Environment variable that holds the key/), { target: { value: "MODEL_KEY" } });
+    expect(screen.queryByRole("checkbox", { name: /outside your network/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByRole("checkbox", { name: /This address is outside your network\. I understand/ })).toBeTruthy();
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: "https://api.example.com/v1", categories: ["question"], model: "m1", key_env: "MODEL_KEY" });
+    expect((screen.getByRole("button", { name: "Authorize" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network/ }));
+    refuse = true;
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
+    expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "https://api.example.com/v1", categories: ["question"], model: "m1", key_env: "MODEL_KEY", allow_external: true });
+    expect(await screen.findByText(/Authorized/)).toBeTruthy();
+    for (const c of w.w.calls) expect(JSON.stringify(c.body ?? {})).not.toMatch(/sk-live|secret/i);
+  });
+});
+
+describe("remove everything", () => {
+  it("needs the exact words typed, and says how many were removed", async () => {
+    const w = world();
+    w.w.on("POST /api/context/remove-all", () => { w.w.state = stateOf([]); return { removed: 7 }; });
+    await open(w);
+    tab("Remove everything");
+    const button = screen.getByRole("button", { name: "Remove all my context" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    const box = screen.getByLabelText(/^To confirm, type/);
+    fireEvent.change(box, { target: { value: "remove all my contex" } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "Remove all my context" } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "remove all my context" } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(await screen.findByText("Removed 7 entries.")).toBeTruthy();
+    expect(w.w.to("POST /api/context/remove-all")[0].body).toEqual({ confirm: "remove all my context" });
+  });
+});
+
+describe("keyboard", () => {
+  it("moves between the sections with the arrow keys", async () => {
+    const w = world();
+    await open(w);
+    const first = screen.getByRole("tab", { name: "What Sidekick knows" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Add or edit" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Add or edit" }));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Remove everything" }).getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+// ---- the Sidekick panel ---------------------------------------------------------------------------------------------
+const step = (id: string, over: Record<string, unknown> = {}) => ({ step_id: id, app: "tasks", collection: "tasks", values: { title: `Call about ${id}` }, record_id: "", status: "proposed", problems: [], needs_acknowledgement: false, why: "", ...over });
+const proposal = (over: Record<string, unknown> = {}) => ({
+  proposal_id: "p1", digest: "dg1", rule_id: "chase", rule_title: "Chase overdue invoice",
+  source: { app: "invoices", collection: "invoices", record_id: "inv-7", amount: 900, summary: "Invoice 7 for Acme, 900" }, skipped: null,
+  steps: [step("s1"), step("s2", { values: { title: "Escalate" }, needs_acknowledgement: true, why: "This one tells the customer's manager." })], ...over,
+});
+
+async function ask(reply: Record<string, unknown>, w = world()) {
+  const client = { askSidekick: vi.fn(async () => ({ text: "Here is what I found.", ...reply })) } as unknown as DataClient;
+  const api = makeContextApi("/", w.fetchMock);
+  const opened = vi.fn();
+  render(<Sidekick open ctx={{ projectId: "p", section: "Today" }} client={client} onClose={() => {}} context={api} openEntry={opened}
+    seed={{ text: "what is overdue", send: true, nonce: 1 }} />);
+  await screen.findByText("Here is what I found.");
+  return { w, opened };
+}
+
+describe("the Sidekick panel", () => {
+  it("draws a reply without the new fields exactly as before", async () => {
+    await ask({});
+    expect(document.querySelector(".sk-cites, .sk-cards, .sk-shaped")).toBeNull();
+  });
+
+  it("lists the passages it quoted, folded, with how the words were made", async () => {
+    await ask({ topic: "Your documents", extractive: true, citations: [
+      { n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "Payment is due in 30 days." },
+      { n: 2, source: "files", source_id: "f2", locator: "Terms, section 4", passage: "Late fees apply." }] });
+    expect(screen.getByText("Quoted from your documents")).toBeTruthy();
+    expect(screen.getByText("[1] Contract A, page 3")).toBeTruthy();
+    expect(screen.getByText("[2] Terms, section 4")).toBeTruthy();
+    const folded = screen.getByText("Payment is due in 30 days.").closest("details")!;
+    expect(folded.open).toBe(false);
+    cleanup();
+    await ask({ grounded: true, citations: [{ n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "x" }] });
+    expect(screen.getByText("Worded by the model you authorized, from your documents")).toBeTruthy();
+  });
+
+  it("applies only the step that was clicked", async () => {
+    const w = world();
+    w.w.on("POST /api/workflows/followup/apply", (b) => ({ status: "ok", results: b.approve.map((id: string) => ({ step_id: id, result: "applied" })) }));
+    await ask({ followups: { proposals: [proposal({ steps: [step("s1"), step("s2"), step("s3")] })], context: { applied: [] } } }, w);
+    expect(screen.getByText("From: Invoice 7 for Acme, 900")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Apply this step" })).toHaveLength(3);
+    fireEvent.click(screen.getAllByRole("button", { name: "Apply this step" })[1]);
+    await waitFor(() => expect(w.w.to("POST /api/workflows/followup/apply")).toHaveLength(1));
+    expect(w.w.to("POST /api/workflows/followup/apply")[0].body).toEqual({ proposal_id: "p1", digest: "dg1", approve: ["s2"], acknowledge: [] });
+    await waitFor(() => expect(screen.getAllByText("Done")).toHaveLength(1));
+    expect(screen.getAllByRole("button", { name: "Apply this step" })).toHaveLength(2);       // the other two are untouched
+    fireEvent.click(screen.getAllByRole("button", { name: "Apply this step" })[1]);
+    await waitFor(() => expect(w.w.to("POST /api/workflows/followup/apply")).toHaveLength(2));
+    expect(w.w.to("POST /api/workflows/followup/apply")[1].body.approve).toEqual(["s3"]);
+  });
+
+  it("asks for the person's own look before a step that needs it, and then acknowledges only that step", async () => {
+    const w = world();
+    w.w.on("POST /api/workflows/followup/apply", (b) => ({ status: "ok", results: b.approve.map((id: string) => ({ step_id: id, result: "applied" })) }));
+    await ask({ followups: [proposal()] }, w);
+    expect(screen.getByText("This one tells the customer's manager.")).toBeTruthy();
+    const buttons = screen.getAllByRole("button", { name: "Apply this step" }) as HTMLButtonElement[];
+    expect(buttons[0].disabled).toBe(false);
+    expect(buttons[1].disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "I have looked at this and want it" }));
+    expect(buttons[1].disabled).toBe(false);
+    expect(buttons[0].disabled).toBe(false);
+    fireEvent.click(buttons[1]);
+    await waitFor(() => expect(w.w.to("POST /api/workflows/followup/apply")).toHaveLength(1));
+    expect(w.w.to("POST /api/workflows/followup/apply")[0].body).toEqual({ proposal_id: "p1", digest: "dg1", approve: ["s2"], acknowledge: ["s2"] });
+  });
+
+  it("shows a step already done, a blocked step's problems, and a skipped proposal's reason without buttons", async () => {
+    await ask({ followups: { proposals: [
+      proposal({ steps: [step("s1", { status: "already_applied" }), step("s2", { status: "blocked", problems: ["The Tasks list is full."] })] }),
+      proposal({ proposal_id: "p2", rule_title: "Thank a customer", skipped: { reason: "no_match", why: "This invoice is already paid." }, steps: [] })] } });
+    expect(screen.getByText("Done")).toBeTruthy();
+    expect(screen.getByText("The Tasks list is full.")).toBeTruthy();
+    expect(screen.getByText("This invoice is already paid.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply this step" })).toBeNull();
+  });
+
+  it("when what was proposed has changed, says so and shows the latest", async () => {
+    const w = world();
+    w.w.on("POST /api/workflows/followup/apply", () => new Fail(409, "stale", "The proposal changed."));
+    w.w.on("POST /api/workflows/followup/propose", () => ({ proposals: [proposal({ proposal_id: "p9", digest: "dg9", steps: [step("n1", { values: { title: "Fresh step" } })] })] }));
+    await ask({ followups: [proposal()] }, w);
+    fireEvent.click(screen.getAllByRole("button", { name: "Apply this step" })[0]);
+    expect(await screen.findByText("This changed since you looked. Showing the latest.")).toBeTruthy();
+    expect(w.w.to("POST /api/workflows/followup/propose")[0].body).toEqual({ record_id: "inv-7" });
+    expect(await screen.findByText("Fresh step")).toBeTruthy();
+    expect(screen.queryByText("Call about s1")).toBeNull();
+  });
+
+  it("shows what shaped it, linked to the entry's edit form", async () => {
+    const { opened } = await ask({ followups: [proposal()], context: { reason: "Your owner preference was used.", applied: [{ entry_id: "e1", key: "followup.owner", value: "Dana", level: "global", ref: "", effect: "follow-ups go to Dana", used_for: "owner" }] } });
+    const link = screen.getByRole("link", { name: "Shaped by: follow-ups go to Dana" });
+    expect(link.getAttribute("href")).toBe("#/context/e1");
+    expect(screen.getByText("Your owner preference was used.")).toBeTruthy();
+    fireEvent.click(link);
+    expect(opened).toHaveBeenCalledWith("e1");
+  });
+});

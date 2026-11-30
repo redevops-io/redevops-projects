@@ -1,0 +1,201 @@
+// What Sidekick knows about how a person works, the documents it may quote, the places it remembers and the model
+// addresses it may use. These routes exist only in the installed app, behind its local gate (see data/desktop.ts):
+// they need the person's session, and a connected agent has none of them. Everything the server says is untrusted text
+// and is rendered as text. No path or entry text is ever put into a URL, and no key is ever sent: only the NAME of an
+// environment variable that holds one.
+export type Kind = "preference" | "rule" | "convention" | "objective" | "term" | "note";
+export type Level = "global" | "app" | "workflow";
+
+export interface ContextEntry {
+  id: string; kind: Kind; level: Level; ref: string; key: string; value: unknown; text: string;
+  enabled: boolean; source: "user" | "imported" | "agent" | string; created: number; updated: number; version: number;
+}
+export interface Conflict { kind: Kind; level: Level; ref: string; key: string; entry_ids: string[] }
+export type StoreState = "empty" | "ok" | "corrupt" | "newer_version" | "unreadable";
+// `GET /api/context/state` is the header (counts only); the list and the clashes come from `GET /api/context/entries`.
+// `state()` below puts them together, so the screens hold one object.
+export interface ContextState {
+  state: StoreState; detail: string; revision: number; entries: ContextEntry[]; by_kind: Record<string, number>;
+  limit: number; location: string; storage_note: string; conflicts: Conflict[];
+  /** what the app can read in the documents Sidekick may quote; absent on an app that does not say */
+  knowledge?: { engine?: string; pdf?: boolean; pypdf?: boolean; docx?: boolean; isolated?: boolean };
+}
+
+export type KeyRole = "fact" | "preference" | "constraint" | "convention" | "objective";
+export type KeyType = "string" | "integer" | "number" | "boolean" | "string_list" | "object";
+export interface KeyDecl {
+  key: string; role: KeyRole; type: KeyType; description: string; scopes: string[]; default?: unknown;
+  choices?: unknown[] | null; minimum?: number | null; maximum?: number | null; restrictive?: boolean; effect?: string;
+}
+export interface CapabilityDecl { capability_id: string; title: string; summary: string; terms?: unknown; keys: KeyDecl[] }
+export interface FieldDecl { name: string; type: string; required?: boolean; choices?: string[] | null }
+export interface CollectionDecl { name: string; fields: FieldDecl[] }
+export interface ApplicationDecl { id: string; name: string; collections: CollectionDecl[] }
+interface StateHeader {
+  state: StoreState; detail: string; revision: number; entries: number; by_kind: Record<string, number>;
+  limit: number; location: string; storage_note: string; conflicts: number; knowledge?: ContextState["knowledge"];
+}
+interface EntryList { state: { state: StoreState; detail: string }; entries: ContextEntry[]; conflicts: Conflict[] }
+export interface Declarations { capabilities: CapabilityDecl[]; applications: ApplicationDecl[]; kinds: string[]; scopes: string[] }
+
+export interface NewEntry { kind: Kind; level?: Level; ref?: string; key?: string; value?: unknown; text?: string; enabled?: boolean }
+export interface Created { entry: ContextEntry; declared_by: string[]; conflicts: Conflict[]; warning?: string }
+
+export interface AppliedItem { entry_id: string; key: string; value?: unknown; level?: Level; ref?: string; effect?: string; used_for?: string }
+export interface SkippedItem { entry_id: string; reason: string; detail?: string }
+export interface Discrepancy { key: string; entry_id: string; you_said: unknown; evidence_says: unknown }
+export interface AppliedObjective { entry_id: string; key: string; value: unknown; level: Level; ref: string }
+export interface AppliedView {
+  capability_id?: string; values: Record<string, unknown>; sources: unknown; applied: AppliedItem[]; skipped: SkippedItem[]; conflicts: Conflict[];
+  discrepancies: Discrepancy[]; terms: Record<string, string>; objectives: AppliedObjective[];
+}
+
+export interface Pack { schema: string; count: number; digest: string; entries: unknown[] }
+export interface ReviewRow { index: number; status: "new" | "conflicts" | "already_here" | "refused"; code?: string; message?: string; kind: string; scope: string; key: string; value: unknown; text: string }
+export interface ImportReview { count: number; new: number; conflicts: number; already_here: number; refused: number; entries: ReviewRow[] }
+export interface Imported { added: number; ids: string[]; enabled: false; message: string }
+
+export interface Place { path: string; label: string; remembered?: boolean }
+
+export interface Endpoint { id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null }
+export interface EnvEndpoint { name: string; url: string; state: string }
+export interface Egress {
+  state: string; endpoints: Endpoint[]; environment: EnvEndpoint[]; categories: Record<string, string>; note: string; local_only: boolean;
+}
+export interface Authorize { url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string }
+
+export interface FollowupStep {
+  step_id: string; app: string; collection: string; values: Record<string, unknown>; record_id: string;
+  status: "proposed" | "already_applied" | "blocked"; problems: string[]; needs_acknowledgement: boolean; why: string;
+}
+export interface FollowupProposal {
+  proposal_id: string; digest: string; rule_id: string; rule_title: string;
+  source: { app: string; collection: string; record_id: string; amount?: unknown; summary: string };
+  skipped: null | { reason: string; why: string }; steps: FollowupStep[];
+}
+export interface FollowupContext { applied: AppliedItem[]; skipped?: unknown[]; conflicts?: unknown[]; discrepancies?: unknown[]; order?: unknown; reason?: string }
+export interface FollowupProposed { proposals: FollowupProposal[]; context?: FollowupContext; notes?: unknown; today?: string }
+export interface StepResult { step_id: string; result: "applied" | "already_applied" | "not_requested" | "needs_acknowledgement" | "blocked" | "refused" }
+export interface FollowupApplied { status: string; results: StepResult[] }
+
+export interface Citation { n: number; source: string; source_id: string; locator: string; passage: string }
+
+export class ContextError extends Error {
+  constructor(public status: number, public code: string, message: string) { super(message); }
+}
+
+export interface ContextApi {
+  state(): Promise<ContextState>;
+  declarations(): Promise<Declarations>;
+  create(entry: NewEntry): Promise<Created>;
+  update(id: string, patch: Partial<NewEntry> & { version: number }): Promise<{ entry: ContextEntry; conflicts?: Conflict[]; warning?: string }>;
+  setEnabled(id: string, enabled: boolean): Promise<unknown>;
+  remove(id: string): Promise<void>;
+  applied(capability: string, appId: string): Promise<AppliedView>;
+  exportPack(): Promise<{ text: string; count: number }>;
+  reviewImport(pack: unknown): Promise<ImportReview>;
+  applyImport(pack: unknown, indexes: number[]): Promise<Imported>;
+  locations(): Promise<Place[]>;
+  forgetLocation(path: string): Promise<void>;
+  removeAll(confirm: string): Promise<{ removed: number }>;
+  recover(): Promise<unknown>;
+  egress(): Promise<Egress>;
+  authorize(body: Authorize): Promise<unknown>;
+  revokeEndpoint(id: string): Promise<void>;
+  followupPropose(recordId?: string): Promise<FollowupProposed>;
+  followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
+}
+
+const enc = encodeURIComponent;
+
+export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => fetch(...a)): ContextApi {
+  const root = base.replace(/\/$/, "");
+  async function raw(method: string, path: string, body?: unknown): Promise<Response> {
+    let r: Response;
+    try {
+      r = await doFetch(`${root}${path}`, method === "GET" ? {} : { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    } catch { throw new ContextError(0, "unreachable", "Can't reach the app."); }
+    if (!r.ok) {
+      let code = "", said = `The app answered ${r.status}.`;
+      try {
+        const d = (await r.json())?.detail;
+        if (typeof d === "string") said = d;
+        else if (d && typeof d === "object" && !Array.isArray(d)) { code = typeof d.error === "string" ? d.error : ""; said = (typeof d.detail === "string" && d.detail) || said; }
+      } catch { /* keep the generic words */ }
+      throw new ContextError(r.status, code, said);
+    }
+    return r;
+  }
+  const json = async <T,>(method: string, path: string, body?: unknown): Promise<T> => (await raw(method, path, body)).json() as Promise<T>;
+  return {
+    async state() {
+      const [head, list] = await Promise.all([json<StateHeader>("GET", "/api/context/state"), json<EntryList>("GET", "/api/context/entries")]);
+      return { ...head, state: head.state, detail: head.detail, entries: Array.isArray(list.entries) ? list.entries : [], conflicts: Array.isArray(list.conflicts) ? list.conflicts : [] };
+    },
+    declarations: () => json<Declarations>("GET", "/api/context/declarations"),
+    create: (entry) => json<Created>("POST", "/api/context/entries", entry),
+    update: (id, patch) => json("PUT", `/api/context/entries/${enc(id)}`, patch),
+    setEnabled: (id, enabled) => json("POST", `/api/context/entries/${enc(id)}/enabled`, { enabled }),
+    async remove(id) { await json("DELETE", `/api/context/entries/${enc(id)}`); },
+    applied(capability, appId) {
+      const q = new URLSearchParams();
+      if (capability) q.set("capability", capability);
+      if (appId) q.set("app_id", appId);
+      return json<AppliedView>("GET", `/api/context/applied${q.size ? `?${q}` : ""}`);
+    },
+    async exportPack() {
+      const text = await (await raw("GET", "/api/context/export")).text();
+      let count = 0;
+      try { count = Number(JSON.parse(text)?.count) || 0; } catch { /* the file is still saved exactly as sent */ }
+      return { text, count };
+    },
+    reviewImport: (pack) => json<ImportReview>("POST", "/api/context/import/review", { pack }),
+    applyImport: (pack, indexes) => json<Imported>("POST", "/api/context/import/apply", { pack, indexes }),
+    async locations() {
+      const d = await json<{ locations: Place[] }>("GET", "/api/context/locations");
+      return (d.locations ?? []).filter((p) => p.path && p.remembered !== false).map((p) => ({ path: String(p.path), label: String(p.label ?? "") }));
+    },
+    async forgetLocation(path) { await json("POST", "/api/context/locations/forget", { path }); },
+    removeAll: (confirm) => json<{ removed: number }>("POST", "/api/context/remove-all", { confirm }),
+    recover: () => json("POST", "/api/context/recover", {}),
+    egress: () => json<Egress>("GET", "/api/model-egress"),
+    authorize: (body) => json("POST", "/api/model-egress", body),
+    async revokeEndpoint(id) { await json("DELETE", `/api/model-egress/${enc(id)}`); },
+    followupPropose: (recordId) => json<FollowupProposed>("POST", "/api/workflows/followup/propose", recordId ? { record_id: recordId } : {}),
+    followupApply: (proposalId, digest, approve, acknowledge) =>
+      json<FollowupApplied>("POST", "/api/workflows/followup/apply", { proposal_id: proposalId, digest, approve, acknowledge }),
+  };
+}
+
+// ---- words for a person --------------------------------------------------------------------------------------------
+
+export const KIND_GROUPS: { kind: Kind; title: string; empty: string }[] = [
+  { kind: "preference", title: "Preferences", empty: "No preferences yet." },
+  { kind: "rule", title: "Rules", empty: "No rules yet." },
+  { kind: "convention", title: "Workflows you defined", empty: "No workflows of your own yet." },
+  { kind: "objective", title: "Objectives", empty: "No objectives yet." },
+  { kind: "term", title: "Your words", empty: "No words of your own yet." },
+  { kind: "note", title: "Notes", empty: "No notes yet." },
+];
+
+export const SCOPE_WORDS: Record<string, string> = { global: "Everywhere", app: "One application", workflow: "This workflow only" };
+
+export function scopeWords(level: string, ref: string, decl: Declarations | null): string {
+  if (level === "app") return `In the ${decl?.applications.find((a) => a.id === ref)?.name ?? ref} application`;
+  if (level === "workflow") return `In the workflow “${decl?.capabilities.find((c) => c.capability_id === ref)?.title ?? ref}”`;
+  return "Everywhere";
+}
+
+/** Plain words for what a server refusal means. The three the product defines are fixed; the rest keep the app's own words. */
+export function refusalWords(e: unknown): string {
+  const err = e as Partial<ContextError> | undefined;
+  switch (err?.code) {
+    case "bad_key": return "Sidekick does not know that setting, so it cannot be changed here.";
+    case "reserved_key": return "Context shapes what is suggested; it cannot change approvals, permissions, policy, sending of data or passwords.";
+    case "secret_detected": return "This looks like a password or key. Keep those in your credential store; write only its name here.";
+    case "stale": return "This entry was changed somewhere else since you opened it. Reload to see the latest, then make your change again.";
+    case "store_unavailable": return "Your context cannot be saved right now, and nothing was changed.";
+    case "not_found": return "That entry no longer exists. Reload to see what is there now.";
+    default: return err?.message || "That did not work.";
+  }
+}

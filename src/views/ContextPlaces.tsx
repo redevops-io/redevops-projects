@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useState } from "react";
+import type { DataClient } from "../data/client";
+import { deployment } from "../data/deployment";
+import type { Authorize, ContextApi, ContextState, Egress, Place } from "../data/context";
+import type { Env } from "./ContextShared";
+
+// Three small screens that are not about entries: the folders Sidekick remembers, the model addresses it may use,
+// and removing everything.
+
+// ---- Your folders ---------------------------------------------------------------------------------------------------
+export function ContextPlaces({ api, client, knowledge }: { api: ContextApi; client: DataClient; knowledge?: ContextState["knowledge"] }) {
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try { setPlaces(await api.locations()); setError(null); } catch (e) { setError((e as Error).message); setPlaces([]); }
+  }, [api]);
+  useEffect(() => { void load(); }, [load]);
+
+  // The existing way to give access: Sidekick reads the place back from the sentence, then it is confirmed. The place
+  // is only ever in a request body, never in an address.
+  async function registerAgain(path: string) {
+    setAsking(null); setError(null); setMessage(null);
+    // the place is written in double quotes so that spaces in it stay part of it; a quote or a line break cannot be quoted
+    if (/["\r\n]/.test(path)) { setError("This place has a double quote or a line break in its name, so Sidekick cannot read it back safely. Add it again under Connections, Data sources."); return; }
+    setBusy(path);
+    try {
+      const proposal = await client.proposeSource(deployment.projectId, `use the files in "${path}" as context`);
+      if (proposal.questions.length > 0) { setError(`Sidekick needs to ask first: ${proposal.questions.join(" ")} Add this place again under Connections, Data sources.`); return; }
+      const spec = proposal.sources.find((s) => s.kind === "files");
+      if (!spec) { setError("Sidekick could not read this place back as a folder of files. Add it under Connections, Data sources."); return; }
+      await client.confirmSources(deployment.projectId, [{ ...spec, kind: "files", location: path }], "you");
+      setMessage("Registered. Sidekick can read this folder now.");
+    } catch (e) { setError((e as Error).message || "That did not work."); } finally { setBusy(null); }
+  }
+  async function forget(path: string) {
+    setError(null); setMessage(null);
+    try { await api.forgetLocation(path); setMessage("Forgotten. The folder itself was not touched."); await load(); } catch (e) { setError((e as Error).message); }
+  }
+
+  return (
+    <div className="card"><div className="hd"><h2 className="eyebrow">Your folders</h2></div><div className="bd">
+      <p>These are places you used before. <strong>Remembering a place does not give access.</strong> You confirm each time you start the app.</p>
+      {knowledge && typeof knowledge.pdf === "boolean" && <p className="s">Documents: {knowledge.pdf ? "PDF supported" : "PDF not available in this build"}.</p>}
+      <div aria-live="polite">{message && <p className="ctx-note">{message}</p>}</div>
+      {error && <p role="alert" className="ctx-err">{error}</p>}
+      {!places ? <div className="placeholder" role="status">Loading…</div> : places.length === 0 ? <div className="placeholder">No folder is remembered.</div> : places.map((p) => (
+        <div className="row" key={p.path}>
+          <div className="grow"><div className="t">{p.label || p.path}</div>{p.label && <div className="s ctx-path">{p.path}</div>}</div>
+          {asking === p.path ? (
+            <span role="group" aria-label={`Register ${p.label || p.path} again?`}>
+              <span className="s">Let Sidekick read the files in this folder?</span>{" "}
+              <button className="btn sm pri" onClick={() => void registerAgain(p.path)}>Yes, register it</button>{" "}
+              <button className="btn sm" onClick={() => setAsking(null)}>Cancel</button>
+            </span>
+          ) : (<>
+            <button className="btn sm" disabled={busy === p.path} aria-label={`Register again: ${p.label || p.path}`} onClick={() => setAsking(p.path)}>Register again</button>
+            <button className="btn sm" aria-label={`Forget this place: ${p.label || p.path}`} onClick={() => void forget(p.path)}>Forget this place</button>
+          </>)}
+        </div>
+      ))}
+    </div></div>
+  );
+}
+
+// ---- Where your words may go ----------------------------------------------------------------------------------------
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+export function ContextEndpoints({ api }: { api: ContextApi }) {
+  const [eg, setEg] = useState<Egress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [url, setUrl] = useState(""), [model, setModel] = useState(""), [keyEnv, setKeyEnv] = useState("");
+  const [cats, setCats] = useState<Set<string>>(new Set());
+  const [outside, setOutside] = useState(false), [allow, setAllow] = useState(false);
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setEg(await api.egress()); setError(null); } catch (e) { setError((e as Error).message); }
+  }, [api]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function submit(ev: React.FormEvent) {
+    ev.preventDefault(); setError(null); setMessage(null);
+    if (keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
+    const body: Authorize = { url: url.trim(), categories: [...cats] };
+    if (model.trim()) body.model = model.trim();
+    if (keyEnv.trim()) body.key_env = keyEnv.trim();
+    if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
+    setBusy(true);
+    try {
+      await api.authorize(body);
+      setMessage("Authorized. Only the kinds you ticked may be sent there.");
+      setUrl(""); setModel(""); setKeyEnv(""); setCats(new Set()); setOutside(false); setAllow(false);
+      await load();
+    } catch (e) {
+      if ((e as { code?: string }).code === "external_not_allowed") { setOutside(true); setAllow(false); setError((e as Error).message); }
+      else setError((e as Error).message);
+    } finally { setBusy(false); }
+  }
+  async function revoke(id: string) {
+    setRevoking(null); setError(null); setMessage(null);
+    try { await api.revokeEndpoint(id); setMessage("Revoked. Nothing more goes there, starting with your next question."); await load(); } catch (e) { setError((e as Error).message); }
+  }
+  const words = (c: string) => eg?.categories?.[c] ?? c.replace(/_/g, " ");
+  const tick = (c: string) => setCats((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+
+  return (
+    <div className="ctx-stack">
+      <div className="card"><div className="hd"><h2 className="eyebrow">Where your words may go</h2></div><div className="bd">
+        <div aria-live="polite">{message && <p className="ctx-note">{message}</p>}</div>
+        {error && <p role="alert" className="ctx-err">{error}</p>}
+        {!eg ? <div className="placeholder" role="status">Loading…</div> : (<>
+          {eg.local_only && <p><strong>Nothing leaves this computer.</strong> No model address is authorized.</p>}
+          {eg.note && <p className="s">{eg.note}</p>}
+          {eg.endpoints.map((e) => (
+            <div className="row" key={e.id}>
+              <div className="grow">
+                <div className="t">{e.url}{e.model ? ` (${e.model})` : ""}</div>
+                <div className="s">{e.boundary === "outside" ? "Outside your network" : "Inside your network"}</div>
+                <ul className="grants">{e.categories.map((c) => <li key={c}>{words(c)}</li>)}</ul>
+                {e.key_env && <div className="s">Its key is read from the variable named {e.key_env}.</div>}
+              </div>
+              {revoking === e.id ? (
+                <span role="group" aria-label={`Revoke ${e.url}?`}>
+                  <button className="btn sm pri" onClick={() => void revoke(e.id)}>Revoke now</button>{" "}
+                  <button className="btn sm" onClick={() => setRevoking(null)}>Keep</button>
+                </span>
+              ) : <button className="btn sm" aria-label={`Revoke ${e.url}`} onClick={() => setRevoking(e.id)}>Revoke</button>}
+            </div>
+          ))}
+          {eg.environment.map((e) => (
+            <div className="row" key={e.name + e.url}>
+              <div className="grow"><div className="t">A model address is configured ({e.url}) but NOT authorized: nothing is sent to it.</div></div>
+              <button className="btn sm" aria-label={`Authorize ${e.url}`} onClick={() => { setUrl(e.url); setOutside(false); setAllow(false); document.getElementById("ctx-egress-url")?.focus(); }}>Authorize…</button>
+            </div>
+          ))}
+        </>)}
+      </div></div>
+      <div className="card"><div className="hd"><h2 className="eyebrow">Authorize a model address</h2></div><div className="bd">
+        <form className="form" aria-label="Authorize a model address" onSubmit={(e) => void submit(e)}>
+          <label>Address<input id="ctx-egress-url" value={url} required onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); }} /></label>
+          <label>Model name (optional)<input value={model} onChange={(e) => setModel(e.target.value)} /></label>
+          <fieldset><legend>What may be sent there</legend>
+            {Object.keys(eg?.categories ?? {}).map((c) => (
+              <label className="grant" key={c}><input type="checkbox" checked={cats.has(c)} onChange={() => tick(c)} /> {words(c)}</label>
+            ))}
+          </fieldset>
+          <label>Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>
+          {outside && (
+            <label className="grant ctx-warn"><input type="checkbox" checked={allow} onChange={(e) => setAllow(e.target.checked)} />
+              This address is outside your network. I understand what I authorize would leave this computer.</label>
+          )}
+          <button className="btn pri" type="submit" disabled={busy || !url.trim() || cats.size === 0 || (outside && !allow)}>Authorize</button>
+        </form>
+      </div></div>
+    </div>
+  );
+}
+
+// ---- Danger zone ----------------------------------------------------------------------------------------------------
+export const REMOVE_PHRASE = "remove all my context";
+
+export function ContextDanger({ env }: { env: Env }) {
+  const [typed, setTyped] = useState("");
+  const [done, setDone] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function remove() {
+    setError(null); setDone(null);
+    try { const r = await env.api.removeAll(typed); setDone(r.removed); setTyped(""); await env.reload(); } catch (e) { setError((e as Error).message); }
+  }
+  return (
+    <div className="card"><div className="hd"><h2 className="eyebrow">Remove everything</h2></div><div className="bd">
+      <p>This deletes every preference, rule, workflow, objective, word and note you gave Sidekick. It cannot be undone. Save a file first if you may want them back.</p>
+      <div className="form">
+        <label>To confirm, type: {REMOVE_PHRASE}<input value={typed} autoComplete="off" disabled={env.locked} onChange={(e) => setTyped(e.target.value)} /></label>
+        <button className="btn pri" disabled={typed !== REMOVE_PHRASE || env.locked} onClick={() => void remove()}>Remove all my context</button>
+      </div>
+      <div aria-live="polite">{done !== null && <p className="ctx-note">Removed {done} {done === 1 ? "entry" : "entries"}.</p>}</div>
+      {error && <p role="alert" className="ctx-err">{error}</p>}
+    </div></div>
+  );
+}
