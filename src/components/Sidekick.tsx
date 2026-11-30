@@ -3,12 +3,12 @@ import type { DataClient } from "../data/client";
 import type { Section } from "./Rail";
 import type { SidekickContext, SidekickReply } from "../data/types";
 import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
-import { Citations, Followups, ShapedBy } from "./SidekickExtras";
+import { Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
 import { deployment } from "../data/deployment";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 interface Msg {
-  who: "you" | "sk"; text: string; actions?: { label: string; kind: string; ref?: string }[];
+  who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
   extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage };
 }
@@ -68,7 +68,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
     setPending((n) => n + 1);
     try {
       const reply = await client.askSidekick(ctx, text);
-      setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions, extras: extrasOf(reply) }]);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // a refused or failed request must be said, not swallowed: the person asked something and is waiting
       const why = sidekickFailureWords(e);
@@ -100,6 +100,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
         <div className="body" ref={bodyRef}>
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.who}`}>
+              {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
               {m.text}
               {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} />}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}

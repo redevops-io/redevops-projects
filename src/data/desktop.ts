@@ -20,6 +20,8 @@ export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard
 export interface Grantable { grant: string; meaning: string; changes: boolean }
 export interface LocalAgent { id: string; name: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
 export interface AgentListing { agents: LocalAgent[]; grantable: Grantable[]; clients: string[]; default_days: number; max_days: number }
+/** One document source this session has registered, and whether the agent may read passages of it now. */
+export interface AgentSource { source_id: string; name: string; kind: string; allowed: boolean }
 export interface Connected { agent: LocalAgent; token_file: string; expires_in_days: number; mcp_server: unknown }
 
 export interface AppField { name: string; type: "text" | "long_text" | "number" | "boolean" | "date" | "choice"; required?: boolean; choices?: string[] }
@@ -46,6 +48,10 @@ export interface DesktopApi {
   agents(): Promise<AgentListing>;
   connect(name: string, grants: string[], days: number, client: string): Promise<Connected>;
   revoke(id: string): Promise<void>;
+  /** the sources registered in this session, each with this agent's current permission */
+  agentSources(id: string): Promise<AgentSource[]>;
+  /** replaces the whole set the agent may read; an empty list withdraws all */
+  setAgentSources(id: string, sourceIds: string[]): Promise<void>;
   applications(): Promise<InstalledApp[]>;
   application(id: string): Promise<OpenApp>;
   addRecord(id: string, collection: string, values: Record<string, unknown>): Promise<AppRecord>;
@@ -60,19 +66,19 @@ const enc = encodeURIComponent;
 
 export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => fetch(...a)): DesktopApi {
   const root = base.replace(/\/$/, "");
-  async function raw(path: string, body?: unknown): Promise<Response> {
+  async function raw(path: string, body?: unknown, method = "POST"): Promise<Response> {
     let r: Response;
     try {
-      r = await doFetch(`${root}${path}`, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      r = await doFetch(`${root}${path}`, body === undefined ? {} : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     } catch { throw new DesktopError(0, "Can't reach the app."); }
     if (!r.ok) {
       let said = `The app answered ${r.status}.`;
-      try { const d = (await r.json())?.detail ?? {}; said = (typeof d === "string" ? d : d.detail) || said; } catch { /* keep it */ }
+      try { const d = (await r.json())?.detail ?? {}; said = (typeof d === "string" ? d : d.detail || d.message) || said; } catch { /* keep it */ }
       throw new DesktopError(r.status, said);
     }
     return r;
   }
-  const get = async <T,>(path: string, body?: unknown): Promise<T> => (await raw(path, body)).json() as Promise<T>;
+  const get = async <T,>(path: string, body?: unknown, method?: string): Promise<T> => (await raw(path, body, method)).json() as Promise<T>;
   return {
     async features() {
       try {
@@ -86,6 +92,8 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     agents: () => get<AgentListing>("/api/local-agents"),
     connect: (name, grants, days, client) => get<Connected>("/api/local-agents", { name, grants, days, client }),
     async revoke(id) { await get(`/api/local-agents/${enc(id)}/revoke`, {}); },
+    async agentSources(id) { return (await get<{ sources: AgentSource[] }>(`/api/local-agents/${enc(id)}/sources`)).sources ?? []; },
+    async setAgentSources(id, sourceIds) { await get(`/api/local-agents/${enc(id)}/sources`, { source_ids: sourceIds }, "PUT"); },
     applications: async () => (await get<{ applications: InstalledApp[] }>("/api/applications")).applications,
     application: (id) => get<OpenApp>(`/api/applications/${enc(id)}`),
     addRecord: (id, collection, values) => get<AppRecord>(`/api/applications/${enc(id)}/collections/${enc(collection)}/records`, { values }),

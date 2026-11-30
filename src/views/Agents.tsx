@@ -1,10 +1,60 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AgentListing, Connected, DesktopApi } from "../data/desktop";
+import type { AgentListing, AgentSource, Connected, DesktopApi } from "../data/desktop";
 
 // The agents on this computer. This is the only place an agent can be given a permission that changes something: it is
 // given by the person, to one agent, for a limited time, and can be taken back at any moment.
 const CLIENT_LABEL: Record<string, string> = { generic: "Another MCP client", "gemini-cli": "Gemini CLI", "claude-desktop": "Claude Desktop", "local-model": "A local model" };
 const day = (s: number) => new Date(s * 1000).toLocaleDateString();
+
+// The documents one agent may read. Nothing is readable by an agent until the person ticks it here, and the choice is kept
+// only for this session of the app; the app's own words for a refusal are shown as sent.
+function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }) {
+  const [sources, setSources] = useState<AgentSource[] | null>(null);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const s = await desktop.agentSources(agent);
+      setSources(s); setTicked(new Set(s.filter((x) => x.allowed).map((x) => x.source_id)));
+    } catch (e) { setSources([]); setError((e as Error).message || "That did not work."); }
+  }, [desktop, agent]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function save() {
+    setBusy(true); setError(null); setSaved(null);
+    try {
+      const ids = (sources ?? []).filter((s) => ticked.has(s.source_id)).map((s) => s.source_id);
+      await desktop.setAgentSources(agent, ids);
+      await load();
+      setSaved((sources ?? []).filter((s) => ids.includes(s.source_id)).map((s) => s.name));
+    } catch (e) { setError((e as Error).message || "That did not work, and nothing was changed."); } finally { setBusy(false); }
+  }
+  const toggle = (id: string) => setTicked((t) => { const n = new Set(t); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allowedNow = (sources ?? []).filter((s) => s.allowed).map((s) => s.name);
+
+  return (
+    <fieldset className="agent-sources" aria-busy={sources === null}>
+      <legend>Documents this agent may read</legend>
+      <p className="s">Nothing is readable by an agent until you tick it here. The agent can then read passages of exactly the sources you tick. Your choice ends when a source is removed, when you sign out, or when the app restarts; you will have to choose again.</p>
+      {sources === null ? <p className="s" role="status">Loading…</p> : (<>
+        <p className="s">May read now: {allowedNow.length ? allowedNow.join(", ") : "none"}.</p>
+        {sources.length === 0 ? <p className="s">There are no documents to choose from. Add one under Connections, Data sources.</p> : (
+          <div className="agent-source-list">
+            {sources.map((s) => (
+              <label className="grant" key={s.source_id}><input type="checkbox" checked={ticked.has(s.source_id)} onChange={() => toggle(s.source_id)} /> {s.name}</label>
+            ))}
+          </div>
+        )}
+        {sources.length > 0 && <button type="button" className="btn sm pri" disabled={busy} onClick={() => void save()}>Save</button>}
+        <div aria-live="polite">{saved && <p className="ctx-note">Saved. This agent may read: {saved.length ? saved.join(", ") : "none"}.</p>}</div>
+      </>)}
+      {error && <p role="alert" className="ctx-err">{error}</p>}
+    </fieldset>
+  );
+}
 
 export function Agents({ desktop }: { desktop: DesktopApi }) {
   const [listing, setListing] = useState<AgentListing | null>(null);
@@ -63,11 +113,12 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
       <div className="card"><div className="hd"><h2 className="eyebrow">Agents</h2></div><div className="bd">
         {listing.agents.length === 0 && <div className="placeholder">No agent is connected.</div>}
         {listing.agents.map((a) => (
-          <div className="row" key={a.id}>
+          <div className="row agent-row" key={a.id}>
             <div className="grow">
               <div className="t">{a.name} <span className={`pill ${a.active ? "ok" : "mut"}`}>{a.active ? "Connected" : "Revoked"}</span></div>
               <div className="s">{CLIENT_LABEL[a.client] ?? a.client} · connected {day(a.created_at)}</div>
               <ul className="grants">{a.grants.map((g) => <li key={g}><code>{g}</code> <span className="s">{meaning.get(g) ?? ""}</span></li>)}</ul>
+              {a.active && <AgentSources desktop={desktop} agent={a.id} />}
             </div>
             {a.active && (confirming === a.id ? (
               <span role="group" aria-label={`Revoke ${a.name}?`}>

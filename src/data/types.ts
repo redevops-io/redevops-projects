@@ -193,8 +193,14 @@ export interface SidekickContext {
 // The installed app's answer may also carry what it quoted from the person's documents (`citations`, with `grounded` /
 // `extractive` saying how the words were made) and follow-up proposals (`followups`, with the context that shaped
 // them). A reply without these is drawn exactly as before.
+/** What kind of result a reply is, in the app's own words. `label` is shown exactly as sent. */
+export interface ReplyProvenance {
+  class: "evidence" | "model_interpretation" | "deterministic" | (string & {});
+  label: string; checked?: string[]; not_checked?: string[];
+}
 export interface SidekickReply {
   text: string;
+  provenance?: ReplyProvenance;
   actions?: { label: string; kind: string; ref?: string }[];
   topic?: string;
   citations?: Citation[];

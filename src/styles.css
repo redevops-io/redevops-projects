@@ -101,7 +101,7 @@ aside.sk.open{transform:none}
 .ctxchip{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--muted);padding:7px 16px;border-bottom:1px solid var(--line);background:var(--panel-2)}
 .ctxchip b{color:var(--accent-ink);font-weight:600}
 .sk .body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.msg{max-width:88%;padding:10px 13px;border-radius:12px;font-size:13.5px;line-height:1.5}
+.msg{max-width:88%;padding:10px 13px;border-radius:12px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
 .msg.you{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
 .msg.sk{align-self:flex-start;background:var(--panel-2);border:1px solid var(--line);border-bottom-left-radius:4px}
 .msg .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
@@ -389,14 +389,23 @@ aside.drill{position:fixed;top:0;right:0;height:100vh;width:min(760px,96vw);back
 .form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;width:100%;max-width:520px}
 .form input:not([type="checkbox"]),.form select,.form textarea{background:var(--panel);border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;color:var(--ink);font:inherit}
 .form label.grant,label.grant{flex-direction:row;align-items:baseline;font-weight:400}
-.form fieldset{border:1px solid var(--line-2);border-radius:8px;width:100%;max-width:720px;display:flex;flex-direction:column;gap:6px}
+/* a fieldset is as wide as its longest unbroken word unless told otherwise (min-width:auto): let it shrink and wrap */
+fieldset{min-width:0}
+.form fieldset{margin:0;border:1px solid var(--line-2);border-radius:8px;width:100%;max-width:720px;display:flex;flex-direction:column;gap:6px}
+label.grant{min-width:0;overflow-wrap:anywhere}
+.agent-row{flex-wrap:wrap}
+.agent-row .grow{min-width:min(100%,240px)}
+.agent-sources legend{overflow-wrap:anywhere;max-width:100%}
+.agent-sources{border:1px solid var(--line-2);border-radius:8px;margin:10px 0 0;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.agent-sources p{margin:0;overflow-wrap:anywhere}
+.agent-source-list{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
 ul.grants{margin:6px 0 0;padding-left:18px}
 .prewrap{white-space:pre-wrap}
 .scroll{overflow-x:auto}
 
 /* Your context (the installed app): entries, forms, folders, model addresses, and what a Sidekick reply may carry */
 .ctx-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
-.ctx-panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ctx-panel{display:flex;flex-direction:column;gap:16px;min-width:0;overflow-wrap:anywhere}
 .ctx-where{margin:0;overflow-wrap:anywhere}
 .ctx-path{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}
 .ctx-h{font-size:14px;margin:14px 0 4px}
@@ -429,6 +438,15 @@ a.chiplink{display:inline-block;text-decoration:none}
 .facts td input[type="checkbox"]{width:18px;height:18px}
 @media(max-width:480px){.ctx-entry{align-items:flex-start}.content{padding:16px 12px}}
 
+.sk-prov{margin:0 0 8px;padding:5px 9px;border-radius:8px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;background:var(--panel)}
+.sk-prov-head{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.sk-prov-kind{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:10.5px}
+.sk-prov-label{font-weight:600}
+.sk-prov-line{margin:3px 0 0;color:var(--muted)}
+.sk-prov-evidence{border:2px solid var(--ink-2)}
+.sk-prov-model_interpretation{border:2px dashed var(--warn);background:var(--warn-wash)}
+.sk-prov-deterministic{border:3px double var(--ink-2)}
+.sk-prov-other{border:1px solid var(--line-2)}
 .sk-cites{margin-top:8px;font-size:13px}
 .sk-cites ol,.sk-shaped ul,.sk-cards ol{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .sk-label{font-size:11.5px;font-weight:700;color:var(--ink-2);border:1px solid var(--line-2);border-radius:6px;padding:1px 7px;display:inline-block;margin-bottom:4px}

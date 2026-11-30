@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { MockDataClient } from "./data/client";
-import { makeDesktopApi, type ApprovalCard, type DesktopApi } from "./data/desktop";
+import { DesktopError, makeDesktopApi, type ApprovalCard, type DesktopApi, type LocalAgent } from "./data/desktop";
 
 const card = (over: Partial<ApprovalCard> = {}): ApprovalCard => ({
   source: "writes", id: "mission_a1", ref: "writes/mission_a1", title: "Install the application Field notes", application: "Applications",
@@ -23,6 +23,8 @@ function fake(over: Partial<DesktopApi> = {}): DesktopApi {
     connect: vi.fn(async () => ({ agent: { id: "agent-9", name: "N", grants: ["apps.install"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true },
       token_file: "/home/u/agents/tokens/agent-9.token", expires_in_days: 30, mcp_server: { command: "node", args: ["bridge.js"] } })),
     revoke: vi.fn(async () => {}),
+    agentSources: vi.fn(async () => []),
+    setAgentSources: vi.fn(async () => {}),
     applications: async () => [{ app_id: "field-notes", name: "Field notes", version: 1, summary: "Notes", installed_by: "local-owner" }],
     application: async () => ({ app_id: "field-notes", version: 1, installed_by: "local-owner", changed_capabilities: [], records: { notes: [] },
       definition: { id: "field-notes", name: "Field notes", version: 1, summary: "Notes", state: { collections: [{ name: "notes", max_records: 5, fields: [
@@ -116,6 +118,76 @@ describe("the installed app's screens", () => {
     expect(document.body.textContent).not.toMatch(/rla_/);
   });
 
+  describe("documents an agent may read", () => {
+    const agent: LocalAgent = { id: "agent-1", name: "Notes agent", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true };
+    const listing = (agents = [agent]) => async () => ({ agents, clients: ["generic"], default_days: 30, max_days: 90, grantable: [{ grant: "projects.read", meaning: "Read projects", changes: false }] });
+    const live = [
+      { source_id: "s1", name: "Contracts", kind: "files", allowed: true },
+      { source_id: "s2", name: "Price lists", kind: "files", allowed: false },
+    ];
+
+    it("lists the live sources by name with the current choice, and says what the choice means", async () => {
+      const desktop = fake({ agents: listing(), agentSources: vi.fn(async () => live) });
+      await show(desktop, "#/agents");
+      const box = await screen.findByRole("group", { name: "Documents this agent may read" });
+      expect(desktop.agentSources).toHaveBeenCalledWith("agent-1");
+      expect((within(box).getByRole("checkbox", { name: "Contracts" }) as HTMLInputElement).checked).toBe(true);
+      expect((within(box).getByRole("checkbox", { name: "Price lists" }) as HTMLInputElement).checked).toBe(false);
+      const words = box.textContent!;
+      expect(words).toMatch(/Nothing is readable by an agent until you tick it/);
+      expect(words).toMatch(/when a source is removed, when you sign out, or when the app restarts/);
+      expect(words).toMatch(/passages of exactly the sources you tick/);
+      expect(words).toMatch(/May read now: Contracts\./);
+    });
+
+    it("saving sends the whole replacement set, and an empty set withdraws everything", async () => {
+      let now = live;                                                     // the app keeps what was saved
+      const setAgentSources = vi.fn(async (_id: string, ids: string[]) => { now = live.map((s) => ({ ...s, allowed: ids.includes(s.source_id) })); });
+      const desktop = fake({ agents: listing(), agentSources: vi.fn(async () => now), setAgentSources });
+      await show(desktop, "#/agents");
+      const box = await screen.findByRole("group", { name: "Documents this agent may read" });
+      await within(box).findByRole("checkbox", { name: "Contracts" });
+      fireEvent.click(within(box).getByRole("checkbox", { name: "Price lists" }));
+      fireEvent.click(within(box).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(setAgentSources).toHaveBeenCalledWith("agent-1", ["s1", "s2"]));
+      expect(await within(box).findByText(/Saved\. This agent may read: Contracts, Price lists\./)).toBeTruthy();
+      fireEvent.click(within(box).getByRole("checkbox", { name: "Contracts" }));
+      fireEvent.click(within(box).getByRole("checkbox", { name: "Price lists" }));
+      fireEvent.click(within(box).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(setAgentSources).toHaveBeenLastCalledWith("agent-1", []));
+      expect(await within(box).findByText(/Saved\. This agent may read: none\./)).toBeTruthy();
+    });
+
+    it("shows the app's words in an alert when saving or listing fails, never silently", async () => {
+      const setAgentSources = vi.fn(async () => { throw new DesktopError(503, "A grant could not be recorded, so it was not given."); });
+      const desktop = fake({ agents: listing(), agentSources: vi.fn(async () => live), setAgentSources });
+      await show(desktop, "#/agents");
+      const box = await screen.findByRole("group", { name: "Documents this agent may read" });
+      await within(box).findByRole("checkbox", { name: "Contracts" });
+      fireEvent.click(within(box).getByRole("button", { name: "Save" }));
+      expect((await within(box).findByRole("alert")).textContent).toBe("A grant could not be recorded, so it was not given.");
+      expect(within(box).queryByText(/^Saved\./)).toBeNull();
+      cleanup();
+      await show(fake({ agents: listing(), agentSources: vi.fn(async () => { throw new DesktopError(404, "No such agent."); }) }), "#/agents");
+      expect((await screen.findByRole("alert")).textContent).toBe("No such agent.");
+    });
+
+    it("says none when nothing may be read, and says so when there is nothing to choose from; a revoked agent has no list", async () => {
+      const none = vi.fn(async () => live.map((s) => ({ ...s, allowed: false })));
+      await show(fake({ agents: listing(), agentSources: none }), "#/agents");
+      expect(await screen.findByText("May read now: none.")).toBeTruthy();
+      cleanup();
+      await show(fake({ agents: listing(), agentSources: vi.fn(async () => []) }), "#/agents");
+      expect(await screen.findByText(/There are no documents to choose from/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+      cleanup();
+      const sources = vi.fn(async () => live);
+      await show(fake({ agents: listing([{ ...agent, active: false, revoked_at: 2 }]), agentSources: sources }), "#/agents");
+      await screen.findByText("Revoked");
+      expect(sources).not.toHaveBeenCalled();
+    });
+  });
+
   it("an application is drawn from its definition and a person's record is sent with its types", async () => {
     const desktop = fake();
     await show(desktop, "#/applications/field-notes");
@@ -127,6 +199,23 @@ describe("the installed app's screens", () => {
 });
 
 describe("the desktop client", () => {
+  it("reads the sources of an agent and replaces them with a PUT of {source_ids}, keeping the app's refusal words", async () => {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (calls.length === 1) return new Response(JSON.stringify({ sources: [{ source_id: "s1", name: "A", kind: "files", allowed: false }] }), { status: 200 });
+      if (calls.length === 2) return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      return new Response(JSON.stringify({ detail: { error: "audit_unavailable", detail: "Not recorded, so not given." } }), { status: 503 });
+    }) as unknown as typeof fetch;
+    const api = makeDesktopApi("/", f);
+    expect(await api.agentSources("a/1")).toEqual([{ source_id: "s1", name: "A", kind: "files", allowed: false }]);
+    await api.setAgentSources("a/1", ["s1"]);
+    await expect(api.setAgentSources("a/1", [])).rejects.toThrow("Not recorded, so not given.");
+    expect(calls.map((c) => [c.method, c.url])).toEqual([["GET", "/api/local-agents/a%2F1/sources"], ["PUT", "/api/local-agents/a%2F1/sources"], ["PUT", "/api/local-agents/a%2F1/sources"]]);
+    expect(calls[1].body).toEqual({ source_ids: ["s1"] });
+    expect(calls[2].body).toEqual({ source_ids: [] });
+  });
+
   it("answers no features on a deployment that is not the installed app, and keeps the app's own refusal words", async () => {
     const answer = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
     expect(await makeDesktopApi("/", answer(404, { detail: "Not Found" })).features()).toBeNull();
