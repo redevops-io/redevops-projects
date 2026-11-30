@@ -1,10 +1,10 @@
 {
  "activity": {
   "g-crm": {
-   "as_of": 1796063727.2440178,
+   "as_of": 1796067276.844352,
    "items": [
     {
-     "at": 1796063726.67711,
+     "at": 1796067276.267046,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -16,7 +16,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.66447,
+     "at": 1796067276.250092,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -28,7 +28,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.555269,
+     "at": 1796067276.131932,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -40,7 +40,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.54083,
+     "at": 1796067276.119752,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -52,7 +52,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.4143949,
+     "at": 1796067275.9946618,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -64,7 +64,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.402098,
+     "at": 1796067275.9824178,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -76,7 +76,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.288346,
+     "at": 1796067275.871645,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -88,7 +88,7 @@
      "recipient": null
     },
     {
-     "at": 1796063726.261108,
+     "at": 1796067275.8455071,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -107,10 +107,10 @@
    "total": 8
   },
   "pol-info": {
-   "as_of": 1796063727.241324,
+   "as_of": 1796067276.8414469,
    "items": [
     {
-     "at": 1796063726.639829,
+     "at": 1796067276.220188,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -122,7 +122,7 @@
      "recipient": "l***@example.invalid"
     },
     {
-     "at": 1796063726.514891,
+     "at": 1796067276.093622,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -134,7 +134,7 @@
      "recipient": "l***@example.invalid"
     },
     {
-     "at": 1796063726.3756092,
+     "at": 1796067275.956011,
      "code": "ok",
      "cost_minor": 0,
      "currency": "USD",
@@ -213,20 +213,20 @@
      },
      {
       "label": "When",
-      "value": "2026-11-30T18:35:26.682025+00:00"
+      "value": "2026-11-30T19:34:36.275182+00:00"
      },
      {
       "label": "Qualification",
-      "value": "qualified: 0 of 1; your criteria uc_0dbb9c29b97c"
+      "value": "qualified: 0 of 1; your criteria uc_3d758ddf16c5"
      }
     ],
-    "created_at": 1796063726.687946,
+    "created_at": 1796067276.283983,
     "decisions": [
      "approve",
      "reject"
     ],
     "digest": "c46d58cf49e45a2ec99847b12d04b97eb253e1307d10b9fa76f8ff499e7ae68e",
-    "expires_at": 1796067326.687946,
+    "expires_at": 1796070876.283983,
     "expiry_note": "",
     "id": "85d65dea9fe690466d1d91bebfa58e187cd5514338bbd28ee5359c48465a0b40",
     "native": [],
@@ -244,7 +244,7 @@
     "tenant": "local",
     "title": "Send a follow-up to l***@example.invalid",
     "typed": {
-     "as_of": 1796063726.687833,
+     "as_of": 1796067276.2838569,
      "authorization": {
       "approving": "this message only",
       "kind": "per_action",
@@ -257,7 +257,7 @@
       }
      },
      "binding": {
-      "authority_fingerprint": "rcv1:0c128384a0fd2fb",
+      "authority_fingerprint": "rcv1:c10cb41e2796a49",
       "binding_id": "mail-direct",
       "cost_model_ref": null,
       "environment": "sandbox",
@@ -272,7 +272,7 @@
       "channel": "email",
       "purpose": "sales_followup",
       "reason": "granted",
-      "record_id": "rcv1:3bb3b33e91a901cf6f4badff5d4bc84fd6fc3ed02e155f7d3d93995d8c394edd",
+      "record_id": "rcv1:ac9bb281db8f29729c9dddff53e9df52387358fdfd8a2bf2a453415039218407",
       "status": "granted"
      },
      "cost": {
@@ -283,7 +283,7 @@
       "source": "none stated"
      },
      "delivery": {
-      "not_before_iso": "2026-11-30T18:35:26.682025+00:00",
+      "not_before_iso": "2026-11-30T19:34:36.275182+00:00",
       "quiet_hours": null,
       "send": "scheduled",
       "within_quiet_hours": false
@@ -349,7 +349,7 @@
      "ref": "ref/crm"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:6e7a52ad575f8d7",
+    "fingerprint": "rcv1:7bb984a50e894be",
     "holder": {
      "id": "owner",
      "kind": "operator"
@@ -387,9 +387,9 @@
       "verification": "unknown"
      },
      "approvals": [],
-     "as_of": 1796063726.949068,
+     "as_of": 1796067276.551892,
      "binding": {
-      "authority_fingerprint": "rcv1:6e7a52ad575f8d7",
+      "authority_fingerprint": "rcv1:7bb984a50e894be",
       "base_url": "http://127.0.0.1:9",
       "binding_id": "crm-self",
       "connectivity_mode": "self_hosted",
@@ -540,7 +540,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:0c128384a0fd2fb",
+    "fingerprint": "rcv1:c10cb41e2796a49",
     "holder": {
      "id": "owner",
      "kind": "customer"
@@ -601,9 +601,9 @@
        "state": "not_started"
       }
      ],
-     "as_of": 1796063726.983927,
+     "as_of": 1796067276.586943,
      "binding": {
-      "authority_fingerprint": "rcv1:0c128384a0fd2fb",
+      "authority_fingerprint": "rcv1:c10cb41e2796a49",
       "base_url": "http://127.0.0.1:9",
       "binding_id": "mail-direct",
       "connectivity_mode": "direct",
@@ -774,7 +774,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:c1240a05d1013a2",
+    "fingerprint": "rcv1:135c088d0901735",
     "holder": {
      "id": "owner",
      "kind": "managed_service"
@@ -833,9 +833,9 @@
        "state": "not_started"
       }
      ],
-     "as_of": 1796063727.025701,
+     "as_of": 1796067276.626434,
      "binding": {
-      "authority_fingerprint": "rcv1:c1240a05d1013a2",
+      "authority_fingerprint": "rcv1:135c088d0901735",
       "base_url": "http://127.0.0.1:9",
       "binding_id": "mail-managed",
       "connectivity_mode": "managed",
@@ -983,7 +983,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:fd6fb17700e6f6d",
+    "fingerprint": "rcv1:fedc02bcfd791b5",
     "holder": {
      "id": "owner",
      "kind": "operator"
@@ -1042,9 +1042,9 @@
        "state": "not_started"
       }
      ],
-     "as_of": 1796063727.050142,
+     "as_of": 1796067276.650083,
      "binding": {
-      "authority_fingerprint": "rcv1:fd6fb17700e6f6d",
+      "authority_fingerprint": "rcv1:fedc02bcfd791b5",
       "base_url": "http://127.0.0.1:9",
       "binding_id": "mail-self",
       "connectivity_mode": "self_hosted",
@@ -1345,7 +1345,7 @@
   "schema": "aos.integration-ui/v1"
  },
  "bindings": {
-  "as_of": 1796063726.84567,
+  "as_of": 1796067276.449041,
   "items": [
    {
     "authorizations": {
@@ -1361,7 +1361,7 @@
      "ref": "ref/crm"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:6e7a52ad575f8d7",
+    "fingerprint": "rcv1:7bb984a50e894be",
     "holder": {
      "id": "owner",
      "kind": "operator"
@@ -1408,7 +1408,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:0c128384a0fd2fb",
+    "fingerprint": "rcv1:c10cb41e2796a49",
     "holder": {
      "id": "owner",
      "kind": "customer"
@@ -1465,7 +1465,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:c1240a05d1013a2",
+    "fingerprint": "rcv1:135c088d0901735",
     "holder": {
      "id": "owner",
      "kind": "managed_service"
@@ -1520,7 +1520,7 @@
      "ref": "ref/mail"
     },
     "environment": "sandbox",
-    "fingerprint": "rcv1:fd6fb17700e6f6d",
+    "fingerprint": "rcv1:fedc02bcfd791b5",
     "holder": {
      "id": "owner",
      "kind": "operator"
@@ -3433,7 +3433,7 @@
   "since": null
  },
  "paid": {
-  "as_of": 1796063727.177185,
+  "as_of": 1796067276.7775779,
   "items": [],
   "kind": "list",
   "next_cursor": null,
@@ -3441,7 +3441,7 @@
   "total": 0
  },
  "policies": {
-  "as_of": 1796063726.726293,
+  "as_of": 1796067276.330601,
   "items": [
    {
     "authority": "standing_policy",
@@ -3454,7 +3454,7 @@
      "provider_label": "Gmail API"
     },
     "channel": "email",
-    "created_at": 1796063726.251828,
+    "created_at": 1796067275.836312,
     "expires_at": "2099-01-01T00:00:00+00:00",
     "granted_by": "person:local-owner",
     "limits": {
@@ -3495,7 +3495,7 @@
      "provider": "twenty",
      "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
     },
-    "created_at": 1796063726.2149289,
+    "created_at": 1796067275.800874,
     "expires_at": "2099-01-01T00:00:00+00:00",
     "granted_by": "person:local-owner",
     "limits": {
@@ -3543,7 +3543,7 @@
      "provider": "twenty",
      "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
     },
-    "created_at": 1796063726.2149289,
+    "created_at": 1796067275.800874,
     "expires_at": "2099-01-01T00:00:00+00:00",
     "granted_by": "person:local-owner",
     "limits": {
@@ -3577,7 +3577,7 @@
    "events": [
     {
      "actor": "person:local-owner",
-     "at": 1796063726.251828,
+     "at": 1796067275.836312,
      "event": "registered",
      "reason": "",
      "seq": 1
@@ -3595,7 +3595,7 @@
      "provider_label": "Gmail API"
     },
     "channel": "email",
-    "created_at": 1796063726.251828,
+    "created_at": 1796067275.836312,
     "expires_at": "2099-01-01T00:00:00+00:00",
     "granted_by": "person:local-owner",
     "limits": {
@@ -3671,15 +3671,15 @@
      "items": {
       "enum": [
        {
-        "label": "crm.opportunity.create",
+        "label": "Create an opportunity in your CRM",
         "value": "crm.opportunity.create"
        },
        {
-        "label": "crm.opportunity.update_stage",
+        "label": "Move an opportunity to a new stage",
         "value": "crm.opportunity.update_stage"
        },
        {
-        "label": "crm.person.upsert",
+        "label": "Add or update a person in your CRM",
         "value": "crm.person.upsert"
        }
       ],
@@ -3866,7 +3866,7 @@
      "items": {
       "enum": [
        {
-        "label": "email.message.send",
+        "label": "Send an email",
         "value": "email.message.send"
        }
       ],
@@ -4019,7 +4019,7 @@
   "schema": "aos.integration-ui/v1"
  },
  "providers": {
-  "as_of": 1796063727.0735302,
+  "as_of": 1796067276.674041,
   "items": [
    {
     "channels": [
@@ -4329,7 +4329,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.7431538,
+    "as_of": 1796067276.3469381,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4351,7 +4351,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.287829,
+    "created_at": 1796067275.871239,
     "effect_id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
     "entry_point": "webhook",
     "executed": true,
@@ -4359,7 +4359,7 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_3ea6789cc28c42",
+    "provider_ref": "opp_f15ae36c523046",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
@@ -4367,7 +4367,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.287642,
+     "at": 1796067275.871095,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4375,7 +4375,7 @@
      "seq": 3
     },
     {
-     "at": 1796063726.293134,
+     "at": 1796067275.875629,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4393,7 +4393,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.740459,
+    "as_of": 1796067276.344477,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4415,7 +4415,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.40162,
+    "created_at": 1796067275.9819689,
     "effect_id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
     "entry_point": "webhook",
     "executed": true,
@@ -4423,7 +4423,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_0222e8a428dc4d",
+    "provider_ref": "per_6778bd02a1aa40",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -4431,7 +4431,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.401442,
+     "at": 1796067275.981778,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4439,7 +4439,7 @@
      "seq": 7
     },
     {
-     "at": 1796063726.40915,
+     "at": 1796067275.989082,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4457,7 +4457,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.735646,
+    "as_of": 1796067276.339637,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4479,7 +4479,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.5547142,
+    "created_at": 1796067276.131519,
     "effect_id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
     "entry_point": "webhook",
     "executed": true,
@@ -4487,7 +4487,7 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_e0a06ed3d2ea4f",
+    "provider_ref": "opp_51608dda4caa42",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
@@ -4495,7 +4495,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.5544682,
+     "at": 1796067276.131387,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4503,7 +4503,7 @@
      "seq": 15
     },
     {
-     "at": 1796063726.559564,
+     "at": 1796067276.1355278,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4521,7 +4521,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.7393222,
+    "as_of": 1796067276.3433049,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4543,7 +4543,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.414148,
+    "created_at": 1796067275.994434,
     "effect_id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
     "entry_point": "webhook",
     "executed": true,
@@ -4551,7 +4551,7 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_b0e6ffa7e1a44e",
+    "provider_ref": "opp_4ea72cbe53fd42",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
@@ -4559,7 +4559,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.413985,
+     "at": 1796067275.994334,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4567,7 +4567,7 @@
      "seq": 9
     },
     {
-     "at": 1796063726.4183328,
+     "at": 1796067275.9983501,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4585,7 +4585,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.74453,
+    "as_of": 1796067276.348005,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4607,7 +4607,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.260633,
+    "created_at": 1796067275.845123,
     "effect_id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
     "entry_point": "webhook",
     "executed": true,
@@ -4615,7 +4615,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_cbc10246f74840",
+    "provider_ref": "per_09b111f4690d4b",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -4623,7 +4623,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.260424,
+     "at": 1796067275.84496,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4631,7 +4631,7 @@
      "seq": 1
     },
     {
-     "at": 1796063726.2803898,
+     "at": 1796067275.863282,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4649,7 +4649,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.7368078,
+    "as_of": 1796067276.3408508,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4671,7 +4671,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.540411,
+    "created_at": 1796067276.1193569,
     "effect_id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
     "entry_point": "webhook",
     "executed": true,
@@ -4679,7 +4679,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_7dd016e7adec4f",
+    "provider_ref": "per_30a6df4a74c54e",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -4687,7 +4687,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.540181,
+     "at": 1796067276.119162,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4695,7 +4695,7 @@
      "seq": 13
     },
     {
-     "at": 1796063726.548364,
+     "at": 1796067276.1263812,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4713,7 +4713,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.731532,
+    "as_of": 1796067276.3355908,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4735,7 +4735,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.676838,
+    "created_at": 1796067276.266581,
     "effect_id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
     "entry_point": "webhook",
     "executed": true,
@@ -4743,7 +4743,7 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_efe38e7eb36c40",
+    "provider_ref": "opp_12b8bf33912e40",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
@@ -4751,7 +4751,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.676679,
+     "at": 1796067276.266429,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4759,7 +4759,7 @@
      "seq": 21
     },
     {
-     "at": 1796063726.680867,
+     "at": 1796067276.271754,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4777,7 +4777,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.732834,
+    "as_of": 1796067276.336951,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -4799,7 +4799,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.664053,
+    "created_at": 1796067276.249686,
     "effect_id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
     "entry_point": "webhook",
     "executed": true,
@@ -4807,7 +4807,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_123dd21c67364c",
+    "provider_ref": "per_71e08e016eb24c",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -4815,7 +4815,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.663902,
+     "at": 1796067276.249516,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4823,7 +4823,7 @@
      "seq": 19
     },
     {
-     "at": 1796063726.671349,
+     "at": 1796067276.258409,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4841,7 +4841,7 @@
    ],
    "receipt": {
     "allowed_actions": [],
-    "as_of": 1796063726.74161,
+    "as_of": 1796067276.345588,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -4863,7 +4863,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.327035,
+    "created_at": 1796067275.908719,
     "effect_id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
     "entry_point": "webhook",
     "executed": true,
@@ -4871,7 +4871,7 @@
     "next": null,
     "operation": "email.message.send",
     "outcome_known": true,
-    "provider_ref": "msg_d60c92f0f24e4a0f",
+    "provider_ref": "msg_cc7a9a6804bc4063",
     "recipient": "l***@example.invalid",
     "state": "sent",
     "title": "Message to l***@example.invalid"
@@ -4879,7 +4879,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.326854,
+     "at": 1796067275.908557,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4887,7 +4887,7 @@
      "seq": 5
     },
     {
-     "at": 1796063726.391896,
+     "at": 1796067275.971949,
      "code": "sent",
      "entry_point": "webhook",
      "phase": "result",
@@ -4907,7 +4907,7 @@
     "allowed_actions": [
      "reconcile"
     ],
-    "as_of": 1796063726.734429,
+    "as_of": 1796067276.338433,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -4929,7 +4929,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.591688,
+    "created_at": 1796067276.167331,
     "effect_id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
     "entry_point": "webhook",
     "executed": false,
@@ -4945,7 +4945,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.591528,
+     "at": 1796067276.167165,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -4953,7 +4953,7 @@
      "seq": 17
     },
     {
-     "at": 1796063726.655735,
+     "at": 1796067276.2378309,
      "code": "outcome_unknown",
      "entry_point": "webhook",
      "phase": "result",
@@ -4973,7 +4973,7 @@
     "allowed_actions": [
      "reconcile"
     ],
-    "as_of": 1796063726.738132,
+    "as_of": 1796067276.3422022,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -4995,7 +4995,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.45018,
+    "created_at": 1796067276.029723,
     "effect_id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
     "entry_point": "webhook",
     "executed": false,
@@ -5011,7 +5011,7 @@
    "schema": "aos.integration-ui/v1",
    "trail": [
     {
-     "at": 1796063726.45001,
+     "at": 1796067276.029557,
      "code": "entered",
      "entry_point": "webhook",
      "phase": "call",
@@ -5019,7 +5019,7 @@
      "seq": 11
     },
     {
-     "at": 1796063726.5309691,
+     "at": 1796067276.1095622,
      "code": "outcome_unknown",
      "entry_point": "webhook",
      "phase": "result",
@@ -5030,7 +5030,7 @@
   }
  },
  "receipts": {
-  "as_of": 1796063726.6936388,
+  "as_of": 1796067276.290432,
   "counts": {
    "sent": 9,
    "unknown_outcome": 2
@@ -5038,7 +5038,7 @@
   "items": [
    {
     "allowed_actions": [],
-    "as_of": 1796063726.691869,
+    "as_of": 1796067276.288235,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5060,7 +5060,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.676838,
+    "created_at": 1796067276.266581,
     "effect_id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
     "entry_point": "webhook",
     "executed": true,
@@ -5068,14 +5068,14 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_efe38e7eb36c40",
+    "provider_ref": "opp_12b8bf33912e40",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.692137,
+    "as_of": 1796067276.2892768,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5097,7 +5097,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.664053,
+    "created_at": 1796067276.249686,
     "effect_id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
     "entry_point": "webhook",
     "executed": true,
@@ -5105,7 +5105,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_123dd21c67364c",
+    "provider_ref": "per_71e08e016eb24c",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -5114,7 +5114,7 @@
     "allowed_actions": [
      "reconcile"
     ],
-    "as_of": 1796063726.692469,
+    "as_of": 1796067276.2894368,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -5136,7 +5136,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.591688,
+    "created_at": 1796067276.167331,
     "effect_id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
     "entry_point": "webhook",
     "executed": false,
@@ -5151,7 +5151,7 @@
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.692634,
+    "as_of": 1796067276.289558,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5173,7 +5173,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.5547142,
+    "created_at": 1796067276.131519,
     "effect_id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
     "entry_point": "webhook",
     "executed": true,
@@ -5181,14 +5181,14 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_e0a06ed3d2ea4f",
+    "provider_ref": "opp_51608dda4caa42",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.6927638,
+    "as_of": 1796067276.289671,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5210,7 +5210,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.540411,
+    "created_at": 1796067276.1193569,
     "effect_id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
     "entry_point": "webhook",
     "executed": true,
@@ -5218,7 +5218,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_7dd016e7adec4f",
+    "provider_ref": "per_30a6df4a74c54e",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -5227,7 +5227,7 @@
     "allowed_actions": [
      "reconcile"
     ],
-    "as_of": 1796063726.692894,
+    "as_of": 1796067276.28979,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -5249,7 +5249,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.45018,
+    "created_at": 1796067276.029723,
     "effect_id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
     "entry_point": "webhook",
     "executed": false,
@@ -5264,7 +5264,7 @@
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.693006,
+    "as_of": 1796067276.289904,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5286,7 +5286,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.414148,
+    "created_at": 1796067275.994434,
     "effect_id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
     "entry_point": "webhook",
     "executed": true,
@@ -5294,14 +5294,14 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_b0e6ffa7e1a44e",
+    "provider_ref": "opp_4ea72cbe53fd42",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.693202,
+    "as_of": 1796067276.290014,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5323,7 +5323,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.40162,
+    "created_at": 1796067275.9819689,
     "effect_id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
     "entry_point": "webhook",
     "executed": true,
@@ -5331,14 +5331,14 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_0222e8a428dc4d",
+    "provider_ref": "per_6778bd02a1aa40",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.69332,
+    "as_of": 1796067276.290124,
     "attempts": 1,
     "authority": {
      "id": "pol-info",
@@ -5360,7 +5360,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.327035,
+    "created_at": 1796067275.908719,
     "effect_id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
     "entry_point": "webhook",
     "executed": true,
@@ -5368,14 +5368,14 @@
     "next": null,
     "operation": "email.message.send",
     "outcome_known": true,
-    "provider_ref": "msg_d60c92f0f24e4a0f",
+    "provider_ref": "msg_cc7a9a6804bc4063",
     "recipient": "l***@example.invalid",
     "state": "sent",
     "title": "Message to l***@example.invalid"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.693429,
+    "as_of": 1796067276.290234,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5397,7 +5397,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.287829,
+    "created_at": 1796067275.871239,
     "effect_id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
     "entry_point": "webhook",
     "executed": true,
@@ -5405,14 +5405,14 @@
     "next": null,
     "operation": "crm.opportunity.create",
     "outcome_known": true,
-    "provider_ref": "opp_3ea6789cc28c42",
+    "provider_ref": "opp_f15ae36c523046",
     "recipient": null,
     "state": "sent",
     "title": "Create an opportunity in your CRM"
    },
    {
     "allowed_actions": [],
-    "as_of": 1796063726.69355,
+    "as_of": 1796067276.290347,
     "attempts": 1,
     "authority": {
      "id": "g-crm",
@@ -5434,7 +5434,7 @@
      "amount_minor": 0,
      "currency": "USD"
     },
-    "created_at": 1796063726.260633,
+    "created_at": 1796067275.845123,
     "effect_id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
     "entry_point": "webhook",
     "executed": true,
@@ -5442,7 +5442,7 @@
     "next": null,
     "operation": "crm.person.upsert",
     "outcome_known": true,
-    "provider_ref": "per_cbc10246f74840",
+    "provider_ref": "per_09b111f4690d4b",
     "recipient": null,
     "state": "sent",
     "title": "Add or update a person in your CRM"
@@ -5454,7 +5454,7 @@
   "total": 11
  },
  "roles": {
-  "as_of": 1796063727.1758132,
+  "as_of": 1796067276.776146,
   "items": [
    {
     "binding_id": "crm-self",
@@ -5482,7 +5482,7 @@
     "history": [
      {
       "actor": "setup",
-      "at": 1796063726.127309,
+      "at": 1796067275.718142,
       "binding_id": "crm-self"
      }
     ],
@@ -5544,7 +5544,7 @@
     "history": [
      {
       "actor": "setup",
-      "at": 1796063726.1274061,
+      "at": 1796067275.718241,
       "binding_id": "mail-direct"
      }
     ],
@@ -5795,35 +5795,35 @@
   ]
  },
  "timeline_subjects": {
-  "as_of": 1796063727.178346,
+  "as_of": 1796067276.778713,
   "items": [
    {
     "id": "673f8042b7ad342e8a37",
     "label": "Dee Example",
     "state": "qualified",
     "state_label": "Scored",
-    "updated_at": 1796063726.6586938
+    "updated_at": 1796067276.242652
    },
    {
     "id": "db3a1fda61eff922847a",
     "label": "Cy Example",
     "state": "qualified",
     "state_label": "Scored",
-    "updated_at": 1796063726.534245
+    "updated_at": 1796067276.1137228
    },
    {
     "id": "d888fd394174ce11b877",
     "label": "Ben Example",
     "state": "qualified",
     "state_label": "Scored",
-    "updated_at": 1796063726.3955579
+    "updated_at": 1796067275.976437
    },
    {
     "id": "7fc57ac65f655c981839",
     "label": "Ada Example",
     "state": "contacted",
     "state_label": "Followed up",
-    "updated_at": 1796063726.2537851
+    "updated_at": 1796067275.839044
    }
   ],
   "kind": "list",
@@ -5836,7 +5836,7 @@
   "673f8042b7ad342e8a37": {
    "events": [
     {
-     "at": 1796063726.658813,
+     "at": 1796067276.242857,
      "detail": [
       {
        "label": "Came from",
@@ -5850,7 +5850,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.659151,
+     "at": 1796067276.243392,
      "detail": [],
      "kind": "identity_resolved",
      "ref": null,
@@ -5859,7 +5859,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.671975,
+     "at": 1796067276.259285,
      "detail": [
       {
        "label": "Result",
@@ -5867,7 +5867,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "per_123dd21c67364c"
+       "value": "per_71e08e016eb24c"
       }
      ],
      "kind": "crm_person",
@@ -5880,7 +5880,7 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.6815119,
+     "at": 1796067276.274152,
      "detail": [
       {
        "label": "Result",
@@ -5888,7 +5888,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "opp_efe38e7eb36c40"
+       "value": "opp_12b8bf33912e40"
       }
      ],
      "kind": "crm_opportunity",
@@ -5901,11 +5901,11 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.6817632,
+     "at": 1796067276.2745988,
      "detail": [
       {
        "label": "Criteria used",
-       "value": "uc_0dbb9c29b97c"
+       "value": "uc_3d758ddf16c5"
       }
      ],
      "kind": "qualified",
@@ -5915,7 +5915,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.682119,
+     "at": 1796067276.2754738,
      "detail": [
       {
        "label": "Kind",
@@ -5923,7 +5923,7 @@
       },
       {
        "label": "Not before",
-       "value": "2026-11-30T18:35:26.682025+00:00"
+       "value": "2026-11-30T19:34:36.275182+00:00"
       },
       {
        "label": "Covered by a standing permission",
@@ -5937,7 +5937,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.6891,
+     "at": 1796067276.284936,
      "detail": [],
      "kind": "followup_awaiting_approval",
      "ref": null,
@@ -5977,7 +5977,7 @@
   "7fc57ac65f655c981839": {
    "events": [
     {
-     "at": 1796063726.253984,
+     "at": 1796067275.839185,
      "detail": [
       {
        "label": "Came from",
@@ -5991,7 +5991,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.254698,
+     "at": 1796067275.8398101,
      "detail": [],
      "kind": "identity_resolved",
      "ref": null,
@@ -6000,7 +6000,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.282104,
+     "at": 1796067275.8648021,
      "detail": [
       {
        "label": "Result",
@@ -6008,7 +6008,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "per_cbc10246f74840"
+       "value": "per_09b111f4690d4b"
       }
      ],
      "kind": "crm_person",
@@ -6021,7 +6021,7 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.294654,
+     "at": 1796067275.876954,
      "detail": [
       {
        "label": "Result",
@@ -6029,7 +6029,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "opp_3ea6789cc28c42"
+       "value": "opp_f15ae36c523046"
       }
      ],
      "kind": "crm_opportunity",
@@ -6042,11 +6042,11 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.296512,
+     "at": 1796067275.878695,
      "detail": [
       {
        "label": "Criteria used",
-       "value": "uc_0dbb9c29b97c"
+       "value": "uc_3d758ddf16c5"
       }
      ],
      "kind": "qualified",
@@ -6056,7 +6056,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.296893,
+     "at": 1796067275.879195,
      "detail": [
       {
        "label": "Kind",
@@ -6064,7 +6064,7 @@
       },
       {
        "label": "Not before",
-       "value": "2026-11-30T18:35:26.296788+00:00"
+       "value": "2026-11-30T19:34:35.879019+00:00"
       },
       {
        "label": "Covered by a standing permission",
@@ -6078,7 +6078,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.393846,
+     "at": 1796067275.973821,
      "detail": [
       {
        "label": "Result",
@@ -6126,7 +6126,7 @@
   "d888fd394174ce11b877": {
    "events": [
     {
-     "at": 1796063726.395801,
+     "at": 1796067275.976634,
      "detail": [
       {
        "label": "Came from",
@@ -6140,7 +6140,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.396343,
+     "at": 1796067275.977111,
      "detail": [],
      "kind": "identity_resolved",
      "ref": null,
@@ -6149,7 +6149,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.409763,
+     "at": 1796067275.9897668,
      "detail": [
       {
        "label": "Result",
@@ -6157,7 +6157,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "per_0222e8a428dc4d"
+       "value": "per_6778bd02a1aa40"
       }
      ],
      "kind": "crm_person",
@@ -6170,7 +6170,7 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.4190469,
+     "at": 1796067275.998979,
      "detail": [
       {
        "label": "Result",
@@ -6178,7 +6178,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "opp_b0e6ffa7e1a44e"
+       "value": "opp_4ea72cbe53fd42"
       }
      ],
      "kind": "crm_opportunity",
@@ -6191,11 +6191,11 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.4193752,
+     "at": 1796067275.999228,
      "detail": [
       {
        "label": "Criteria used",
-       "value": "uc_0dbb9c29b97c"
+       "value": "uc_3d758ddf16c5"
       }
      ],
      "kind": "qualified",
@@ -6205,7 +6205,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.419817,
+     "at": 1796067275.999561,
      "detail": [
       {
        "label": "Kind",
@@ -6213,7 +6213,7 @@
       },
       {
        "label": "Not before",
-       "value": "2026-11-30T18:35:26.419666+00:00"
+       "value": "2026-11-30T19:34:35.999458+00:00"
       },
       {
        "label": "Covered by a standing permission",
@@ -6227,7 +6227,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.532394,
+     "at": 1796067276.111223,
      "detail": [
       {
        "label": "Result",
@@ -6279,7 +6279,7 @@
   "db3a1fda61eff922847a": {
    "events": [
     {
-     "at": 1796063726.53439,
+     "at": 1796067276.113879,
      "detail": [
       {
        "label": "Came from",
@@ -6293,7 +6293,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.534867,
+     "at": 1796067276.114243,
      "detail": [],
      "kind": "identity_resolved",
      "ref": null,
@@ -6302,7 +6302,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.5491068,
+     "at": 1796067276.127014,
      "detail": [
       {
        "label": "Result",
@@ -6310,7 +6310,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "per_7dd016e7adec4f"
+       "value": "per_30a6df4a74c54e"
       }
      ],
      "kind": "crm_person",
@@ -6323,7 +6323,7 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.5603352,
+     "at": 1796067276.136082,
      "detail": [
       {
        "label": "Result",
@@ -6331,7 +6331,7 @@
       },
       {
        "label": "In your CRM",
-       "value": "opp_e0a06ed3d2ea4f"
+       "value": "opp_51608dda4caa42"
       }
      ],
      "kind": "crm_opportunity",
@@ -6344,11 +6344,11 @@
      "tone": "good"
     },
     {
-     "at": 1796063726.560718,
+     "at": 1796067276.13638,
      "detail": [
       {
        "label": "Criteria used",
-       "value": "uc_0dbb9c29b97c"
+       "value": "uc_3d758ddf16c5"
       }
      ],
      "kind": "qualified",
@@ -6358,7 +6358,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.561101,
+     "at": 1796067276.136702,
      "detail": [
       {
        "label": "Kind",
@@ -6366,7 +6366,7 @@
       },
       {
        "label": "Not before",
-       "value": "2026-11-30T18:35:26.560978+00:00"
+       "value": "2026-11-30T19:34:36.136591+00:00"
       },
       {
        "label": "Covered by a standing permission",
@@ -6380,7 +6380,7 @@
      "tone": "neutral"
     },
     {
-     "at": 1796063726.657233,
+     "at": 1796067276.239805,
      "detail": [
       {
        "label": "Result",
@@ -6435,7 +6435,7 @@
   "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805"
  ],
  "usage": {
-  "as_of": 1796063726.729548,
+  "as_of": 1796067276.3337018,
   "expiring_soon": [],
   "groups": [
    {

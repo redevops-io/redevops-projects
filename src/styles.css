@@ -477,7 +477,7 @@ a.chiplink{display:inline-block;text-decoration:none}
 .sf-unit{color:var(--muted);font-size:13px}
 .sf-group{border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;max-width:720px}
 .sf-group .sf-group{border-style:dashed}
-.sf-radio,.sf-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;font-size:14px;max-width:none}
+.sf-radio,.sf-check,.form .sf-radio,.form .sf-check,.form .sf-field>.sf-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;font-size:14px;max-width:none}
 .sf-radio input,.sf-check input{margin-top:3px;width:18px;height:18px;flex:none}
 .sf-inline{display:flex;flex-wrap:wrap;gap:10px}
 .sf-inline>.sf-field{flex:1 1 150px}

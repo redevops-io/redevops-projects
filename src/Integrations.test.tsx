@@ -106,7 +106,7 @@ describe("what Sidekick may do on its own", () => {
     fireEvent.change(within(form).getByLabelText(/^Channel/), { target: { value: "email" } });
     fireEvent.change(within(form).getByLabelText(/Who it may write to/), { target: { value: "inbound_leads" } });
     fireEvent.click(within(form).getByLabelText(/Asking for a missing detail/));
-    fireEvent.click(within(form).getByLabelText(/email\.message\.send/));
+    fireEvent.click(within(form).getByLabelText(/Send an email/));
     type(within(form).getByLabelText(/Most messages in total/), "4");
     fireEvent.click(within(form).getByRole("button", { name: "Allow this" }));
     await waitFor(() => expect(posts(/POST \/api\/integrations\/v1\/policies$/)).toHaveLength(1));
@@ -125,7 +125,7 @@ describe("what Sidekick may do on its own", () => {
     fireEvent.change(within(form).getByLabelText(/^Channel/), { target: { value: "email" } });
     fireEvent.change(within(form).getByLabelText(/Who it may write to/), { target: { value: "inbound_leads" } });
     fireEvent.click(within(form).getByLabelText(/Asking for a missing detail/));
-    fireEvent.click(within(form).getByLabelText(/email\.message\.send/));
+    fireEvent.click(within(form).getByLabelText(/Send an email/));
     type(within(form).getByLabelText(/Most messages in total/), "4");
     fx.fail("POST /api/integrations/v1/policies", 422, "invalid", "Some answers need another look.", { fields: [{ path: "/max_calls", code: "max", message: "At most 1,000,000." }] });
     fireEvent.click(within(form).getByRole("button", { name: "Allow this" }));

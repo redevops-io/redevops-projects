@@ -9,7 +9,7 @@ const get = (v: unknown, k: string): unknown => (v && typeof v === "object" ? (v
 const idOf = (prefix: string, path: string) => `${prefix}${path.replace(/[^A-Za-z0-9]+/g, "-")}`;
 const isBlank = (v: unknown) => v === undefined || v === null || v === "";
 
-interface Ctx { prefix: string; errors: FieldError[]; disabled: boolean }
+interface Ctx { prefix: string; errors: FieldError[]; disabled: boolean; hide: string[] }
 
 function Errors({ id, errs }: { id: string; errs: FieldError[] }) {
   if (errs.length === 0) return null;
@@ -118,10 +118,10 @@ function Node({ schema, value, onChange, path, name, required, parent, ctx }: {
     const props = Object.entries(schema.properties ?? {});
     const obj = (value && typeof value === "object" ? value : {}) as J;
     const inline = new Set(schema.layout?.inline ?? []);
-    const field = (k: string, s: UiSchema) => (
+    const field = (k: string, s: UiSchema) => (!path && ctx.hide.includes(k) ? null : (
       <Node key={k} schema={s} value={obj[k]} name={k} path={`${path}/${k}`} required={(schema.required ?? []).includes(k)} parent={obj} ctx={ctx}
         onChange={(v) => { const next = { ...obj }; if (isBlank(v) || (Array.isArray(v) && v.length === 0 && s.optional)) delete next[k]; else next[k] = v; onChange(next); }} />
-    );
+    ));
     const body = (<>
       {schema.help && path && <p className="s">{schema.help}</p>}
       {props.filter(([k]) => !inline.has(k)).map(([k, s]) => field(k, s))}
@@ -273,9 +273,10 @@ export function ErrorSummary({ errors, prefix, label = "Some answers need anothe
   );
 }
 
-export function SchemaForm({ schema, value, onChange, errors = [], prefix, disabled = false }: { schema: UiSchema; value: unknown; onChange: (v: unknown) => void; errors?: FieldError[]; prefix?: string; disabled?: boolean }) {
+/** `hide` names top-level fields that keep their value but are not shown (a field the screen already says in its own words). */
+export function SchemaForm({ schema, value, onChange, errors = [], prefix, disabled = false, hide = [] }: { schema: UiSchema; value: unknown; onChange: (v: unknown) => void; errors?: FieldError[]; prefix?: string; disabled?: boolean; hide?: string[] }) {
   const own = useId().replace(/:/g, "");
   const p = prefix ?? `sf${own}`;
-  return <div className="sf" data-schema-form><Node schema={schema} value={value} onChange={onChange} path="" name="" required parent={undefined} ctx={{ prefix: p, errors, disabled }} /></div>;
+  return <div className="sf" data-schema-form><Node schema={schema} value={value} onChange={onChange} path="" name="" required parent={undefined} ctx={{ prefix: p, errors, disabled, hide }} /></div>;
 }
 export { idOf as fieldId };

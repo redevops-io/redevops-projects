@@ -162,7 +162,7 @@ function NewPermission({ api, d, back, created }: { api: IntegrationsApi; d: Des
             </div>
           )}
           {notes.map((n) => <p key={n} role="note">{n}</p>)}
-          {form && <><ErrorSummary errors={errors} prefix={prefix} /><SchemaForm schema={form} value={value} onChange={(v) => setValue(v as Record<string, unknown>)} errors={errors} prefix={prefix} disabled={busy} /></>}
+          {form && <><ErrorSummary errors={errors} prefix={prefix} /><SchemaForm schema={form} value={value} onChange={(v) => setValue(v as Record<string, unknown>)} errors={errors} prefix={prefix} disabled={busy} hide={["binding_id"]} /></>}
           {problem && <div className="ctx-err" role="alert"><p>{problem}</p></div>}
           <p className="s">A permission always ends on the date you give, and you can take it back before then. Money is counted in the currency you choose.</p>
           <div className="actions">
@@ -296,7 +296,7 @@ function Change({ api, d, p, back, changed }: { api: IntegrationsApi; d: Descrip
       <div className="card"><div className="hd"><h2 className="eyebrow">Change this permission</h2></div><div className="bd">
         <p role="note">A permission is never changed in place. Saving gives a new permission with what you set below and ends this one. The counts start again from zero.</p>
         <form className="form sf-form" noValidate onSubmit={(e) => void submit(e)} aria-label="Change this permission">
-          {form && <><ErrorSummary errors={errors} prefix="chg" /><SchemaForm schema={{ ...form, properties: { ...form.properties, binding_id: { ...(form.properties?.binding_id ?? {}), readOnly: true } } }} value={value} onChange={(v) => setValue(v as Record<string, unknown>)} errors={errors} prefix="chg" disabled={busy} /></>}
+          {form && <><ErrorSummary errors={errors} prefix="chg" /><SchemaForm schema={{ ...form, properties: { ...form.properties, binding_id: { ...(form.properties?.binding_id ?? {}), readOnly: true } } }} value={value} onChange={(v) => setValue(v as Record<string, unknown>)} errors={errors} prefix="chg" disabled={busy} hide={["binding_id"]} /></>}
           {problem && <div className="ctx-err" role="alert"><p>{problem}</p></div>}
           <div className="actions"><button className="btn pri" type="submit" disabled={busy || !form}>Give the new permission and end this one</button><button className="btn" type="button" onClick={back}>Cancel</button></div>
         </form>
