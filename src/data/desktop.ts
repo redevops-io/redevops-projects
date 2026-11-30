@@ -2,10 +2,13 @@
 // desktop's local gate and need the session of the person who opened the app (the gate's shim adds it to same-origin
 // /api/ requests). Anywhere else `/api/desktop` does not answer, and these screens are not offered.
 import { makeContextApi, type ContextApi } from "./context";
+import { makeIntegrationsApi, type IntegrationsApi } from "./integrations";
 
 // `context` is the person's own context (what Sidekick knows, their documents, model addresses). It is absent from an
 // installed app that predates it, and then nothing of it is offered or requested.
-export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean }
+// `integrations` is the family of screens for what Sidekick may do on its own, what was sent and done, and the connections to other services
+// (data/integrations.ts); absent from an installed app that predates it, and then none of it is offered or requested.
+export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean; integrations?: boolean }
 
 export interface Pair { label: string; value: string }
 export interface ApprovalCard {
@@ -14,6 +17,8 @@ export interface ApprovalCard {
   decisions: string[]; digest: string; attestation: string; technical: string; created_at: number | null; expires_at: number | null;
   changes: Pair[]; outcome: Pair[]; tables: { title: string; columns: string[]; rows: string[][] }[];
   affected: { label: string; url?: string }[]; native_note: string;
+  /** a typed form of the card (for a message to a person), or null: the rows in `changes` always say the same */
+  typed?: Record<string, unknown> | null;
 }
 export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[] }
 
@@ -60,6 +65,8 @@ export interface DesktopApi {
   importApp(bundle: unknown, digest: string): Promise<{ app_id: string }>;
   /** Present on the real client; the screens that need it are offered only when `features().context` is true. */
   context?: ContextApi;
+  /** Present on the real client; the screens that need it are offered only when `features().integrations` is true. */
+  integrations?: IntegrationsApi;
 }
 
 const enc = encodeURIComponent;
@@ -105,6 +112,7 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     reviewImport: (bundle) => get<ImportReview>("/api/applications-import/review", { bundle }),
     importApp: (bundle, digest) => get<{ app_id: string }>("/api/applications-import", { bundle, digest }),
     context: makeContextApi(base, doFetch),
+    integrations: makeIntegrationsApi(base, doFetch),
   };
 }
 

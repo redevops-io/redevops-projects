@@ -4,6 +4,8 @@ import { KIND_GROUPS, scopeWords, type Conflict, type ContextApi, type ContextEn
 import { ContextApplied } from "./ContextApplied";
 import { ContextForm } from "./ContextForm";
 import { ContextPack } from "./ContextPack";
+import { StructuredContext } from "./ContextStructured";
+import type { ContextKeySchema, IntegrationsApi } from "../data/integrations";
 import { ContextDanger, ContextEndpoints, ContextPlaces } from "./ContextPlaces";
 import { ContextRules } from "./ContextRules";
 import { SOURCE_WORDS, entryWords, keyDecl, type Env } from "./ContextShared";
@@ -27,12 +29,13 @@ const PROBLEM_WORDS: Record<string, string> = {
   unreadable: "Your saved context cannot be read, so Sidekick is not using any of it.",
 };
 
-export function Context({ api, client, item, open }: { api: ContextApi; client: DataClient; item: string | null; open: (item: string | null) => void }) {
+export function Context({ api, client, item, open, integrations }: { api: ContextApi; client: DataClient; item: string | null; open: (item: string | null) => void; integrations?: IntegrationsApi }) {
   const [state, setState] = useState<ContextState | null>(null);
   const [decl, setDecl] = useState<Declarations | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(item ? "form" : "know");
   const [editId, setEditId] = useState<string | null>(item);
+  const [schemas, setSchemas] = useState<ContextKeySchema[]>([]);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const reload = useCallback(async () => {
@@ -43,6 +46,7 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
     api.declarations().then(setDecl).catch((e: Error) => setError(e.message));
   }, [api, reload]);
   useEffect(() => { if (item) { setEditId(item); setTab("form"); } }, [item]);
+  useEffect(() => { if (integrations) integrations.contextSchemas().then(setSchemas).catch(() => setSchemas([])); }, [integrations]);      // forms for settings with several parts; none offered when the app sends none
 
   if (!state || !decl) return <section className="content">{error ? <p role="alert">{error}</p> : <div className="placeholder" role="status">Loading…</div>}</section>;
 
@@ -50,6 +54,7 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
   const env: Env = {
     api, decl, state, locked, reload,
     edit: (id, to) => { setEditId(id); setTab((to as Tab) ?? "form"); if (id) open(id); else open(null); },
+    schemas: Object.fromEntries(schemas.map((s) => [s.key, s])),
   };
   const editing = editId ? state.entries.find((e) => e.id === editId) ?? null : null;
   // a workflow of the person's own is edited where workflows are built
@@ -78,7 +83,10 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
         {here === "form" && (
           <>
             {editId && !editing && <p role="alert" className="ctx-err">That entry is not here any more.</p>}
-            <ContextForm key={editing?.id ?? "new"} env={env} editing={editing} onDone={() => env.edit(null, "know")} />
+            {integrations && editing && schemas.some((x) => x.key === editing.key && x.editable && x.value.type === "object")
+              ? <StructuredContext key={editing.id} env={env} integrations={integrations} schemas={schemas} editing={editing} onDone={() => env.edit(null, "know")} />
+              : <ContextForm key={editing?.id ?? "new"} env={env} editing={editing} onDone={() => env.edit(null, "know")} />}
+            {integrations && !editing && schemas.some((x) => x.editable && x.value.type === "object") && <StructuredContext env={env} integrations={integrations} schemas={schemas} editing={null} onDone={() => env.edit(null, "know")} />}
           </>
         )}
         {here === "flows" && <ContextRules key={editing?.key === "followup.rules" ? editing.id : "new"} env={env} editing={editing} onDone={() => env.edit(null, "flows")} />}
@@ -128,7 +136,7 @@ function Knows({ env }: { env: Env }) {
   const remove = (e: ContextEntry) => { setDeleting(null); return run(() => api.remove(e.id)); };
   const keepOnly = (c: Conflict, keep: string) => run(async () => { for (const id of c.entry_ids) if (id !== keep) await api.setEnabled(id, false); });
 
-  const card = (e: ContextEntry) => { const w = entryWords(e, decl); return (
+  const card = (e: ContextEntry) => { const w = entryWords(e, decl, env.schemas); return (
     <>
       <div className="t">{w.title}</div>
       {w.line && <div className="s">{w.line}</div>}
@@ -148,7 +156,7 @@ function Knows({ env }: { env: Env }) {
               <p className="t">About “{keyDecl(decl, c.key)?.description ?? c.key.replace(/[_.]/g, " ")}” {scopeWords(c.level, c.ref, decl).toLowerCase()}</p>
               <div className="ctx-side">{c.entry_ids.map((id) => { const e = byId.get(id); return e ? (
                 <div className="ctx-opt" key={id}>{card(e)}
-                  <button className="btn sm pri" disabled={locked} aria-label={`Keep this one: ${entryWords(e, decl).title} ${entryWords(e, decl).line}`} onClick={() => void keepOnly(c, id)}>Keep this one</button></div>) : null; })}</div>
+                  <button className="btn sm pri" disabled={locked} aria-label={`Keep this one: ${entryWords(e, decl, env.schemas).title} ${entryWords(e, decl, env.schemas).line}`} onClick={() => void keepOnly(c, id)}>Keep this one</button></div>) : null; })}</div>
             </div>
           ))}
         </div></div>
@@ -159,7 +167,7 @@ function Knows({ env }: { env: Env }) {
           <div className="card" key={g.kind}><div className="hd"><h2 className="eyebrow">{g.title}</h2></div><div className="bd">
             {list.length === 0 && <div className="placeholder">{g.empty}</div>}
             {list.map((e) => {
-              const title = entryWords(e, decl).title;
+              const title = entryWords(e, decl, env.schemas).title;
               return (
                 <div className="row ctx-entry" key={e.id}>
                   <div className="grow">{card(e)}</div>

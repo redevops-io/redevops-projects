@@ -27,13 +27,13 @@ export function ContextApplied({ env }: { env: Env }) {
     return () => { live = false; };
   }, [api, capability, appId, state.revision, state.entries.length]);
 
-  const title = (id: string, fallback: string) => { const e = byId.get(id); return e ? entryWords(e, decl).title : fallback; };
+  const title = (id: string, fallback: string) => { const e = byId.get(id); return e ? entryWords(e, decl, env.schemas).title : fallback; };
   const edit = (id: string) => byId.has(id) ? <button className="btn sm" onClick={() => env.edit(id)} aria-label={`Edit: ${title(id, "this entry")}`}>Edit</button> : null;
   const conflict = (c: Conflict, i: number) => (
     <li key={i}>Your entries disagree about “{keyDecl(decl, c.key)?.description ?? c.key}” {scopeWords(c.level, c.ref, decl).toLowerCase()}:
       <ul>{c.entry_ids.map((id) => <li key={id}>{title(id, "an entry that is no longer here")} {edit(id)}</li>)}</ul></li>
   );
-  const shown = (a: AppliedItem) => { const e: ContextEntry | undefined = byId.get(a.entry_id); const w = e ? entryWords(e, decl) : null; return { title: w?.title ?? keyDecl(decl, a.key)?.description ?? a.key, line: w?.line ?? valueWords(a.value) }; };
+  const shown = (a: AppliedItem) => { const e: ContextEntry | undefined = byId.get(a.entry_id); const w = e ? entryWords(e, decl, env.schemas) : null; return { title: w?.title ?? keyDecl(decl, a.key)?.description ?? a.key, line: w?.line ?? valueWords(a.value) }; };
 
   return (
     <div className="card"><div className="hd"><h2 className="eyebrow">What Sidekick will use</h2></div><div className="bd">

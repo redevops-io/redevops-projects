@@ -1,4 +1,6 @@
 import { useId } from "react";
+import type { ContextKeySchema } from "../data/integrations";
+import { summarize } from "../data/uiSchema";
 import { SCOPE_WORDS, type ContextApi, type ContextEntry, type ContextState, type Declarations, type KeyDecl, type Kind, type Level } from "../data/context";
 
 // Pieces the "Your context" screens share: what a screen is given, the words for an entry, and the choice of where an
@@ -9,6 +11,8 @@ export interface Env {
   locked: boolean;
   reload: () => Promise<void>;
   edit: (id: string | null, tab?: string) => void;
+  /** the forms the app sends for settings with several parts, by key (absent where the app sends none) */
+  schemas?: Record<string, ContextKeySchema>;
 }
 
 export const FOLLOWUP_KEY = "followup.rules";
@@ -62,7 +66,9 @@ export function asRule(v: unknown): Rule | null {
 }
 
 /** How an entry reads to a person: a headline, a line about its value, and what it does (only where the app says). */
-export function entryWords(e: ContextEntry, decl: Declarations): { title: string; line: string; effect: string } {
+export function entryWords(e: ContextEntry, decl: Declarations, schemas?: Record<string, ContextKeySchema>): { title: string; line: string; effect: string } {
+  const own = e.key ? schemas?.[e.key] : undefined;
+  if (own?.summary) return { title: own.title, line: summarize(own.summary, e.value, { ">=": "is at least", ">": "is more than", "<=": "is at most", "<": "is less than", "==": "is", "!=": "is not", in: "is one of", contains: "contains" }), effect: own.effect };
   if (e.kind === "term") return { title: `“${e.key}” means “${valueWords(e.value)}”`, line: "", effect: "" };
   if (e.kind === "note") return { title: e.text, line: "", effect: "" };
   if (e.key === FOLLOWUP_KEY || e.kind === "convention") {

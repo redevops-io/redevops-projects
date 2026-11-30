@@ -1,0 +1,6455 @@
+{
+ "activity": {
+  "g-crm": {
+   "as_of": 1796063727.2440178,
+   "items": [
+    {
+     "at": 1796063726.67711,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.66447,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.555269,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.54083,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.4143949,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.402098,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.288346,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    },
+    {
+     "at": 1796063726.261108,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
+     "message_class": "",
+     "outcome": "allowed",
+     "phase": "execute",
+     "receipt_state": "sent",
+     "recipient": null
+    }
+   ],
+   "kind": "list",
+   "next_cursor": null,
+   "policy_id": "g-crm",
+   "schema": "aos.integration-ui/v1",
+   "total": 8
+  },
+  "pol-info": {
+   "as_of": 1796063727.241324,
+   "items": [
+    {
+     "at": 1796063726.639829,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
+     "message_class": "missing_info_request",
+     "outcome": "allowed",
+     "phase": "execution",
+     "receipt_state": "unknown_outcome",
+     "recipient": "l***@example.invalid"
+    },
+    {
+     "at": 1796063726.514891,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
+     "message_class": "missing_info_request",
+     "outcome": "allowed",
+     "phase": "execution",
+     "receipt_state": "unknown_outcome",
+     "recipient": "l***@example.invalid"
+    },
+    {
+     "at": 1796063726.3756092,
+     "code": "ok",
+     "cost_minor": 0,
+     "currency": "USD",
+     "effect_id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
+     "message_class": "missing_info_request",
+     "outcome": "allowed",
+     "phase": "execution",
+     "receipt_state": "sent",
+     "recipient": "l***@example.invalid"
+    }
+   ],
+   "kind": "list",
+   "next_cursor": null,
+   "policy_id": "pol-info",
+   "schema": "aos.integration-ui/v1",
+   "total": 3
+  }
+ },
+ "approvals": {
+  "problems": [],
+  "recent": [],
+  "waiting": [
+   {
+    "affected": [],
+    "application": "Lead pipeline (outbound)",
+    "attestation": "",
+    "blocked": "",
+    "changes": [
+     {
+      "label": "Message",
+      "value": "Hello Dee, thanks for your enquiry. We would like to arrange a short call about it. When suits you?"
+     },
+     {
+      "label": "To",
+      "value": "l***@example.invalid"
+     },
+     {
+      "label": "Channel",
+      "value": "email"
+     },
+     {
+      "label": "Kind of message",
+      "value": "lead_followup"
+     },
+     {
+      "label": "Connection",
+      "value": "gmail via direct (sandbox), held by customer"
+     },
+     {
+      "label": "Estimated cost",
+      "value": "0 minor units USD, metered by none (none stated)"
+     },
+     {
+      "label": "Provider window",
+      "value": "no window rule on this provider"
+     },
+     {
+      "label": "Template",
+      "value": "not_required"
+     },
+     {
+      "label": "Consent",
+      "value": "granted for sales_followup on email (granted)"
+     },
+     {
+      "label": "Provider rules",
+      "value": "allowed"
+     },
+     {
+      "label": "A standing grant",
+      "value": "does not cover this: you decide each time"
+     },
+     {
+      "label": "Why this was proposed",
+      "value": "no entries of yours applied; platform defaults"
+     },
+     {
+      "label": "When",
+      "value": "2026-11-30T18:35:26.682025+00:00"
+     },
+     {
+      "label": "Qualification",
+      "value": "qualified: 0 of 1; your criteria uc_0dbb9c29b97c"
+     }
+    ],
+    "created_at": 1796063726.687946,
+    "decisions": [
+     "approve",
+     "reject"
+    ],
+    "digest": "c46d58cf49e45a2ec99847b12d04b97eb253e1307d10b9fa76f8ff499e7ae68e",
+    "expires_at": 1796067326.687946,
+    "expiry_note": "",
+    "id": "85d65dea9fe690466d1d91bebfa58e187cd5514338bbd28ee5359c48465a0b40",
+    "native": [],
+    "native_note": "",
+    "outcome": [],
+    "ref": "outbound/85d65dea9fe690466d1d91bebfa58e187cd5514338bbd28ee5359c48465a0b40",
+    "requested_by": "webhook:worker:w1",
+    "requester_label": "",
+    "running": false,
+    "source": "outbound",
+    "state": "pending",
+    "state_words": "Waiting for you",
+    "tables": [],
+    "technical": "{\n  \"effect_id\": \"85d65dea9fe690466d1d91bebfa58e187cd5514338bbd28ee5359c48465a0b40\",\n  \"content_digest\": \"c46d58cf49e45a2ec99847b12d04b97eb253e1307d10b9fa76f8ff499e7ae68e\",\n  \"operation\": \"email.message.send\",\n  \"binding_id\": \"mail-direct\"\n}",
+    "tenant": "local",
+    "title": "Send a follow-up to l***@example.invalid",
+    "typed": {
+     "as_of": 1796063726.687833,
+     "authorization": {
+      "approving": "this message only",
+      "kind": "per_action",
+      "shadow_policy_id": null,
+      "standing": {
+       "code": null,
+       "covered": false,
+       "policy_id": null,
+       "reason": "No standing permission names this kind of message, so it needs you each time."
+      }
+     },
+     "binding": {
+      "authority_fingerprint": "rcv1:0c128384a0fd2fb",
+      "binding_id": "mail-direct",
+      "cost_model_ref": null,
+      "environment": "sandbox",
+      "holder_kind": "customer",
+      "known": true,
+      "mode": "direct",
+      "provider": "gmail"
+     },
+     "blocking": [],
+     "channel": "email",
+     "consent": {
+      "channel": "email",
+      "purpose": "sales_followup",
+      "reason": "granted",
+      "record_id": "rcv1:3bb3b33e91a901cf6f4badff5d4bc84fd6fc3ed02e155f7d3d93995d8c394edd",
+      "status": "granted"
+     },
+     "cost": {
+      "currency": "USD",
+      "estimate_known": true,
+      "estimate_minor": 0,
+      "metered_by": "none",
+      "source": "none stated"
+     },
+     "delivery": {
+      "not_before_iso": "2026-11-30T18:35:26.682025+00:00",
+      "quiet_hours": null,
+      "send": "scheduled",
+      "within_quiet_hours": false
+     },
+     "kind": "external_communication",
+     "message": {
+      "message_class": "lead_followup",
+      "subject_line": null,
+      "template": {
+       "class": null,
+       "required": false,
+       "status": "not_required"
+      },
+      "text": "Hello Dee, thanks for your enquiry. We would like to arrange a short call about it. When suits you?"
+     },
+     "message_class": "lead_followup",
+     "operation": "email.message.send",
+     "provider_policy": {
+      "allowed": true,
+      "code": "ok",
+      "policy_version": "2026-11-30",
+      "reason": "",
+      "restricted": true,
+      "retry_after_s": 0.0
+     },
+     "recipient": {
+      "digest": "8c56dc92377d5bf5",
+      "display": "l***@example.invalid"
+     },
+     "schema": "aos.approval-card/external-communication/v1",
+     "sendable_as_it_stands": true,
+     "standing_authorization": null,
+     "template": {
+      "class": null,
+      "required": false,
+      "status": "not_required"
+     },
+     "warnings": [],
+     "window": {
+      "applies": false,
+      "in_window": null,
+      "outside_window_rule": null,
+      "window_hours": null
+     }
+    },
+    "waiting": true
+   }
+  ]
+ },
+ "binding_details": {
+  "crm-self": {
+   "binding": {
+    "authorizations": {
+     "grants": 1,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "crm-self",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/crm"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:6e7a52ad575f8d7",
+    "holder": {
+     "id": "owner",
+     "kind": "operator"
+    },
+    "metered": false,
+    "mode": "self_hosted",
+    "provider": "twenty",
+    "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+    "roles": [
+     "crm"
+    ],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    },
+    "status": {
+     "account": {
+      "source": "none",
+      "verification": "unknown"
+     },
+     "approvals": [],
+     "as_of": 1796063726.949068,
+     "binding": {
+      "authority_fingerprint": "rcv1:6e7a52ad575f8d7",
+      "base_url": "http://127.0.0.1:9",
+      "binding_id": "crm-self",
+      "connectivity_mode": "self_hosted",
+      "display_name": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+      "environment": "sandbox",
+      "holder_kind": "operator",
+      "provider": "twenty",
+      "tenant": "local"
+     },
+     "capability_class": {
+      "aspects": [
+       {
+        "aspect": "webhook.ingress",
+        "class": "fixture-tested",
+        "note": "scheme taken from a prior reading of the provider source and not checked against a live Twenty here"
+       },
+       {
+        "aspect": "provider_policy",
+        "class": "fixture-tested",
+        "note": "the customer's own CRM (cloud workspace or self-hosted): a conservative local rate bound, no data-use terms; Twenty's published limit was not read"
+       },
+       {
+        "aspect": "crm_adapter",
+        "class": "fixture-tested",
+        "note": "person upsert by email, opportunity create and stage change over the REST shapes TwentyWriter uses, against a simulator; no Twenty instance was run"
+       }
+      ],
+      "overall": "fixture-tested",
+      "rule": "the weakest recorded aspect; only a recorded run of a class promotes an item, never a mock or a simulator",
+      "shared_foundation": [
+       "fixture-tested"
+      ],
+      "source": "integration_status.yaml"
+     },
+     "connectivity": {
+      "checked_at": null,
+      "detail": "",
+      "evidence_for_this_binding": false,
+      "source": null,
+      "stale": false,
+      "status": "not_checked"
+     },
+     "costs": {
+      "connectivity": {
+       "cost_model_ref": null,
+       "metered": false,
+       "mode": "self_hosted"
+      },
+      "provider_fees": {
+       "currency": "USD",
+       "default_cost_minor": 0,
+       "metered_by": "none",
+       "note": "no per-call fee from the provider",
+       "template_classes": []
+      }
+     },
+     "credentials": {
+      "holder_kind": "operator",
+      "present": true
+     },
+     "environment": {
+      "binding": "sandbox",
+      "provider_policy_covers": [
+       "production",
+       "sandbox"
+      ],
+      "sandbox_available": true,
+      "sandbox_note": "a throwaway self-hosted instance (local container) with synthetic records"
+     },
+     "operations": [
+      {
+       "approval": "if_policy",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "crm.opportunity.create",
+       "standing_eligible": true,
+       "tier": 2,
+       "verified_in_registry": true,
+       "write": true
+      },
+      {
+       "approval": "if_policy",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "crm.opportunity.update_stage",
+       "standing_eligible": true,
+       "tier": 2,
+       "verified_in_registry": true,
+       "write": true
+      },
+      {
+       "approval": "if_policy",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "crm.person.upsert",
+       "standing_eligible": true,
+       "tier": 2,
+       "verified_in_registry": true,
+       "write": true
+      }
+     ],
+     "schema": "aos.provider-status/v1",
+     "scopes": {
+      "granted": null,
+      "known": true,
+      "missing": [],
+      "note": "a Twenty API key carries the workspace role it was made with; the product does not read it",
+      "required": []
+     },
+     "setup": {
+      "needed": [
+       {
+        "blocks": [
+         "sandbox",
+         "production"
+        ],
+        "code": "no_connectivity_check_available",
+        "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+        "label": "The product has no connectivity check for this provider",
+        "state": "unknown",
+        "who_can_act": "product"
+       }
+      ],
+      "ready_for": {
+       "production": false,
+       "sandbox": false
+      },
+      "state": "setup_needed"
+     },
+     "standing_authorizations": []
+    }
+   },
+   "kind": "binding",
+   "schema": "aos.integration-ui/v1"
+  },
+  "mail-direct": {
+   "binding": {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 1
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-direct",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:0c128384a0fd2fb",
+    "holder": {
+     "id": "owner",
+     "kind": "customer"
+    },
+    "metered": false,
+    "mode": "direct",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [
+     "messaging.email"
+    ],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    },
+    "status": {
+     "account": {
+      "source": "none",
+      "verification": "unknown"
+     },
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "evidence_ref": null,
+       "id": "oauth_verification",
+       "label": "Google OAuth app verification",
+       "note": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "recorded_at": null,
+       "source": "none",
+       "state": "not_started"
+      }
+     ],
+     "as_of": 1796063726.983927,
+     "binding": {
+      "authority_fingerprint": "rcv1:0c128384a0fd2fb",
+      "base_url": "http://127.0.0.1:9",
+      "binding_id": "mail-direct",
+      "connectivity_mode": "direct",
+      "display_name": "Gmail API",
+      "environment": "sandbox",
+      "holder_kind": "customer",
+      "provider": "gmail",
+      "tenant": "local"
+     },
+     "capability_class": {
+      "aspects": [
+       {
+        "aspect": "provider_policy",
+        "class": "fixture-tested",
+        "note": "send rate; the user-data policy was not read from an official page, so the provider is treated as restricted"
+       },
+       {
+        "aspect": "message_send_adapter",
+        "class": "fixture-tested",
+        "note": "a message endpoint simulator with an idempotency token and a lookup by it; Gmail itself was not called"
+       }
+      ],
+      "overall": "fixture-tested",
+      "rule": "the weakest recorded aspect; only a recorded run of a class promotes an item, never a mock or a simulator",
+      "shared_foundation": [
+       "fixture-tested"
+      ],
+      "source": "integration_status.yaml"
+     },
+     "connectivity": {
+      "checked_at": null,
+      "detail": "",
+      "evidence_for_this_binding": false,
+      "source": null,
+      "stale": false,
+      "status": "not_checked"
+     },
+     "costs": {
+      "connectivity": {
+       "cost_model_ref": null,
+       "metered": false,
+       "mode": "direct"
+      },
+      "provider_fees": {
+       "currency": "USD",
+       "default_cost_minor": 0,
+       "metered_by": "none",
+       "note": "no per-call fee from the provider",
+       "template_classes": []
+      }
+     },
+     "credentials": {
+      "holder_kind": "customer",
+      "present": true
+     },
+     "environment": {
+      "binding": "sandbox",
+      "provider_policy_covers": [
+       "production",
+       "sandbox"
+      ],
+      "sandbox_available": true,
+      "sandbox_note": "a dedicated test Google account or Workspace test user"
+     },
+     "operations": [
+      {
+       "approval": "auto",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.read",
+       "standing_eligible": false,
+       "tier": 1,
+       "verified_in_registry": true,
+       "write": false
+      },
+      {
+       "approval": "required",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.send",
+       "standing_eligible": true,
+       "tier": 3,
+       "verified_in_registry": true,
+       "write": true
+      }
+     ],
+     "schema": "aos.provider-status/v1",
+     "scopes": {
+      "granted": null,
+      "known": true,
+      "missing": [],
+      "note": "gmail.send is a sensitive scope; read, modify and compose scopes are restricted (secondary source, not verified on an official page)",
+      "required": [
+       "https://www.googleapis.com/auth/gmail.send"
+      ]
+     },
+     "setup": {
+      "needed": [
+       {
+        "blocks": [
+         "sandbox",
+         "production"
+        ],
+        "code": "no_connectivity_check_available",
+        "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+        "label": "The product has no connectivity check for this provider",
+        "state": "unknown",
+        "who_can_act": "product"
+       },
+       {
+        "blocks": [
+         "production"
+        ],
+        "code": "approval:oauth_verification",
+        "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+        "label": "Google OAuth app verification",
+        "state": "needed",
+        "who_can_act": "owner"
+       }
+      ],
+      "ready_for": {
+       "production": false,
+       "sandbox": false
+      },
+      "state": "setup_needed"
+     },
+     "standing_authorizations": [
+      {
+       "binding_id": "mail-direct",
+       "calls_left": 7,
+       "calls_used": 3,
+       "channel": "email",
+       "currency": "USD",
+       "expires_at": "2099-01-01T00:00:00+00:00",
+       "message_classes": [
+        "missing_info_request"
+       ],
+       "mode": "enforce",
+       "needs_reauthorization": false,
+       "operations": [
+        "email.message.send"
+       ],
+       "policy_id": "pol-info",
+       "quiet_hours": null,
+       "recipient_selector": "inbound_leads",
+       "spend_left_minor": 0,
+       "spent_minor": 0,
+       "state": "active"
+      }
+     ]
+    }
+   },
+   "kind": "binding",
+   "schema": "aos.integration-ui/v1"
+  },
+  "mail-managed": {
+   "binding": {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-managed",
+    "cost_model_ref": "managed/v1",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:c1240a05d1013a2",
+    "holder": {
+     "id": "owner",
+     "kind": "managed_service"
+    },
+    "metered": true,
+    "mode": "managed",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    },
+    "status": {
+     "account": {
+      "source": "none",
+      "verification": "unknown"
+     },
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "evidence_ref": null,
+       "id": "oauth_verification",
+       "label": "Google OAuth app verification",
+       "note": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "recorded_at": null,
+       "source": "none",
+       "state": "not_started"
+      }
+     ],
+     "as_of": 1796063727.025701,
+     "binding": {
+      "authority_fingerprint": "rcv1:c1240a05d1013a2",
+      "base_url": "http://127.0.0.1:9",
+      "binding_id": "mail-managed",
+      "connectivity_mode": "managed",
+      "display_name": "Gmail API",
+      "environment": "sandbox",
+      "holder_kind": "managed_service",
+      "provider": "gmail",
+      "tenant": "local"
+     },
+     "capability_class": {
+      "aspects": [
+       {
+        "aspect": "provider_policy",
+        "class": "fixture-tested",
+        "note": "send rate; the user-data policy was not read from an official page, so the provider is treated as restricted"
+       },
+       {
+        "aspect": "message_send_adapter",
+        "class": "fixture-tested",
+        "note": "a message endpoint simulator with an idempotency token and a lookup by it; Gmail itself was not called"
+       }
+      ],
+      "overall": "fixture-tested",
+      "rule": "the weakest recorded aspect; only a recorded run of a class promotes an item, never a mock or a simulator",
+      "shared_foundation": [
+       "fixture-tested"
+      ],
+      "source": "integration_status.yaml"
+     },
+     "connectivity": {
+      "checked_at": null,
+      "detail": "",
+      "evidence_for_this_binding": false,
+      "source": null,
+      "stale": false,
+      "status": "not_checked"
+     },
+     "costs": {
+      "connectivity": {
+       "cost_model_ref": "managed/v1",
+       "metered": true,
+       "mode": "managed"
+      },
+      "provider_fees": {
+       "currency": "USD",
+       "default_cost_minor": 0,
+       "metered_by": "none",
+       "note": "no per-call fee from the provider",
+       "template_classes": []
+      }
+     },
+     "credentials": {
+      "holder_kind": "managed_service",
+      "present": true
+     },
+     "environment": {
+      "binding": "sandbox",
+      "provider_policy_covers": [
+       "production",
+       "sandbox"
+      ],
+      "sandbox_available": true,
+      "sandbox_note": "a dedicated test Google account or Workspace test user"
+     },
+     "operations": [
+      {
+       "approval": "auto",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.read",
+       "standing_eligible": false,
+       "tier": 1,
+       "verified_in_registry": true,
+       "write": false
+      },
+      {
+       "approval": "required",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.send",
+       "standing_eligible": true,
+       "tier": 3,
+       "verified_in_registry": true,
+       "write": true
+      }
+     ],
+     "schema": "aos.provider-status/v1",
+     "scopes": {
+      "granted": null,
+      "known": true,
+      "missing": [],
+      "note": "gmail.send is a sensitive scope; read, modify and compose scopes are restricted (secondary source, not verified on an official page)",
+      "required": [
+       "https://www.googleapis.com/auth/gmail.send"
+      ]
+     },
+     "setup": {
+      "needed": [
+       {
+        "blocks": [
+         "sandbox",
+         "production"
+        ],
+        "code": "no_connectivity_check_available",
+        "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+        "label": "The product has no connectivity check for this provider",
+        "state": "unknown",
+        "who_can_act": "product"
+       },
+       {
+        "blocks": [
+         "production"
+        ],
+        "code": "approval:oauth_verification",
+        "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+        "label": "Google OAuth app verification",
+        "state": "needed",
+        "who_can_act": "owner"
+       }
+      ],
+      "ready_for": {
+       "production": false,
+       "sandbox": false
+      },
+      "state": "setup_needed"
+     },
+     "standing_authorizations": []
+    }
+   },
+   "kind": "binding",
+   "schema": "aos.integration-ui/v1"
+  },
+  "mail-self": {
+   "binding": {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-self",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:fd6fb17700e6f6d",
+    "holder": {
+     "id": "owner",
+     "kind": "operator"
+    },
+    "metered": false,
+    "mode": "self_hosted",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    },
+    "status": {
+     "account": {
+      "source": "none",
+      "verification": "unknown"
+     },
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "evidence_ref": null,
+       "id": "oauth_verification",
+       "label": "Google OAuth app verification",
+       "note": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "recorded_at": null,
+       "source": "none",
+       "state": "not_started"
+      }
+     ],
+     "as_of": 1796063727.050142,
+     "binding": {
+      "authority_fingerprint": "rcv1:fd6fb17700e6f6d",
+      "base_url": "http://127.0.0.1:9",
+      "binding_id": "mail-self",
+      "connectivity_mode": "self_hosted",
+      "display_name": "Gmail API",
+      "environment": "sandbox",
+      "holder_kind": "operator",
+      "provider": "gmail",
+      "tenant": "local"
+     },
+     "capability_class": {
+      "aspects": [
+       {
+        "aspect": "provider_policy",
+        "class": "fixture-tested",
+        "note": "send rate; the user-data policy was not read from an official page, so the provider is treated as restricted"
+       },
+       {
+        "aspect": "message_send_adapter",
+        "class": "fixture-tested",
+        "note": "a message endpoint simulator with an idempotency token and a lookup by it; Gmail itself was not called"
+       }
+      ],
+      "overall": "fixture-tested",
+      "rule": "the weakest recorded aspect; only a recorded run of a class promotes an item, never a mock or a simulator",
+      "shared_foundation": [
+       "fixture-tested"
+      ],
+      "source": "integration_status.yaml"
+     },
+     "connectivity": {
+      "checked_at": null,
+      "detail": "",
+      "evidence_for_this_binding": false,
+      "source": null,
+      "stale": false,
+      "status": "not_checked"
+     },
+     "costs": {
+      "connectivity": {
+       "cost_model_ref": null,
+       "metered": false,
+       "mode": "self_hosted"
+      },
+      "provider_fees": {
+       "currency": "USD",
+       "default_cost_minor": 0,
+       "metered_by": "none",
+       "note": "no per-call fee from the provider",
+       "template_classes": []
+      }
+     },
+     "credentials": {
+      "holder_kind": "operator",
+      "present": true
+     },
+     "environment": {
+      "binding": "sandbox",
+      "provider_policy_covers": [
+       "production",
+       "sandbox"
+      ],
+      "sandbox_available": true,
+      "sandbox_note": "a dedicated test Google account or Workspace test user"
+     },
+     "operations": [
+      {
+       "approval": "auto",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.read",
+       "standing_eligible": false,
+       "tier": 1,
+       "verified_in_registry": true,
+       "write": false
+      },
+      {
+       "approval": "required",
+       "human_required": false,
+       "in_registry": true,
+       "operation": "email.message.send",
+       "standing_eligible": true,
+       "tier": 3,
+       "verified_in_registry": true,
+       "write": true
+      }
+     ],
+     "schema": "aos.provider-status/v1",
+     "scopes": {
+      "granted": null,
+      "known": true,
+      "missing": [],
+      "note": "gmail.send is a sensitive scope; read, modify and compose scopes are restricted (secondary source, not verified on an official page)",
+      "required": [
+       "https://www.googleapis.com/auth/gmail.send"
+      ]
+     },
+     "setup": {
+      "needed": [
+       {
+        "blocks": [
+         "sandbox",
+         "production"
+        ],
+        "code": "no_connectivity_check_available",
+        "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+        "label": "The product has no connectivity check for this provider",
+        "state": "unknown",
+        "who_can_act": "product"
+       },
+       {
+        "blocks": [
+         "production"
+        ],
+        "code": "approval:oauth_verification",
+        "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+        "label": "Google OAuth app verification",
+        "state": "needed",
+        "who_can_act": "owner"
+       }
+      ],
+      "ready_for": {
+       "production": false,
+       "sandbox": false
+      },
+      "state": "setup_needed"
+     },
+     "standing_authorizations": []
+    }
+   },
+   "kind": "binding",
+   "schema": "aos.integration-ui/v1"
+  }
+ },
+ "binding_form": {
+  "form": {
+   "additionalProperties": false,
+   "credentialWrite": true,
+   "properties": {
+    "base_url": {
+     "help": "Only for a server you run or a managed service.",
+     "maxLength": 300,
+     "messages": {
+      "pattern": "Start with http:// or https://."
+     },
+     "pattern": "(https?://[^\\s]+)?",
+     "title": "Address of the service",
+     "type": "string"
+    },
+    "binding_id": {
+     "help": "Letters, digits, - and _.",
+     "messages": {
+      "pattern": "Letters, digits, - and _, starting with a letter."
+     },
+     "pattern": "[A-Za-z][A-Za-z0-9_-]{0,63}",
+     "readOnly": false,
+     "title": "Name of this connection",
+     "type": "string"
+    },
+    "cost_model_ref": {
+     "help": "Leave empty when nobody bills for the connection itself.",
+     "maxLength": 200,
+     "title": "Billing terms (if someone meters this connection)",
+     "type": "string"
+    },
+    "credential_ref": {
+     "help": "The credential itself is entered separately and never shown again.",
+     "maxLength": 200,
+     "messages": {
+      "required": "Give the credential a name."
+     },
+     "title": "Name of the stored credential",
+     "type": "string"
+    },
+    "environment": {
+     "enum": [
+      {
+       "help": "Nothing real is affected.",
+       "label": "A test account",
+       "value": "sandbox"
+      },
+      {
+       "help": "Real customers, real effects.",
+       "label": "Your real account",
+       "value": "production"
+      }
+     ],
+     "messages": {
+      "required": "Say whether this is a test or your real account."
+     },
+     "readOnly": false,
+     "title": "Which account",
+     "type": "string"
+    },
+    "holder_id": {
+     "default": "owner",
+     "maxLength": 100,
+     "title": "Account holder",
+     "type": "string"
+    },
+    "holder_kind": {
+     "default": "customer",
+     "enum": [
+      {
+       "label": "Yours",
+       "value": "customer"
+      },
+      {
+       "label": "An operator you use",
+       "value": "operator"
+      },
+      {
+       "label": "A managed service",
+       "value": "managed_service"
+      }
+     ],
+     "title": "Whose account it is",
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      {
+       "help": "You hold the account and its credential with the provider yourself.",
+       "label": "Your own account",
+       "value": "direct"
+      },
+      {
+       "help": "A service you operate yourself talks to the provider.",
+       "label": "A server you run",
+       "value": "self_hosted"
+      },
+      {
+       "help": "A service someone else operates talks to the provider for you. It may be billed.",
+       "label": "A managed service",
+       "value": "managed"
+      }
+     ],
+     "help": "None of these is better; choose what you actually use.",
+     "messages": {
+      "required": "Choose how it is connected."
+     },
+     "readOnly": false,
+     "title": "How it is connected",
+     "type": "string"
+    },
+    "provider": {
+     "enum": [
+      {
+       "label": "Gmail API",
+       "value": "gmail"
+      },
+      {
+       "label": "HubSpot",
+       "value": "hubspot"
+      },
+      {
+       "label": "Instagram Messaging",
+       "value": "instagram"
+      },
+      {
+       "label": "Facebook Messenger",
+       "value": "messenger"
+      },
+      {
+       "label": "Stripe",
+       "value": "stripe"
+      },
+      {
+       "label": "Telegram Bot API",
+       "value": "telegram"
+      },
+      {
+       "label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+       "value": "twenty"
+      },
+      {
+       "label": "WhatsApp Business Platform (Cloud API)",
+       "value": "whatsapp_business"
+      }
+     ],
+     "messages": {
+      "required": "Choose the service."
+     },
+     "readOnly": false,
+     "title": "Service",
+     "type": "string"
+    }
+   },
+   "required": [
+    "provider",
+    "mode",
+    "environment",
+    "credential_ref"
+   ],
+   "title": "A connection",
+   "type": "object"
+  },
+  "kind": "form",
+  "schema": "aos.integration-ui/v1"
+ },
+ "bindings": {
+  "as_of": 1796063726.84567,
+  "items": [
+   {
+    "authorizations": {
+     "grants": 1,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "crm-self",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/crm"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:6e7a52ad575f8d7",
+    "holder": {
+     "id": "owner",
+     "kind": "operator"
+    },
+    "metered": false,
+    "mode": "self_hosted",
+    "provider": "twenty",
+    "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+    "roles": [
+     "crm"
+    ],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    }
+   },
+   {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 1
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-direct",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:0c128384a0fd2fb",
+    "holder": {
+     "id": "owner",
+     "kind": "customer"
+    },
+    "metered": false,
+    "mode": "direct",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [
+     "messaging.email"
+    ],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    }
+   },
+   {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-managed",
+    "cost_model_ref": "managed/v1",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:c1240a05d1013a2",
+    "holder": {
+     "id": "owner",
+     "kind": "managed_service"
+    },
+    "metered": true,
+    "mode": "managed",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    }
+   },
+   {
+    "authorizations": {
+     "grants": 0,
+     "needs_reauthorization": 0,
+     "policies": 0
+    },
+    "base_url": "http://127.0.0.1:9",
+    "binding_id": "mail-self",
+    "cost_model_ref": "",
+    "credential": {
+     "present": true,
+     "ref": "ref/mail"
+    },
+    "environment": "sandbox",
+    "fingerprint": "rcv1:fd6fb17700e6f6d",
+    "holder": {
+     "id": "owner",
+     "kind": "operator"
+    },
+    "metered": false,
+    "mode": "self_hosted",
+    "provider": "gmail",
+    "provider_label": "Gmail API",
+    "roles": [],
+    "setup": {
+     "needed": [
+      {
+       "blocks": [
+        "sandbox",
+        "production"
+       ],
+       "code": "no_connectivity_check_available",
+       "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+       "label": "The product has no connectivity check for this provider",
+       "state": "unknown",
+       "who_can_act": "product"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "code": "approval:oauth_verification",
+       "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+       "label": "Google OAuth app verification",
+       "state": "needed",
+       "who_can_act": "owner"
+      }
+     ],
+     "ready_for": {
+      "production": false,
+      "sandbox": false
+     },
+     "state": "setup_needed"
+    }
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 4
+ },
+ "context_schemas": {
+  "keys": [
+   {
+    "capabilities": [
+     "operations.customer_comms",
+     "operations.scheduling"
+    ],
+    "editable": true,
+    "effect": "Messages and bookings are proposed only inside these hours.",
+    "example": {
+     "days": {
+      "mon": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ],
+      "tue": [
+       [
+        "09:00",
+        "17:00"
+       ]
+      ]
+     },
+     "timezone": "Europe/Berlin"
+    },
+    "help": "",
+    "key": "business.hours",
+    "kind": "",
+    "multiple": false,
+    "role": "constraint",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "When your business works",
+    "value": {
+     "additionalProperties": false,
+     "properties": {
+      "days": {
+       "help": "Add each day you are open, with its hours. A day can have up to four stretches.",
+       "keys": {
+        "enum": [
+         {
+          "label": "Monday",
+          "value": "mon"
+         },
+         {
+          "label": "Tuesday",
+          "value": "tue"
+         },
+         {
+          "label": "Wednesday",
+          "value": "wed"
+         },
+         {
+          "label": "Thursday",
+          "value": "thu"
+         },
+         {
+          "label": "Friday",
+          "value": "fri"
+         },
+         {
+          "label": "Saturday",
+          "value": "sat"
+         },
+         {
+          "label": "Sunday",
+          "value": "sun"
+         }
+        ]
+       },
+       "messages": {
+        "enum": "Days are Monday to Sunday.",
+        "minItems": "Add the days you are open."
+       },
+       "minItems": 1,
+       "title": "Days and hours",
+       "type": "object",
+       "values": {
+        "itemLabel": "{0} to {1}",
+        "items": {
+         "items": [
+          {
+           "format": "hhmm",
+           "messages": {
+            "format": "Use a time such as 09:00.",
+            "required": "Give a time."
+           },
+           "placeholder": "09:00",
+           "title": "Opens",
+           "type": "string"
+          },
+          {
+           "format": "hhmm",
+           "messages": {
+            "format": "Use a time such as 09:00.",
+            "required": "Give a time."
+           },
+           "placeholder": "09:00",
+           "title": "Closes",
+           "type": "string"
+          }
+         ],
+         "labels": [
+          "Opens",
+          "Closes"
+         ],
+         "messages": {
+          "order": "Opening must be before closing, on the same day.",
+          "type": "Give an opening and a closing time."
+         },
+         "ordered": true,
+         "title": "Open from",
+         "type": "tuple"
+        },
+        "maxItems": 4,
+        "messages": {
+         "maxItems": "A day can have up to four stretches.",
+         "minItems": "Give at least one stretch of hours."
+        },
+        "minItems": 1,
+        "type": "array"
+       }
+      },
+      "timezone": {
+       "format": "timezone",
+       "help": "For example Europe/Berlin or America/New_York.",
+       "messages": {
+        "format": "That is not a time zone name (try Europe/Berlin).",
+        "required": "Give your time zone."
+       },
+       "placeholder": "Europe/Berlin",
+       "title": "Time zone",
+       "type": "string"
+      }
+     },
+     "required": [
+      "timezone",
+      "days"
+     ],
+     "title": "When your business works",
+     "type": "object"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": true,
+    "effect": "Nothing is proposed for a send time inside the window.",
+    "example": {
+     "end": "08:00",
+     "start": "21:00",
+     "timezone": "Europe/Berlin"
+    },
+    "help": "",
+    "key": "comms.quiet_hours",
+    "kind": "",
+    "multiple": false,
+    "role": "constraint",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "Quiet {start} to {end} ({timezone})",
+    "title": "When not to send",
+    "value": {
+     "additionalProperties": false,
+     "layout": {
+      "inline": [
+       "start",
+       "end"
+      ]
+     },
+     "properties": {
+      "end": {
+       "format": "hhmm",
+       "messages": {
+        "format": "Use a time such as 09:00.",
+        "required": "Give a time."
+       },
+       "placeholder": "09:00",
+       "title": "Quiet until",
+       "type": "string"
+      },
+      "start": {
+       "format": "hhmm",
+       "messages": {
+        "format": "Use a time such as 09:00.",
+        "required": "Give a time."
+       },
+       "placeholder": "09:00",
+       "title": "Quiet from",
+       "type": "string"
+      },
+      "timezone": {
+       "allow": [
+        "recipient"
+       ],
+       "format": "timezone",
+       "help": "A zone such as Europe/Berlin, or 'recipient' to use each person's own.",
+       "messages": {
+        "format": "Name a time zone (Europe/Berlin) or write recipient.",
+        "required": "Give a time zone, or write recipient."
+       },
+       "placeholder": "Europe/Berlin",
+       "title": "Time zone",
+       "type": "string"
+      }
+     },
+     "required": [
+      "start",
+      "end",
+      "timezone"
+     ],
+     "title": "When not to send",
+     "type": "object"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": true,
+    "effect": "No further message is proposed to someone who already received this many in the last 7 days (the stricter value wins).",
+    "example": 3,
+    "help": "",
+    "key": "comms.max_per_week",
+    "kind": "",
+    "multiple": false,
+    "role": "constraint",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Most messages per person per week",
+    "value": {
+     "default": 3,
+     "maximum": 100,
+     "messages": {
+      "max": "At most 100 a week.",
+      "min": "Zero or more."
+     },
+     "minimum": 0,
+     "title": "Most messages per person per week",
+     "type": "integer",
+     "unit": "per week"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": true,
+    "effect": "Marks the proposal 'needs your approval' and keeps it out of any standing authorization. It can only add care.",
+    "example": 500,
+    "help": "",
+    "key": "approve.over",
+    "kind": "",
+    "multiple": false,
+    "role": "constraint",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Ask me above this amount",
+    "value": {
+     "help": "Anything involving more than this waits for you.",
+     "messages": {
+      "min": "Zero or more."
+     },
+     "minimum": 0,
+     "title": "Ask me above this amount",
+     "type": "number",
+     "unit": "in your currency"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": true,
+    "effect": "Picks the first listed channel the person has agreed to and the provider allows.",
+    "example": [
+     "email",
+     "whatsapp"
+    ],
+    "help": "",
+    "key": "comms.channel_order",
+    "kind": "",
+    "multiple": false,
+    "role": "preference",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Channels, first choice first",
+    "value": {
+     "help": "The first one the person has agreed to and the provider allows is used.",
+     "messages": {
+      "type": "List channel names such as email."
+     },
+     "placeholder": "email",
+     "suggestions": [
+      "email",
+      "whatsapp",
+      "messenger",
+      "instagram",
+      "telegram",
+      "slack",
+      "sms"
+     ],
+     "title": "Channels, first choice first",
+     "type": "string_list"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": true,
+    "effect": "Shown as the reason beside a proposal; it never decides one.",
+    "example": "Book a short call with new leads.",
+    "help": "",
+    "key": "comms.objective",
+    "kind": "",
+    "multiple": false,
+    "role": "objective",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "What the messages are for",
+    "value": {
+     "help": "Shown beside a proposal as the reason. It never decides anything.",
+     "maxLength": 300,
+     "multiline": true,
+     "title": "What the messages are for",
+     "type": "string"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms",
+     "operations.support_escalation"
+    ],
+    "editable": true,
+    "effect": "Passed to the draft as its tone.",
+    "example": "warm and brief",
+    "help": "",
+    "key": "comms.tone",
+    "kind": "",
+    "multiple": false,
+    "role": "preference",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Tone",
+    "value": {
+     "help": "A few words, such as warm and brief.",
+     "maxLength": 60,
+     "messages": {
+      "maxLength": "A few words (60 characters at most).",
+      "minLength": "Say a few words."
+     },
+     "minLength": 1,
+     "title": "Tone",
+     "type": "string"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms",
+     "operations.support_escalation"
+    ],
+    "editable": true,
+    "effect": "Passed to the draft as its language.",
+    "example": "en",
+    "help": "",
+    "key": "comms.language",
+    "kind": "",
+    "multiple": false,
+    "role": "preference",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Language",
+    "value": {
+     "format": "locale",
+     "help": "A code such as en, de or pt-BR.",
+     "messages": {
+      "pattern": "Use a language code such as en, de or pt-BR."
+     },
+     "pattern": "[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}",
+     "placeholder": "en",
+     "title": "Language",
+     "type": "string"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.scheduling"
+    ],
+    "editable": true,
+    "effect": "Sets the length of the proposed slots.",
+    "example": 30,
+    "help": "",
+    "key": "scheduling.slot_minutes",
+    "kind": "",
+    "multiple": false,
+    "role": "preference",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Length of an appointment",
+    "value": {
+     "default": 30,
+     "maximum": 480,
+     "messages": {
+      "max": "At most 8 hours (480 minutes).",
+      "min": "At least 5 minutes."
+     },
+     "minimum": 5,
+     "title": "Length of an appointment",
+     "type": "integer",
+     "unit": "minutes"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.scheduling"
+    ],
+    "editable": true,
+    "effect": "Keeps this much space before and after other bookings.",
+    "example": 10,
+    "help": "",
+    "key": "scheduling.buffer",
+    "kind": "",
+    "multiple": false,
+    "role": "preference",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Free time around each booking",
+    "value": {
+     "default": 0,
+     "maximum": 240,
+     "messages": {
+      "max": "At most 4 hours (240 minutes).",
+      "min": "Zero or more."
+     },
+     "minimum": 0,
+     "title": "Free time around each booking",
+     "type": "integer",
+     "unit": "minutes"
+    }
+   },
+   {
+    "capabilities": [
+     "acquisition.lead_qualification"
+    ],
+    "editable": true,
+    "effect": "Each criterion is checked against the lead and cited in the result.",
+    "example": {
+     "id": "budget",
+     "label": "Budget",
+     "required": true,
+     "weight": 3,
+     "when": {
+      "field": "budget",
+      "op": ">=",
+      "value": 5000
+     }
+    },
+    "help": "",
+    "key": "qualify.criteria",
+    "kind": "",
+    "multiple": true,
+    "role": "convention",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "{label}: {when.field} {when.op} {when.value} (counts {weight})",
+    "title": "One criterion for a good lead",
+    "value": {
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "help": "Lowercase letters, digits, - or _. It is how the result refers to this criterion.",
+       "maxLength": 40,
+       "messages": {
+        "pattern": "Use lowercase letters, digits, - or _, starting with a letter.",
+        "required": "Give it a short name."
+       },
+       "pattern": "[a-z][a-z0-9_-]{0,39}",
+       "placeholder": "budget",
+       "title": "Short name",
+       "type": "string"
+      },
+      "label": {
+       "help": "Shown to you when a lead is scored.",
+       "maxLength": 80,
+       "messages": {
+        "maxLength": "80 characters at most."
+       },
+       "placeholder": "Budget of at least 5,000",
+       "title": "What to call it",
+       "type": "string"
+      },
+      "required": {
+       "default": false,
+       "help": "A lead that does not meet a required criterion is not a good lead, whatever its score.",
+       "title": "Must be met",
+       "type": "boolean"
+      },
+      "weight": {
+       "default": 1,
+       "help": "1 counts a little, 100 counts a lot.",
+       "maximum": 100,
+       "messages": {
+        "max": "A weight is from 1 to 100.",
+        "min": "A weight is from 1 to 100.",
+        "required": "Give it a weight from 1 to 100."
+       },
+       "minimum": 1,
+       "title": "How much it counts",
+       "type": "integer"
+      },
+      "when": {
+       "additionalProperties": false,
+       "layout": {
+        "inline": [
+         "field",
+         "op",
+         "value"
+        ]
+       },
+       "properties": {
+        "field": {
+         "help": "The name of the field on the lead or case, such as budget or postcode.",
+         "maxLength": 40,
+         "messages": {
+          "pattern": "Use lowercase letters, digits, dots or underscores, starting with a letter.",
+          "required": "Say which field to look at."
+         },
+         "pattern": "[a-z][a-z0-9_.]{0,39}",
+         "placeholder": "budget",
+         "title": "Which answer to look at",
+         "type": "string"
+        },
+        "op": {
+         "enum": [
+          {
+           "label": "is at least",
+           "value": ">="
+          },
+          {
+           "label": "is more than",
+           "value": ">"
+          },
+          {
+           "label": "is at most",
+           "value": "<="
+          },
+          {
+           "label": "is less than",
+           "value": "<"
+          },
+          {
+           "label": "is exactly",
+           "value": "=="
+          },
+          {
+           "label": "is anything but",
+           "value": "!="
+          },
+          {
+           "label": "is one of",
+           "value": "in"
+          },
+          {
+           "label": "contains",
+           "value": "contains"
+          }
+         ],
+         "messages": {
+          "required": "Choose how to compare."
+         },
+         "title": "Compared how",
+         "type": "string"
+        },
+        "value": {
+         "help": "A number, a word, true or false. For 'is one of', separate the options with commas.",
+         "messages": {
+          "required": "Say what to compare with."
+         },
+         "placeholder": "5000",
+         "title": "Compared with",
+         "type": "scalar_or_list",
+         "x-parse": "typed_text"
+        }
+       },
+       "required": [
+        "field",
+        "op",
+        "value"
+       ],
+       "title": "The test",
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "when",
+      "weight"
+     ],
+     "title": "One criterion for a good lead",
+     "type": "object"
+    }
+   },
+   {
+    "capabilities": [
+     "acquisition.lead_qualification",
+     "operations.support_escalation"
+    ],
+    "editable": true,
+    "effect": "A matching rule names who to hand the case to and where.",
+    "example": {
+     "id": "refund",
+     "then": {
+      "channel": "email",
+      "owner": "Sam"
+     },
+     "when": {
+      "field": "topic",
+      "op": "==",
+      "value": "refund"
+     }
+    },
+    "help": "",
+    "key": "escalate.rules",
+    "kind": "",
+    "multiple": true,
+    "role": "convention",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "When {when.field} {when.op} {when.value}: {then.owner} on {then.channel}",
+    "title": "One hand-off rule",
+    "value": {
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "help": "Lowercase letters, digits, - or _.",
+       "maxLength": 40,
+       "messages": {
+        "pattern": "Use lowercase letters, digits, - or _, starting with a letter.",
+        "required": "Give it a short name."
+       },
+       "pattern": "[a-z][a-z0-9_-]{0,39}",
+       "placeholder": "refund-request",
+       "title": "Short name",
+       "type": "string"
+      },
+      "then": {
+       "additionalProperties": false,
+       "layout": {
+        "inline": [
+         "owner",
+         "channel"
+        ]
+       },
+       "properties": {
+        "channel": {
+         "help": "Where to reach them.",
+         "maxLength": 60,
+         "messages": {
+          "maxLength": "60 characters at most.",
+          "required": "Say where."
+         },
+         "minLength": 1,
+         "placeholder": "email",
+         "title": "On",
+         "type": "string"
+        },
+        "owner": {
+         "help": "A person or team.",
+         "maxLength": 60,
+         "messages": {
+          "maxLength": "60 characters at most.",
+          "required": "Say who."
+         },
+         "minLength": 1,
+         "placeholder": "Sam",
+         "title": "Hand it to",
+         "type": "string"
+        }
+       },
+       "required": [
+        "owner",
+        "channel"
+       ],
+       "title": "Who gets it",
+       "type": "object"
+      },
+      "when": {
+       "additionalProperties": false,
+       "layout": {
+        "inline": [
+         "field",
+         "op",
+         "value"
+        ]
+       },
+       "properties": {
+        "field": {
+         "help": "The name of the field on the lead or case, such as budget or postcode.",
+         "maxLength": 40,
+         "messages": {
+          "pattern": "Use lowercase letters, digits, dots or underscores, starting with a letter.",
+          "required": "Say which field to look at."
+         },
+         "pattern": "[a-z][a-z0-9_.]{0,39}",
+         "placeholder": "budget",
+         "title": "Which answer to look at",
+         "type": "string"
+        },
+        "op": {
+         "enum": [
+          {
+           "label": "is at least",
+           "value": ">="
+          },
+          {
+           "label": "is more than",
+           "value": ">"
+          },
+          {
+           "label": "is at most",
+           "value": "<="
+          },
+          {
+           "label": "is less than",
+           "value": "<"
+          },
+          {
+           "label": "is exactly",
+           "value": "=="
+          },
+          {
+           "label": "is anything but",
+           "value": "!="
+          },
+          {
+           "label": "is one of",
+           "value": "in"
+          },
+          {
+           "label": "contains",
+           "value": "contains"
+          }
+         ],
+         "messages": {
+          "required": "Choose how to compare."
+         },
+         "title": "Compared how",
+         "type": "string"
+        },
+        "value": {
+         "help": "A number, a word, true or false. For 'is one of', separate the options with commas.",
+         "messages": {
+          "required": "Say what to compare with."
+         },
+         "placeholder": "5000",
+         "title": "Compared with",
+         "type": "scalar_or_list",
+         "x-parse": "typed_text"
+        }
+       },
+       "required": [
+        "field",
+        "op",
+        "value"
+       ],
+       "title": "The test",
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "when",
+      "then"
+     ],
+     "title": "One hand-off rule",
+     "type": "object"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": false,
+    "effect": "Evidence: your own entries cannot change it.",
+    "example": null,
+    "help": "",
+    "key": "comms.sent_last_7d",
+    "kind": "",
+    "multiple": false,
+    "role": "fact",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "Messages sent to this person in the last 7 days",
+    "value": {
+     "title": "Messages sent to this person in the last 7 days",
+     "type": "number"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": false,
+    "effect": "Evidence: your own entries cannot change it.",
+    "example": null,
+    "help": "",
+    "key": "proposal.amount",
+    "kind": "",
+    "multiple": false,
+    "role": "fact",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "The amount on the record",
+    "value": {
+     "title": "The amount on the record",
+     "type": "number"
+    }
+   },
+   {
+    "capabilities": [
+     "operations.customer_comms"
+    ],
+    "editable": false,
+    "effect": "Evidence: your own entries cannot change it.",
+    "example": null,
+    "help": "",
+    "key": "customer.timezone",
+    "kind": "",
+    "multiple": false,
+    "role": "fact",
+    "scopes": [
+     "global",
+     "app",
+     "workflow"
+    ],
+    "summary": "",
+    "title": "The person's time zone",
+    "value": {
+     "title": "The person's time zone",
+     "type": "string"
+    }
+   }
+  ],
+  "kind": "context_schemas",
+  "schema": "aos.integration-ui/v1"
+ },
+ "descriptors": {
+  "capabilities": [
+   {
+    "approval": "mandatory",
+    "card": "external_communication",
+    "effect": "external_communication",
+    "id": "comms.send",
+    "label": "Send a message",
+    "roles": [
+     "messaging.email"
+    ],
+    "standing_authority": "standing_policy",
+    "summary": "Send one message to one person through a connection (email or chat)"
+   },
+   {
+    "approval": "mandatory",
+    "card": "generic",
+    "effect": "record_write",
+    "id": "crm.person.upsert",
+    "label": "Add or update a person in your CRM",
+    "roles": [
+     "crm"
+    ],
+    "standing_authority": "terms_grant",
+    "summary": "Create the person in the CRM connection unless one with the same email already exists (never a second)"
+   },
+   {
+    "approval": "mandatory",
+    "card": "generic",
+    "effect": "record_write",
+    "id": "crm.opportunity.create",
+    "label": "Create an opportunity in your CRM",
+    "roles": [
+     "crm"
+    ],
+    "standing_authority": "terms_grant",
+    "summary": "Create an opportunity for a person already in the CRM connection"
+   },
+   {
+    "approval": "mandatory",
+    "card": "generic",
+    "effect": "record_write",
+    "id": "crm.opportunity.update_stage",
+    "label": "Move an opportunity to a new stage",
+    "roles": [
+     "crm"
+    ],
+    "standing_authority": "terms_grant",
+    "summary": "Move an opportunity to a stage"
+   }
+  ],
+  "channels": [
+   {
+    "id": "email",
+    "label": "Email",
+    "quiet_hours": true,
+    "recipient": {
+     "kind": "email",
+     "label": "Email address",
+     "masked_example": "a***@example.com"
+    },
+    "templates": false
+   },
+   {
+    "id": "instagram",
+    "label": "Instagram",
+    "quiet_hours": true,
+    "recipient": {
+     "kind": "handle",
+     "label": "Account",
+     "masked_example": "a***"
+    },
+    "templates": false
+   },
+   {
+    "id": "messenger",
+    "label": "Messenger",
+    "quiet_hours": true,
+    "recipient": {
+     "kind": "handle",
+     "label": "Account",
+     "masked_example": "a***"
+    },
+    "templates": false
+   },
+   {
+    "id": "telegram",
+    "label": "Telegram",
+    "quiet_hours": true,
+    "recipient": {
+     "kind": "handle",
+     "label": "Account",
+     "masked_example": "a***"
+    },
+    "templates": false
+   },
+   {
+    "id": "whatsapp",
+    "label": "WhatsApp",
+    "quiet_hours": true,
+    "recipient": {
+     "kind": "phone",
+     "label": "Phone number",
+     "masked_example": "+49 *** ***12"
+    },
+    "templates": true
+   }
+  ],
+  "connectivity_modes": [
+   {
+    "description": "You hold the account and its credential with the provider yourself.",
+    "id": "direct",
+    "label": "Your own account"
+   },
+   {
+    "description": "A service you operate yourself talks to the provider.",
+    "id": "self_hosted",
+    "label": "A server you run"
+   },
+   {
+    "description": "A service someone else operates talks to the provider for you. It may be billed.",
+    "id": "managed",
+    "label": "A managed service"
+   }
+  ],
+  "features": {
+   "bindings": true,
+   "context_schemas": true,
+   "credential_write": true,
+   "grants": true,
+   "kill_switch": true,
+   "paid_authorizations": true,
+   "policies": true,
+   "provider_status": true,
+   "receipts": true,
+   "reconcile": true,
+   "routes": true,
+   "timelines": true
+  },
+  "kind": "descriptors",
+  "message_classes": [
+   {
+    "description": "We received your message or request.",
+    "id": "acknowledgement",
+    "label": "Confirming we got their message",
+    "purposes": [
+     "service",
+     "support"
+    ]
+   },
+   {
+    "description": "Reminding the person of something they agreed to do.",
+    "id": "agreed_action_reminder",
+    "label": "Reminding about something they agreed to do",
+    "purposes": [
+     "service",
+     "support",
+     "appointment",
+     "quote"
+    ]
+   },
+   {
+    "description": "Confirming an appointment the person asked for or accepted.",
+    "id": "appointment_confirmation",
+    "label": "Confirming an appointment",
+    "purposes": [
+     "appointment",
+     "service"
+    ]
+   },
+   {
+    "description": "Reminding the person of an appointment they hold.",
+    "id": "appointment_reminder",
+    "label": "Reminding about an appointment",
+    "purposes": [
+     "appointment",
+     "service"
+    ]
+   },
+   {
+    "description": "Following up on a quote the owner already approved and sent.",
+    "id": "approved_quote_followup",
+    "label": "Following up a quote you already approved",
+    "purposes": [
+     "quote",
+     "service"
+    ]
+   },
+   {
+    "description": "Asking for a detail needed to proceed.",
+    "id": "missing_info_request",
+    "label": "Asking for a missing detail",
+    "purposes": [
+     "service",
+     "support",
+     "appointment",
+     "quote"
+    ]
+   }
+  ],
+  "never_automatic": [
+   {
+    "id": "custom_pricing",
+    "label": "A price made just for them"
+   },
+   {
+    "id": "discount",
+    "label": "A discount"
+   },
+   {
+    "id": "contractual_commitment",
+    "label": "A promise that binds you in a contract"
+   },
+   {
+    "id": "dispute",
+    "label": "A complaint or dispute"
+   },
+   {
+    "id": "sensitive_financial",
+    "label": "Money they owe or their bank details"
+   },
+   {
+    "id": "unusual_promise",
+    "label": "An unusual promise or guarantee"
+   }
+  ],
+  "providers": [
+   {
+    "channels": [
+     "email"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "gmail",
+    "integration_class": "fixture-tested",
+    "label": "Gmail API",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "oauth_verification",
+       "label": "Google OAuth app verification",
+       "note": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers"
+      }
+     ],
+     "required_scopes": [
+      "https://www.googleapis.com/auth/gmail.send"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "a dedicated test Google account or Workspace test user"
+     },
+     "scopes_note": "gmail.send is a sensitive scope; read, modify and compose scopes are restricted (secondary source, not verified on an official page)"
+    },
+    "operations": [
+     "email.message.read",
+     "email.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "hubspot",
+    "integration_class": "fixture-tested",
+    "label": "HubSpot",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "free developer test accounts (up to 10); they expire after 90 days without API calls"
+     },
+     "scopes_note": "private-app scopes are chosen on the app; not read by the product yet"
+    },
+    "operations": [
+     "crm.contact.upsert",
+     "crm.note.create"
+    ]
+   },
+   {
+    "channels": [
+     "instagram"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "instagram",
+    "integration_class": "fixture-tested",
+    "label": "Instagram Messaging",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [],
+       "id": "advanced_access",
+       "label": "Advanced Access (App Review)",
+       "note": "only for accounts you do not own or manage; Standard Access works for your own"
+      }
+     ],
+     "required_scopes": [
+      "instagram_business_basic",
+      "instagram_business_manage_messages"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "testers with a role on the app; messaging only to them"
+     },
+     "scopes_note": "official page read 2026-11-30"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [
+     "messenger"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "messenger",
+    "integration_class": "fixture-tested",
+    "label": "Facebook Messenger",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [],
+       "id": "app_review",
+       "label": "App Review for Advanced Access",
+       "note": "only for Pages you do not own or manage; not needed for your own Page"
+      }
+     ],
+     "required_scopes": [
+      "pages_messaging"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "an app in Development mode: only people with a role on the app or Page can interact"
+     },
+     "scopes_note": "pages_messaging depends on business_management (official page read 2026-11-30)"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "stripe",
+    "integration_class": "fixture-tested",
+    "label": "Stripe",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "sandboxes and test keys; no funds move; the sandbox rate limit is lower than live"
+     },
+     "scopes_note": "a restricted API key's permissions are set on the key; the product does not read them"
+    },
+    "operations": [
+     "billing.charge.find",
+     "billing.refund.execute"
+    ]
+   },
+   {
+    "channels": [
+     "telegram"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "telegram",
+    "integration_class": "fixture-tested",
+    "label": "Telegram Bot API",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a separate test environment exists; using your own bot with your own chat is also free of cost"
+     },
+     "scopes_note": "a bot token has no scopes"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "twenty",
+    "integration_class": "fixture-tested",
+    "label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a throwaway self-hosted instance (local container) with synthetic records"
+     },
+     "scopes_note": "a Twenty API key carries the workspace role it was made with; the product does not read it"
+    },
+    "operations": [
+     "crm.opportunity.create",
+     "crm.opportunity.update_stage",
+     "crm.person.upsert"
+    ]
+   },
+   {
+    "channels": [
+     "whatsapp"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "whatsapp_business",
+    "integration_class": "fixture-tested",
+    "label": "WhatsApp Business Platform (Cloud API)",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "business_verification",
+       "label": "Meta Business Verification",
+       "note": "lifts the messaging tier (official page read 2026-11-30); advanced access to Meta permissions also needs it"
+      },
+      {
+       "blocks": [],
+       "id": "template_approval",
+       "label": "Message template approval",
+       "note": "needed for any send outside the 24 h window; review takes up to 24 h and quality can pause a template. Per template, not per account: shown on the approval card"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "payment_method",
+       "label": "Payment method on file",
+       "note": "messages are charged per delivered message; a payment method is required (pricing page read 2026-11-30)"
+      }
+     ],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a test WhatsApp Business Account and test number are created on first setup, with relaxed limits and a small recipient list (list size not verified)"
+     },
+     "scopes_note": "permission names not verified against the provider's page; granted scopes are shown only when a connection check reports them"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   }
+  ],
+  "recipient_selectors": [
+   {
+    "description": "Customers on record.",
+    "id": "existing_customers",
+    "label": "People who already buy from you"
+   },
+   {
+    "description": "Anyone who received a quote.",
+    "id": "quote_recipients",
+    "label": "People you sent a quote to"
+   },
+   {
+    "description": "Anyone booked on your calendar.",
+    "id": "appointment_participants",
+    "label": "People with an appointment"
+   },
+   {
+    "description": "Anyone with an open support case.",
+    "id": "support_contacts",
+    "label": "People you give support to"
+   },
+   {
+    "description": "Someone who sent a verified enquiry and has not opted out.",
+    "id": "inbound_leads",
+    "label": "People who wrote to you first"
+   }
+  ],
+  "roles": [
+   {
+    "capabilities": [
+     "crm.person.upsert",
+     "crm.opportunity.create",
+     "crm.opportunity.update_stage"
+    ],
+    "id": "crm",
+    "label": "Your customer records (CRM)",
+    "providers": [
+     "twenty"
+    ]
+   },
+   {
+    "capabilities": [
+     "comms.send"
+    ],
+    "id": "messaging.email",
+    "label": "Email to your customers",
+    "providers": [
+     "gmail"
+    ]
+   }
+  ],
+  "schema": "aos.integration-ui/v1",
+  "tenant": "local",
+  "timelines": [
+   {
+    "kind": "lead",
+    "label": "Leads",
+    "subject_label": "Lead"
+   }
+  ],
+  "vocabularies": {
+   "authority_kind": [
+    {
+     "help": "A person approved exactly this.",
+     "id": "approval",
+     "label": "You approved it",
+     "tone": "neutral"
+    },
+    {
+     "help": "A permission you gave in advance covered it.",
+     "id": "standing_policy",
+     "label": "A standing permission",
+     "tone": "neutral"
+    },
+    {
+     "help": "An allowance you gave in advance for this kind of change covered it.",
+     "id": "terms_grant",
+     "label": "A standing allowance",
+     "tone": "neutral"
+    }
+   ],
+   "codes": [
+    {
+     "code": "absent_at_reconcile",
+     "help": "The provider has no trace of it, so it was probably never sent.",
+     "label": "Not found at the provider"
+    },
+    {
+     "code": "approval_binding_changed",
+     "help": "Approve it again for the connection as it is now.",
+     "label": "The connection changed after you approved"
+    },
+    {
+     "code": "approval_content_changed",
+     "help": "Approve the new version.",
+     "label": "The message changed after you approved"
+    },
+    {
+     "code": "approval_expired",
+     "help": "You approved it, but too long ago.",
+     "label": "The approval ran out"
+    },
+    {
+     "code": "approval_required",
+     "help": "Nothing covers this message, so it waits for you.",
+     "label": "Needs your approval"
+    },
+    {
+     "code": "approval_revoked",
+     "help": "You took your approval back before it was sent.",
+     "label": "The approval was taken back"
+    },
+    {
+     "code": "binding_changed",
+     "help": "Their consent was recorded through a different connection. Say so explicitly to carry it over.",
+     "label": "Consent was given through another connection"
+    },
+    {
+     "code": "connectivity_not_checked",
+     "help": "Run the check.",
+     "label": "Not checked yet"
+    },
+    {
+     "code": "consent_binding_changed",
+     "help": "Their consent was recorded through a different connection. Say so explicitly to carry it over.",
+     "label": "Consent was given through another connection"
+    },
+    {
+     "code": "consent_missing",
+     "help": "This person has not said yes to this kind of message on this channel.",
+     "label": "No consent on record"
+    },
+    {
+     "code": "consent_suppressed",
+     "help": "This person opted out; nothing can be sent.",
+     "label": "They asked not to be contacted"
+    },
+    {
+     "code": "cost_unknown",
+     "help": "The price of this message was not stated.",
+     "label": "Cost not known"
+    },
+    {
+     "code": "credential_missing",
+     "help": "Add the credential this connection refers to.",
+     "label": "No credential stored"
+    },
+    {
+     "code": "halted",
+     "help": "The stop-everything switch is on.",
+     "label": "Stopped for everything"
+    },
+    {
+     "code": "no_connectivity_check_available",
+     "help": "The product has no check for this provider. Confirm it in the provider's own console.",
+     "label": "Cannot be checked from here"
+    },
+    {
+     "code": "outcome_unknown",
+     "help": "The answer never came back. Check with the provider, or ask here.",
+     "label": "Sent, but not confirmed"
+    },
+    {
+     "code": "outside_window",
+     "help": "The provider only allows a free-form message shortly after the person wrote to you.",
+     "label": "Outside the provider's reply window"
+    },
+    {
+     "code": "paid_connectivity_not_authorized",
+     "help": "Switching to a metered connection needs an authorization with a spending cap.",
+     "label": "A paid connection needs your say-so"
+    },
+    {
+     "code": "quota_exceeded",
+     "help": "The provider's own sending limit is used up for now.",
+     "label": "Provider limit reached"
+    },
+    {
+     "code": "rejected",
+     "help": "The provider said no.",
+     "label": "The provider refused it"
+    },
+    {
+     "code": "standing_binding_changed",
+     "help": "A standing permission never follows you to another connection.",
+     "label": "Given for another connection"
+    },
+    {
+     "code": "standing_call_limit",
+     "help": "The number of messages this permission allows is used up.",
+     "label": "Message limit reached"
+    },
+    {
+     "code": "standing_class_not_granted",
+     "help": "The permission lists which kinds of message it covers.",
+     "label": "Not a kind this permission covers"
+    },
+    {
+     "code": "standing_cost_cap_exceeded",
+     "help": "This one message costs more than the per-message limit.",
+     "label": "Costs more than one message may"
+    },
+    {
+     "code": "standing_cost_unknown",
+     "help": "A spend limit cannot be kept for a message whose price is unknown.",
+     "label": "The price is not known"
+    },
+    {
+     "code": "standing_expired",
+     "help": "Its end date has passed.",
+     "label": "The standing permission ran out"
+    },
+    {
+     "code": "standing_killed",
+     "help": "A pause or the stop-everything switch is on.",
+     "label": "Paused"
+    },
+    {
+     "code": "standing_mandatory_tier",
+     "help": "This kind of action is never done without your approval.",
+     "label": "Always needs you"
+    },
+    {
+     "code": "standing_never_automatic",
+     "help": "This kind of message is never sent without your approval.",
+     "label": "Always needs you"
+    },
+    {
+     "code": "standing_no_policy",
+     "help": "No standing permission covers this.",
+     "label": "No standing permission"
+    },
+    {
+     "code": "standing_quiet_hours",
+     "help": "It would go out during the hours you asked for quiet.",
+     "label": "Quiet hours"
+    },
+    {
+     "code": "standing_rate_limit",
+     "help": "The per-hour limit of this permission is used.",
+     "label": "Too many too fast"
+    },
+    {
+     "code": "standing_revoked",
+     "help": "You took it back.",
+     "label": "The standing permission was taken back"
+    },
+    {
+     "code": "standing_shadow",
+     "help": "A permission that is only being watched allows nothing.",
+     "label": "Watching only"
+    },
+    {
+     "code": "standing_spend_exhausted",
+     "help": "The money this permission allows is used up.",
+     "label": "Spending limit reached"
+    },
+    {
+     "code": "suppressed",
+     "help": "This person opted out; nothing can be sent.",
+     "label": "They asked not to be contacted"
+    },
+    {
+     "code": "template_required",
+     "help": "Outside the reply window the provider requires an approved template.",
+     "label": "Needs an approved template"
+    },
+    {
+     "code": "template_status_unverified",
+     "help": "Whether the provider approved the template was not checked.",
+     "label": "Template not checked"
+    },
+    {
+     "code": "unknown_binding",
+     "help": "The connection this was meant for no longer exists.",
+     "label": "The connection is missing"
+    }
+   ],
+   "effect": [
+    {
+     "help": "Something a customer or contact will receive.",
+     "id": "external_communication",
+     "label": "A message to a person",
+     "tone": "neutral"
+    },
+    {
+     "help": "A change in another system of yours.",
+     "id": "record_write",
+     "label": "A change to your records",
+     "tone": "neutral"
+    },
+    {
+     "help": "Something published on your behalf.",
+     "id": "publication",
+     "label": "A public post",
+     "tone": "neutral"
+    },
+    {
+     "help": "A time reserved on a calendar.",
+     "id": "booking",
+     "label": "A booking",
+     "tone": "neutral"
+    }
+   ],
+   "policy_state": [
+    {
+     "help": "Sidekick may do what this allows, within its limits.",
+     "id": "active",
+     "label": "On",
+     "tone": "good"
+    },
+    {
+     "help": "It checks what it would have allowed and records it. It allows nothing yet.",
+     "id": "shadow",
+     "label": "Watching only",
+     "tone": "neutral"
+    },
+    {
+     "help": "You paused this one. It allows nothing until you resume it.",
+     "id": "paused",
+     "label": "Paused",
+     "tone": "attention"
+    },
+    {
+     "help": "The stop-everything switch is on. Nothing runs on its own.",
+     "id": "halted",
+     "label": "Stopped for everything",
+     "tone": "bad"
+    },
+    {
+     "help": "Its end date has passed. Give a new permission to continue.",
+     "id": "expired",
+     "label": "Ran out",
+     "tone": "attention"
+    },
+    {
+     "help": "You took this back. It cannot be turned on again.",
+     "id": "revoked",
+     "label": "Taken back",
+     "tone": "bad"
+    },
+    {
+     "help": "The connection it was given for has changed, so it allows nothing until you give it again.",
+     "id": "needs_reauthorization",
+     "label": "Needs your say-so again",
+     "tone": "attention"
+    }
+   ],
+   "receipt_state": [
+    {
+     "help": "Not sent yet: waiting for approval or for its turn.",
+     "id": "pending",
+     "label": "Waiting",
+     "tone": "neutral"
+    },
+    {
+     "help": "The provider accepted it.",
+     "id": "sent",
+     "label": "Sent",
+     "tone": "good"
+    },
+    {
+     "help": "The provider's own record confirms it.",
+     "id": "confirmed",
+     "label": "Sent and confirmed",
+     "tone": "good"
+    },
+    {
+     "help": "It went out but the answer never came back. Nothing will send it again.",
+     "id": "unknown_outcome",
+     "label": "Sent, but not confirmed",
+     "tone": "attention"
+    },
+    {
+     "help": "It did not go through. The reason is shown.",
+     "id": "failed",
+     "label": "Did not go",
+     "tone": "bad"
+    },
+    {
+     "help": "A rule stopped it before anything was sent. The reason is shown.",
+     "id": "refused",
+     "label": "Not allowed to go",
+     "tone": "bad"
+    }
+   ],
+   "setup_state": [
+    {
+     "help": "Everything this connection needs is recorded.",
+     "id": "ready",
+     "label": "Ready",
+     "tone": "good"
+    },
+    {
+     "help": "Something this connection needs is missing or unconfirmed.",
+     "id": "setup_needed",
+     "label": "Setup needed",
+     "tone": "attention"
+    }
+   ],
+   "switch_void_kind": [
+    {
+     "help": "Ends: it was given for the old connection.",
+     "id": "standing_policy",
+     "label": "Standing permission",
+     "tone": "attention"
+    },
+    {
+     "help": "Ends: it was given for the old connection.",
+     "id": "terms_grant",
+     "label": "Standing allowance",
+     "tone": "attention"
+    },
+    {
+     "help": "Ends: you approved it for the old connection.",
+     "id": "approval",
+     "label": "Approved, not yet sent",
+     "tone": "attention"
+    }
+   ]
+  }
+ },
+ "desktop": {
+  "agents": true,
+  "applications": true,
+  "approvals": true,
+  "context": true,
+  "integrations": true
+ },
+ "kill_switch": {
+  "affects": {
+   "active_policies": 1,
+   "grants": 1,
+   "waiting_approvals": 1
+  },
+  "by": "",
+  "halted": false,
+  "kind": "kill_switch",
+  "last_changed_at": null,
+  "reason": "",
+  "schema": "aos.integration-ui/v1",
+  "since": null
+ },
+ "paid": {
+  "as_of": 1796063727.177185,
+  "items": [],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 0
+ },
+ "policies": {
+  "as_of": 1796063726.726293,
+  "items": [
+   {
+    "authority": "standing_policy",
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "channel": "email",
+    "created_at": 1796063726.251828,
+    "expires_at": "2099-01-01T00:00:00+00:00",
+    "granted_by": "person:local-owner",
+    "limits": {
+     "calls_left": 7,
+     "calls_used": 3,
+     "currency": "USD",
+     "max_calls": 10,
+     "per_action_cap_minor": 0,
+     "rate_calls": null,
+     "rate_window_s": 3600,
+     "spend_left_minor": 0,
+     "spend_limit_minor": 0,
+     "spent_minor": 0
+    },
+    "message_classes": [
+     "missing_info_request"
+    ],
+    "mode": "enforce",
+    "needs_reauthorization": false,
+    "note": "",
+    "operations": [
+     "email.message.send"
+    ],
+    "policy_id": "pol-info",
+    "quiet_hours": null,
+    "recipient_selector": "inbound_leads",
+    "replaced_by": null,
+    "replaces": null,
+    "state": "active"
+   },
+   {
+    "authority": "terms_grant",
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "created_at": 1796063726.2149289,
+    "expires_at": "2099-01-01T00:00:00+00:00",
+    "granted_by": "person:local-owner",
+    "limits": {
+     "calls_left": 12,
+     "calls_used": 8,
+     "currency": "USD",
+     "max_calls": 20,
+     "per_action_cap_minor": null,
+     "rate_calls": null,
+     "rate_window_s": null,
+     "spend_left_minor": 0,
+     "spend_limit_minor": 0,
+     "spent_minor": 0
+    },
+    "mode": "enforce",
+    "needs_reauthorization": false,
+    "note": "",
+    "operations": [
+     "crm.opportunity.create",
+     "crm.person.upsert"
+    ],
+    "policy_id": "g-crm",
+    "quiet_hours": null,
+    "replaced_by": null,
+    "replaces": null,
+    "state": "active"
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 2
+ },
+ "policy_details": {
+  "g-crm": {
+   "events": [],
+   "kind": "policy",
+   "policy": {
+    "authority": "terms_grant",
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "created_at": 1796063726.2149289,
+    "expires_at": "2099-01-01T00:00:00+00:00",
+    "granted_by": "person:local-owner",
+    "limits": {
+     "calls_left": 12,
+     "calls_used": 8,
+     "currency": "USD",
+     "max_calls": 20,
+     "per_action_cap_minor": null,
+     "rate_calls": null,
+     "rate_window_s": null,
+     "spend_left_minor": 0,
+     "spend_limit_minor": 0,
+     "spent_minor": 0
+    },
+    "mode": "enforce",
+    "needs_reauthorization": false,
+    "note": "",
+    "operations": [
+     "crm.opportunity.create",
+     "crm.person.upsert"
+    ],
+    "policy_id": "g-crm",
+    "quiet_hours": null,
+    "replaced_by": null,
+    "replaces": null,
+    "state": "active"
+   },
+   "schema": "aos.integration-ui/v1"
+  },
+  "pol-info": {
+   "events": [
+    {
+     "actor": "person:local-owner",
+     "at": 1796063726.251828,
+     "event": "registered",
+     "reason": "",
+     "seq": 1
+    }
+   ],
+   "kind": "policy",
+   "policy": {
+    "authority": "standing_policy",
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "channel": "email",
+    "created_at": 1796063726.251828,
+    "expires_at": "2099-01-01T00:00:00+00:00",
+    "granted_by": "person:local-owner",
+    "limits": {
+     "calls_left": 7,
+     "calls_used": 3,
+     "currency": "USD",
+     "max_calls": 10,
+     "per_action_cap_minor": 0,
+     "rate_calls": null,
+     "rate_window_s": 3600,
+     "spend_left_minor": 0,
+     "spend_limit_minor": 0,
+     "spent_minor": 0
+    },
+    "message_classes": [
+     "missing_info_request"
+    ],
+    "mode": "enforce",
+    "needs_reauthorization": false,
+    "note": "",
+    "operations": [
+     "email.message.send"
+    ],
+    "policy_id": "pol-info",
+    "quiet_hours": null,
+    "recipient_selector": "inbound_leads",
+    "replaced_by": null,
+    "replaces": null,
+    "state": "active"
+   },
+   "schema": "aos.integration-ui/v1"
+  }
+ },
+ "policy_form_grant": {
+  "form": {
+   "additionalProperties": false,
+   "properties": {
+    "binding_id": {
+     "default": "crm-self",
+     "readOnly": true,
+     "title": "Connection",
+     "type": "string"
+    },
+    "currency": {
+     "default": "USD",
+     "format": "currency",
+     "pattern": "[A-Z]{3}",
+     "title": "Currency",
+     "type": "string"
+    },
+    "expires_at": {
+     "format": "iso_datetime",
+     "help": "An allowance always ends.",
+     "messages": {
+      "format": "Use a date and time such as 2026-12-31T00:00:00+00:00.",
+      "required": "Give an end date."
+     },
+     "title": "Ends on",
+     "type": "string"
+    },
+    "max_calls": {
+     "maximum": 1000000,
+     "messages": {
+      "min": "At least 1.",
+      "required": "Give a total."
+     },
+     "minimum": 1,
+     "title": "Most changes in total",
+     "type": "integer",
+     "unit": "changes"
+    },
+    "operations": {
+     "items": {
+      "enum": [
+       {
+        "label": "crm.opportunity.create",
+        "value": "crm.opportunity.create"
+       },
+       {
+        "label": "crm.opportunity.update_stage",
+        "value": "crm.opportunity.update_stage"
+       },
+       {
+        "label": "crm.person.upsert",
+        "value": "crm.person.upsert"
+       }
+      ],
+      "type": "string"
+     },
+     "messages": {
+      "minItems": "Choose at least one."
+     },
+     "minItems": 1,
+     "title": "What it may change",
+     "type": "array"
+    },
+    "spend_limit_minor": {
+     "default": 0,
+     "minimum": 0,
+     "title": "Most it may spend in total",
+     "type": "integer",
+     "unit": {
+      "currency_from": "currency"
+     }
+    }
+   },
+   "required": [
+    "binding_id",
+    "operations",
+    "max_calls",
+    "currency",
+    "expires_at"
+   ],
+   "title": "Let Sidekick make these changes on its own",
+   "type": "object"
+  },
+  "kind": "form",
+  "schema": "aos.integration-ui/v1"
+ },
+ "policy_form_policy": {
+  "form": {
+   "additionalProperties": false,
+   "properties": {
+    "binding_id": {
+     "default": "mail-direct",
+     "readOnly": true,
+     "title": "Connection",
+     "type": "string"
+    },
+    "channel": {
+     "enum": [
+      {
+       "label": "Email",
+       "value": "email"
+      }
+     ],
+     "messages": {
+      "required": "Choose a channel."
+     },
+     "title": "Channel",
+     "type": "string"
+    },
+    "currency": {
+     "default": "USD",
+     "format": "currency",
+     "messages": {
+      "pattern": "A three-letter code such as USD."
+     },
+     "pattern": "[A-Z]{3}",
+     "title": "Currency",
+     "type": "string"
+    },
+    "expires_at": {
+     "format": "iso_datetime",
+     "help": "A permission always ends. The suggestion is 30 days from now.",
+     "messages": {
+      "format": "Use a date and time such as 2026-12-31T00:00:00+00:00.",
+      "required": "Give an end date: a permission never lasts forever."
+     },
+     "title": "Ends on",
+     "type": "string"
+    },
+    "max_calls": {
+     "help": "A permission always has a total. When it is used up, it stops.",
+     "maximum": 1000000,
+     "messages": {
+      "min": "At least 1.",
+      "required": "Give a total."
+     },
+     "minimum": 1,
+     "title": "Most messages in total",
+     "type": "integer",
+     "unit": "messages"
+    },
+    "message_classes": {
+     "alwaysNeedsYou": [
+      {
+       "id": "custom_pricing",
+       "label": "A price made just for them"
+      },
+      {
+       "id": "discount",
+       "label": "A discount"
+      },
+      {
+       "id": "contractual_commitment",
+       "label": "A promise that binds you in a contract"
+      },
+      {
+       "id": "dispute",
+       "label": "A complaint or dispute"
+      },
+      {
+       "id": "sensitive_financial",
+       "label": "Money they owe or their bank details"
+      },
+      {
+       "id": "unusual_promise",
+       "label": "An unusual promise or guarantee"
+      }
+     ],
+     "help": "Only routine kinds can run on their own. The kinds listed under 'always needs you' are never allowed here.",
+     "items": {
+      "enum": [
+       {
+        "help": "We received your message or request.",
+        "label": "Confirming we got their message",
+        "value": "acknowledgement"
+       },
+       {
+        "help": "Reminding the person of something they agreed to do.",
+        "label": "Reminding about something they agreed to do",
+        "value": "agreed_action_reminder"
+       },
+       {
+        "help": "Confirming an appointment the person asked for or accepted.",
+        "label": "Confirming an appointment",
+        "value": "appointment_confirmation"
+       },
+       {
+        "help": "Reminding the person of an appointment they hold.",
+        "label": "Reminding about an appointment",
+        "value": "appointment_reminder"
+       },
+       {
+        "help": "Following up on a quote the owner already approved and sent.",
+        "label": "Following up a quote you already approved",
+        "value": "approved_quote_followup"
+       },
+       {
+        "help": "Asking for a detail needed to proceed.",
+        "label": "Asking for a missing detail",
+        "value": "missing_info_request"
+       }
+      ],
+      "type": "string"
+     },
+     "messages": {
+      "minItems": "Choose at least one kind of message."
+     },
+     "minItems": 1,
+     "title": "What kinds of message",
+     "type": "array"
+    },
+    "mode": {
+     "default": "enforce",
+     "enum": [
+      {
+       "help": "It starts allowing what it covers.",
+       "label": "On",
+       "value": "enforce"
+      },
+      {
+       "help": "It records what it would allow and allows nothing.",
+       "label": "Watching only",
+       "value": "shadow"
+      }
+     ],
+     "title": "Start as",
+     "type": "string"
+    },
+    "note": {
+     "maxLength": 200,
+     "title": "A note for yourself",
+     "type": "string"
+    },
+    "operations": {
+     "items": {
+      "enum": [
+       {
+        "label": "email.message.send",
+        "value": "email.message.send"
+       }
+      ],
+      "type": "string"
+     },
+     "messages": {
+      "minItems": "Choose at least one."
+     },
+     "minItems": 1,
+     "title": "What it may do",
+     "type": "array"
+    },
+    "per_action_cap_minor": {
+     "help": "Leave empty to use the total.",
+     "minimum": 0,
+     "title": "Most one message may cost",
+     "type": "integer",
+     "unit": {
+      "currency_from": "currency"
+     }
+    },
+    "quiet_hours": {
+     "additionalProperties": false,
+     "layout": {
+      "inline": [
+       "start",
+       "end"
+      ]
+     },
+     "optional": true,
+     "properties": {
+      "end": {
+       "format": "hhmm",
+       "messages": {
+        "format": "Use a time such as 09:00.",
+        "required": "Give a time."
+       },
+       "placeholder": "09:00",
+       "title": "Quiet until",
+       "type": "string"
+      },
+      "start": {
+       "format": "hhmm",
+       "messages": {
+        "format": "Use a time such as 09:00.",
+        "required": "Give a time."
+       },
+       "placeholder": "09:00",
+       "title": "Quiet from",
+       "type": "string"
+      },
+      "timezone": {
+       "allow": [
+        "recipient"
+       ],
+       "format": "timezone",
+       "help": "A zone such as Europe/Berlin, or 'recipient' to use each person's own.",
+       "messages": {
+        "format": "Name a time zone (Europe/Berlin) or write recipient.",
+        "required": "Give a time zone, or write recipient."
+       },
+       "placeholder": "Europe/Berlin",
+       "title": "Time zone",
+       "type": "string"
+      }
+     },
+     "required": [
+      "start",
+      "end",
+      "timezone"
+     ],
+     "title": "Quiet hours (optional)",
+     "type": "object"
+    },
+    "rate_calls": {
+     "help": "Optional.",
+     "minimum": 1,
+     "title": "At most this many per window",
+     "type": "integer"
+    },
+    "rate_window_s": {
+     "default": 3600,
+     "minimum": 1,
+     "title": "Window, in seconds",
+     "type": "integer"
+    },
+    "recipient_selector": {
+     "enum": [
+      {
+       "help": "Customers on record.",
+       "label": "People who already buy from you",
+       "value": "existing_customers"
+      },
+      {
+       "help": "Anyone who received a quote.",
+       "label": "People you sent a quote to",
+       "value": "quote_recipients"
+      },
+      {
+       "help": "Anyone booked on your calendar.",
+       "label": "People with an appointment",
+       "value": "appointment_participants"
+      },
+      {
+       "help": "Anyone with an open support case.",
+       "label": "People you give support to",
+       "value": "support_contacts"
+      },
+      {
+       "help": "Someone who sent a verified enquiry and has not opted out.",
+       "label": "People who wrote to you first",
+       "value": "inbound_leads"
+      }
+     ],
+     "messages": {
+      "required": "Choose who it may write to."
+     },
+     "title": "Who it may write to",
+     "type": "string"
+    },
+    "spend_limit_minor": {
+     "default": 0,
+     "help": "0 means free sends only. Money is in the smallest unit (cents).",
+     "messages": {
+      "min": "Zero or more."
+     },
+     "minimum": 0,
+     "title": "Most it may spend in total",
+     "type": "integer",
+     "unit": {
+      "currency_from": "currency"
+     }
+    }
+   },
+   "required": [
+    "binding_id",
+    "channel",
+    "recipient_selector",
+    "message_classes",
+    "operations",
+    "max_calls",
+    "currency",
+    "expires_at"
+   ],
+   "title": "Let Sidekick send these on its own",
+   "type": "object"
+  },
+  "kind": "form",
+  "notes": [],
+  "schema": "aos.integration-ui/v1"
+ },
+ "providers": {
+  "as_of": 1796063727.0735302,
+  "items": [
+   {
+    "channels": [
+     "email"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "gmail",
+    "integration_class": "fixture-tested",
+    "label": "Gmail API",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "oauth_verification",
+       "label": "Google OAuth app verification",
+       "note": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers"
+      }
+     ],
+     "required_scopes": [
+      "https://www.googleapis.com/auth/gmail.send"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "a dedicated test Google account or Workspace test user"
+     },
+     "scopes_note": "gmail.send is a sensitive scope; read, modify and compose scopes are restricted (secondary source, not verified on an official page)"
+    },
+    "operations": [
+     "email.message.read",
+     "email.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "hubspot",
+    "integration_class": "fixture-tested",
+    "label": "HubSpot",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "free developer test accounts (up to 10); they expire after 90 days without API calls"
+     },
+     "scopes_note": "private-app scopes are chosen on the app; not read by the product yet"
+    },
+    "operations": [
+     "crm.contact.upsert",
+     "crm.note.create"
+    ]
+   },
+   {
+    "channels": [
+     "instagram"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "instagram",
+    "integration_class": "fixture-tested",
+    "label": "Instagram Messaging",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [],
+       "id": "advanced_access",
+       "label": "Advanced Access (App Review)",
+       "note": "only for accounts you do not own or manage; Standard Access works for your own"
+      }
+     ],
+     "required_scopes": [
+      "instagram_business_basic",
+      "instagram_business_manage_messages"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "testers with a role on the app; messaging only to them"
+     },
+     "scopes_note": "official page read 2026-11-30"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [
+     "messenger"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "messenger",
+    "integration_class": "fixture-tested",
+    "label": "Facebook Messenger",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [],
+       "id": "app_review",
+       "label": "App Review for Advanced Access",
+       "note": "only for Pages you do not own or manage; not needed for your own Page"
+      }
+     ],
+     "required_scopes": [
+      "pages_messaging"
+     ],
+     "sandbox": {
+      "available": true,
+      "note": "an app in Development mode: only people with a role on the app or Page can interact"
+     },
+     "scopes_note": "pages_messaging depends on business_management (official page read 2026-11-30)"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "stripe",
+    "integration_class": "fixture-tested",
+    "label": "Stripe",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "sandboxes and test keys; no funds move; the sandbox rate limit is lower than live"
+     },
+     "scopes_note": "a restricted API key's permissions are set on the key; the product does not read them"
+    },
+    "operations": [
+     "billing.charge.find",
+     "billing.refund.execute"
+    ]
+   },
+   {
+    "channels": [
+     "telegram"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "telegram",
+    "integration_class": "fixture-tested",
+    "label": "Telegram Bot API",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a separate test environment exists; using your own bot with your own chat is also free of cost"
+     },
+     "scopes_note": "a bot token has no scopes"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   },
+   {
+    "channels": [],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "twenty",
+    "integration_class": "fixture-tested",
+    "label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a throwaway self-hosted instance (local container) with synthetic records"
+     },
+     "scopes_note": "a Twenty API key carries the workspace role it was made with; the product does not read it"
+    },
+    "operations": [
+     "crm.opportunity.create",
+     "crm.opportunity.update_stage",
+     "crm.person.upsert"
+    ]
+   },
+   {
+    "channels": [
+     "whatsapp"
+    ],
+    "environments": [
+     "production",
+     "sandbox"
+    ],
+    "has_connectivity_check": false,
+    "id": "whatsapp_business",
+    "integration_class": "fixture-tested",
+    "label": "WhatsApp Business Platform (Cloud API)",
+    "modes": [
+     "direct",
+     "self_hosted",
+     "managed"
+    ],
+    "onboarding": {
+     "approvals": [
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "business_verification",
+       "label": "Meta Business Verification",
+       "note": "lifts the messaging tier (official page read 2026-11-30); advanced access to Meta permissions also needs it"
+      },
+      {
+       "blocks": [],
+       "id": "template_approval",
+       "label": "Message template approval",
+       "note": "needed for any send outside the 24 h window; review takes up to 24 h and quality can pause a template. Per template, not per account: shown on the approval card"
+      },
+      {
+       "blocks": [
+        "production"
+       ],
+       "id": "payment_method",
+       "label": "Payment method on file",
+       "note": "messages are charged per delivered message; a payment method is required (pricing page read 2026-11-30)"
+      }
+     ],
+     "required_scopes": [],
+     "sandbox": {
+      "available": true,
+      "note": "a test WhatsApp Business Account and test number are created on first setup, with relaxed limits and a small recipient list (list size not verified)"
+     },
+     "scopes_note": "permission names not verified against the provider's page; granted scopes are shown only when a connection check reports them"
+    },
+    "operations": [
+     "chat.message.send"
+    ]
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 8
+ },
+ "receipt_details": {
+  "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.7431538,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.287829,
+    "effect_id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_3ea6789cc28c42",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.287642,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 3
+    },
+    {
+     "at": 1796063726.293134,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 4
+    }
+   ]
+  },
+  "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.740459,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.40162,
+    "effect_id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_0222e8a428dc4d",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.401442,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 7
+    },
+    {
+     "at": 1796063726.40915,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 8
+    }
+   ]
+  },
+  "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.735646,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.5547142,
+    "effect_id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_e0a06ed3d2ea4f",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.5544682,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 15
+    },
+    {
+     "at": 1796063726.559564,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 16
+    }
+   ]
+  },
+  "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.7393222,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.414148,
+    "effect_id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_b0e6ffa7e1a44e",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.413985,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 9
+    },
+    {
+     "at": 1796063726.4183328,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 10
+    }
+   ]
+  },
+  "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.74453,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.260633,
+    "effect_id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_cbc10246f74840",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.260424,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 1
+    },
+    {
+     "at": 1796063726.2803898,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 2
+    }
+   ]
+  },
+  "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.7368078,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.540411,
+    "effect_id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_7dd016e7adec4f",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.540181,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 13
+    },
+    {
+     "at": 1796063726.548364,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 14
+    }
+   ]
+  },
+  "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.731532,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.676838,
+    "effect_id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_efe38e7eb36c40",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.676679,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 21
+    },
+    {
+     "at": 1796063726.680867,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 22
+    }
+   ]
+  },
+  "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.732834,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.664053,
+    "effect_id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_123dd21c67364c",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.663902,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 19
+    },
+    {
+     "at": 1796063726.671349,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 20
+    }
+   ]
+  },
+  "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "sent"
+   ],
+   "receipt": {
+    "allowed_actions": [],
+    "as_of": 1796063726.74161,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.327035,
+    "effect_id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": "missing_info_request",
+    "next": null,
+    "operation": "email.message.send",
+    "outcome_known": true,
+    "provider_ref": "msg_d60c92f0f24e4a0f",
+    "recipient": "l***@example.invalid",
+    "state": "sent",
+    "title": "Message to l***@example.invalid"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.326854,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 5
+    },
+    {
+     "at": 1796063726.391896,
+     "code": "sent",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 6
+    }
+   ]
+  },
+  "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "unknown"
+   ],
+   "receipt": {
+    "allowed_actions": [
+     "reconcile"
+    ],
+    "as_of": 1796063726.734429,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "outcome_unknown",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.591688,
+    "effect_id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
+    "entry_point": "webhook",
+    "executed": false,
+    "message_class": "missing_info_request",
+    "next": "reconcile_before_any_retry",
+    "operation": "email.message.send",
+    "outcome_known": false,
+    "provider_ref": "",
+    "recipient": "l***@example.invalid",
+    "state": "unknown_outcome",
+    "title": "Message to l***@example.invalid"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.591528,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 17
+    },
+    {
+     "at": 1796063726.655735,
+     "code": "outcome_unknown",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 18
+    }
+   ]
+  },
+  "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805": {
+   "kind": "receipt",
+   "log": [
+    "enqueued",
+    "claimed",
+    "unknown"
+   ],
+   "receipt": {
+    "allowed_actions": [
+     "reconcile"
+    ],
+    "as_of": 1796063726.738132,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "outcome_unknown",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.45018,
+    "effect_id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
+    "entry_point": "webhook",
+    "executed": false,
+    "message_class": "missing_info_request",
+    "next": "reconcile_before_any_retry",
+    "operation": "email.message.send",
+    "outcome_known": false,
+    "provider_ref": "",
+    "recipient": "l***@example.invalid",
+    "state": "unknown_outcome",
+    "title": "Message to l***@example.invalid"
+   },
+   "schema": "aos.integration-ui/v1",
+   "trail": [
+    {
+     "at": 1796063726.45001,
+     "code": "entered",
+     "entry_point": "webhook",
+     "phase": "call",
+     "principal": "worker:w1",
+     "seq": 11
+    },
+    {
+     "at": 1796063726.5309691,
+     "code": "outcome_unknown",
+     "entry_point": "webhook",
+     "phase": "result",
+     "principal": "worker:w1",
+     "seq": 12
+    }
+   ]
+  }
+ },
+ "receipts": {
+  "as_of": 1796063726.6936388,
+  "counts": {
+   "sent": 9,
+   "unknown_outcome": 2
+  },
+  "items": [
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.691869,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.676838,
+    "effect_id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_efe38e7eb36c40",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.692137,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.664053,
+    "effect_id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_123dd21c67364c",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   {
+    "allowed_actions": [
+     "reconcile"
+    ],
+    "as_of": 1796063726.692469,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "outcome_unknown",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.591688,
+    "effect_id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
+    "entry_point": "webhook",
+    "executed": false,
+    "message_class": "missing_info_request",
+    "next": "reconcile_before_any_retry",
+    "operation": "email.message.send",
+    "outcome_known": false,
+    "provider_ref": "",
+    "recipient": "l***@example.invalid",
+    "state": "unknown_outcome",
+    "title": "Message to l***@example.invalid"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.692634,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.5547142,
+    "effect_id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_e0a06ed3d2ea4f",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.6927638,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.540411,
+    "effect_id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_7dd016e7adec4f",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   {
+    "allowed_actions": [
+     "reconcile"
+    ],
+    "as_of": 1796063726.692894,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "outcome_unknown",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.45018,
+    "effect_id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
+    "entry_point": "webhook",
+    "executed": false,
+    "message_class": "missing_info_request",
+    "next": "reconcile_before_any_retry",
+    "operation": "email.message.send",
+    "outcome_known": false,
+    "provider_ref": "",
+    "recipient": "l***@example.invalid",
+    "state": "unknown_outcome",
+    "title": "Message to l***@example.invalid"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.693006,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.414148,
+    "effect_id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_b0e6ffa7e1a44e",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.693202,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.40162,
+    "effect_id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_0222e8a428dc4d",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.69332,
+    "attempts": 1,
+    "authority": {
+     "id": "pol-info",
+     "kind": "standing_policy",
+     "label": "Standing permission pol-info"
+    },
+    "binding": {
+     "binding_id": "mail-direct",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "direct",
+     "provider": "gmail",
+     "provider_label": "Gmail API"
+    },
+    "capability": "comms.send",
+    "channel": "email",
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.327035,
+    "effect_id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": "missing_info_request",
+    "next": null,
+    "operation": "email.message.send",
+    "outcome_known": true,
+    "provider_ref": "msg_d60c92f0f24e4a0f",
+    "recipient": "l***@example.invalid",
+    "state": "sent",
+    "title": "Message to l***@example.invalid"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.693429,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.opportunity.create",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.287829,
+    "effect_id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.opportunity.create",
+    "outcome_known": true,
+    "provider_ref": "opp_3ea6789cc28c42",
+    "recipient": null,
+    "state": "sent",
+    "title": "Create an opportunity in your CRM"
+   },
+   {
+    "allowed_actions": [],
+    "as_of": 1796063726.69355,
+    "attempts": 1,
+    "authority": {
+     "id": "g-crm",
+     "kind": "terms_grant",
+     "label": "Standing allowance g-crm"
+    },
+    "binding": {
+     "binding_id": "crm-self",
+     "environment": "sandbox",
+     "known": true,
+     "mode": "self_hosted",
+     "provider": "twenty",
+     "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)"
+    },
+    "capability": "crm.person.upsert",
+    "channel": null,
+    "code": "",
+    "cost": {
+     "amount_minor": 0,
+     "currency": "USD"
+    },
+    "created_at": 1796063726.260633,
+    "effect_id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
+    "entry_point": "webhook",
+    "executed": true,
+    "message_class": null,
+    "next": null,
+    "operation": "crm.person.upsert",
+    "outcome_known": true,
+    "provider_ref": "per_cbc10246f74840",
+    "recipient": null,
+    "state": "sent",
+    "title": "Add or update a person in your CRM"
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 11
+ },
+ "roles": {
+  "as_of": 1796063727.1758132,
+  "items": [
+   {
+    "binding_id": "crm-self",
+    "candidates": [
+     {
+      "authorizations": {
+       "grants": 1,
+       "needs_reauthorization": 0,
+       "policies": 0
+      },
+      "binding_id": "crm-self",
+      "environment": "sandbox",
+      "metered": false,
+      "mode": "self_hosted",
+      "provider": "twenty",
+      "provider_label": "Twenty CRM (the customer's own workspace or a self-hosted instance)",
+      "setup_state": "setup_needed"
+     }
+    ],
+    "capabilities": [
+     "crm.person.upsert",
+     "crm.opportunity.create",
+     "crm.opportunity.update_stage"
+    ],
+    "history": [
+     {
+      "actor": "setup",
+      "at": 1796063726.127309,
+      "binding_id": "crm-self"
+     }
+    ],
+    "label": "Your customer records (CRM)",
+    "providers": [
+     "twenty"
+    ],
+    "role": "crm"
+   },
+   {
+    "binding_id": "mail-direct",
+    "candidates": [
+     {
+      "authorizations": {
+       "grants": 0,
+       "needs_reauthorization": 0,
+       "policies": 1
+      },
+      "binding_id": "mail-direct",
+      "environment": "sandbox",
+      "metered": false,
+      "mode": "direct",
+      "provider": "gmail",
+      "provider_label": "Gmail API",
+      "setup_state": "setup_needed"
+     },
+     {
+      "authorizations": {
+       "grants": 0,
+       "needs_reauthorization": 0,
+       "policies": 0
+      },
+      "binding_id": "mail-managed",
+      "environment": "sandbox",
+      "metered": true,
+      "mode": "managed",
+      "provider": "gmail",
+      "provider_label": "Gmail API",
+      "setup_state": "setup_needed"
+     },
+     {
+      "authorizations": {
+       "grants": 0,
+       "needs_reauthorization": 0,
+       "policies": 0
+      },
+      "binding_id": "mail-self",
+      "environment": "sandbox",
+      "metered": false,
+      "mode": "self_hosted",
+      "provider": "gmail",
+      "provider_label": "Gmail API",
+      "setup_state": "setup_needed"
+     }
+    ],
+    "capabilities": [
+     "comms.send"
+    ],
+    "history": [
+     {
+      "actor": "setup",
+      "at": 1796063726.1274061,
+      "binding_id": "mail-direct"
+     }
+    ],
+    "label": "Email to your customers",
+    "providers": [
+     "gmail"
+    ],
+    "role": "messaging.email"
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "total": 2
+ },
+ "switch_preview_managed": {
+  "consent": {
+   "carried_over": false,
+   "carry_over_required": true,
+   "records": 8
+  },
+  "from": {
+   "binding_id": "mail-direct",
+   "environment": "sandbox",
+   "known": true,
+   "mode": "direct",
+   "provider": "gmail",
+   "provider_label": "Gmail API"
+  },
+  "kind": "switch_preview",
+  "metered": true,
+  "needs_paid_authorization": true,
+  "paid_authorization_form": {
+   "additionalProperties": false,
+   "properties": {
+    "cost_cap_minor": {
+     "help": "A hard limit: when it is used up, the connection is no longer allowed.",
+     "messages": {
+      "min": "Zero or more.",
+      "required": "Give a limit."
+     },
+     "minimum": 0,
+     "title": "Most this may cost in total",
+     "type": "integer",
+     "unit": {
+      "currency_from": "currency"
+     }
+    },
+    "currency": {
+     "default": "USD",
+     "format": "currency",
+     "pattern": "[A-Z]{3}",
+     "title": "Currency",
+     "type": "string"
+    },
+    "expires_at": {
+     "format": "iso_datetime",
+     "messages": {
+      "format": "Use a date and time such as 2026-12-31T00:00:00+00:00.",
+      "required": "Give an end date."
+     },
+     "title": "Ends on",
+     "type": "string"
+    }
+   },
+   "required": [
+    "cost_cap_minor",
+    "currency",
+    "expires_at"
+   ],
+   "title": "Allow a paid connection",
+   "type": "object"
+  },
+  "preview_digest": "00f2dd7877b5c8e0f83453c716956c56f04dca91fe233f20dd3604008e0c4bad",
+  "queued": [
+   {
+    "consequence": "It is not sent through either connection. The workflow plans it again for the new one.",
+    "id": "w1-673f8042b7ad342e8a37-followup-1",
+    "kind": "followup"
+   }
+  ],
+  "reauthorization_required": [
+   {
+    "id": "pol-info",
+    "kind": "standing_policy",
+    "suggested": {
+     "authority": "standing_policy",
+     "binding_id": "mail-managed",
+     "channel": "email",
+     "currency": "USD",
+     "max_calls": 10,
+     "message_classes": [
+      "missing_info_request"
+     ],
+     "note": "",
+     "operations": [
+      "email.message.send"
+     ],
+     "rate_window_s": 3600,
+     "recipient_selector": "inbound_leads",
+     "spend_limit_minor": 0
+    }
+   }
+  ],
+  "role": "messaging.email",
+  "schema": "aos.integration-ui/v1",
+  "setup": {
+   "needed": [
+    {
+     "blocks": [
+      "sandbox",
+      "production"
+     ],
+     "code": "no_connectivity_check_available",
+     "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+     "label": "The product has no connectivity check for this provider",
+     "state": "unknown",
+     "who_can_act": "product"
+    },
+    {
+     "blocks": [
+      "production"
+     ],
+     "code": "approval:oauth_verification",
+     "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+     "label": "Google OAuth app verification",
+     "state": "needed",
+     "who_can_act": "owner"
+    }
+   ],
+   "state": "setup_needed"
+  },
+  "to": {
+   "binding_id": "mail-managed",
+   "environment": "sandbox",
+   "known": true,
+   "metered": true,
+   "mode": "managed",
+   "provider": "gmail",
+   "provider_label": "Gmail API"
+  },
+  "voids": [
+   {
+    "id": "pol-info",
+    "kind": "standing_policy",
+    "label": "Standing permission pol-info (missing_info_request)"
+   }
+  ],
+  "warnings": [
+   "setup_needed"
+  ]
+ },
+ "switch_preview_self": {
+  "consent": {
+   "carried_over": false,
+   "carry_over_required": true,
+   "records": 8
+  },
+  "from": {
+   "binding_id": "mail-direct",
+   "environment": "sandbox",
+   "known": true,
+   "mode": "direct",
+   "provider": "gmail",
+   "provider_label": "Gmail API"
+  },
+  "kind": "switch_preview",
+  "metered": false,
+  "needs_paid_authorization": false,
+  "paid_authorization_form": null,
+  "preview_digest": "6457d43083a9f0781c7a926b623e4ca3dbf1db840dc295bec87c5a2f9a5aca46",
+  "queued": [
+   {
+    "consequence": "It is not sent through either connection. The workflow plans it again for the new one.",
+    "id": "w1-673f8042b7ad342e8a37-followup-1",
+    "kind": "followup"
+   }
+  ],
+  "reauthorization_required": [
+   {
+    "id": "pol-info",
+    "kind": "standing_policy",
+    "suggested": {
+     "authority": "standing_policy",
+     "binding_id": "mail-self",
+     "channel": "email",
+     "currency": "USD",
+     "max_calls": 10,
+     "message_classes": [
+      "missing_info_request"
+     ],
+     "note": "",
+     "operations": [
+      "email.message.send"
+     ],
+     "rate_window_s": 3600,
+     "recipient_selector": "inbound_leads",
+     "spend_limit_minor": 0
+    }
+   }
+  ],
+  "role": "messaging.email",
+  "schema": "aos.integration-ui/v1",
+  "setup": {
+   "needed": [
+    {
+     "blocks": [
+      "sandbox",
+      "production"
+     ],
+     "code": "no_connectivity_check_available",
+     "detail": "Nothing here can confirm the connection works; confirm it in the provider's console. Until a check exists this stays unconfirmed.",
+     "label": "The product has no connectivity check for this provider",
+     "state": "unknown",
+     "who_can_act": "product"
+    },
+    {
+     "blocks": [
+      "production"
+     ],
+     "code": "approval:oauth_verification",
+     "detail": "unverified apps are limited to 100 users (secondary source); restricted scopes need an annual third-party security assessment if data reaches your servers",
+     "label": "Google OAuth app verification",
+     "state": "needed",
+     "who_can_act": "owner"
+    }
+   ],
+   "state": "setup_needed"
+  },
+  "to": {
+   "binding_id": "mail-self",
+   "environment": "sandbox",
+   "known": true,
+   "metered": false,
+   "mode": "self_hosted",
+   "provider": "gmail",
+   "provider_label": "Gmail API"
+  },
+  "voids": [
+   {
+    "id": "pol-info",
+    "kind": "standing_policy",
+    "label": "Standing permission pol-info (missing_info_request)"
+   }
+  ],
+  "warnings": [
+   "setup_needed"
+  ]
+ },
+ "timeline_subjects": {
+  "as_of": 1796063727.178346,
+  "items": [
+   {
+    "id": "673f8042b7ad342e8a37",
+    "label": "Dee Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "updated_at": 1796063726.6586938
+   },
+   {
+    "id": "db3a1fda61eff922847a",
+    "label": "Cy Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "updated_at": 1796063726.534245
+   },
+   {
+    "id": "d888fd394174ce11b877",
+    "label": "Ben Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "updated_at": 1796063726.3955579
+   },
+   {
+    "id": "7fc57ac65f655c981839",
+    "label": "Ada Example",
+    "state": "contacted",
+    "state_label": "Followed up",
+    "updated_at": 1796063726.2537851
+   }
+  ],
+  "kind": "list",
+  "next_cursor": null,
+  "schema": "aos.integration-ui/v1",
+  "timeline": "lead",
+  "total": 4
+ },
+ "timelines": {
+  "673f8042b7ad342e8a37": {
+   "events": [
+    {
+     "at": 1796063726.658813,
+     "detail": [
+      {
+       "label": "Came from",
+       "value": "form"
+      }
+     ],
+     "kind": "received",
+     "ref": null,
+     "seq": 22,
+     "title": "The lead arrived",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.659151,
+     "detail": [],
+     "kind": "identity_resolved",
+     "ref": null,
+     "seq": 23,
+     "title": "Matched to a person",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.671975,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "per_123dd21c67364c"
+      }
+     ],
+     "kind": "crm_person",
+     "ref": {
+      "id": "b985179c0918f537f39b471225cab119da9d21aabecd27af57df813251fcda00",
+      "kind": "receipt"
+     },
+     "seq": 24,
+     "title": "Wrote person to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.6815119,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "opp_efe38e7eb36c40"
+      }
+     ],
+     "kind": "crm_opportunity",
+     "ref": {
+      "id": "9fb55410f580cf59d6efe48de4f3f744d3373dac89aa8a7375c1ccebb20bd45d",
+      "kind": "receipt"
+     },
+     "seq": 25,
+     "title": "Wrote opportunity to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.6817632,
+     "detail": [
+      {
+       "label": "Criteria used",
+       "value": "uc_0dbb9c29b97c"
+      }
+     ],
+     "kind": "qualified",
+     "ref": null,
+     "seq": 26,
+     "title": "Scored 0 of 1 against your criteria",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.682119,
+     "detail": [
+      {
+       "label": "Kind",
+       "value": "lead_followup"
+      },
+      {
+       "label": "Not before",
+       "value": "2026-11-30T18:35:26.682025+00:00"
+      },
+      {
+       "label": "Covered by a standing permission",
+       "value": "no: it needs your approval"
+      }
+     ],
+     "kind": "followup_planned",
+     "ref": null,
+     "seq": 27,
+     "title": "A follow-up was planned",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.6891,
+     "detail": [],
+     "kind": "followup_awaiting_approval",
+     "ref": null,
+     "seq": 28,
+     "title": "The follow-up is waiting for your approval",
+     "tone": "attention"
+    }
+   ],
+   "kind": "timeline",
+   "schema": "aos.integration-ui/v1",
+   "subject": {
+    "id": "673f8042b7ad342e8a37",
+    "label": "Dee Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "summary": [
+     {
+      "label": "Stage",
+      "value": "qualified"
+     },
+     {
+      "label": "Came from",
+      "value": "form"
+     },
+     {
+      "label": "Score",
+      "value": "0 of 1"
+     },
+     {
+      "label": "Campaign",
+      "value": "utm_campaign: launch, utm_source: newsletter"
+     }
+    ]
+   },
+   "timeline": "lead"
+  },
+  "7fc57ac65f655c981839": {
+   "events": [
+    {
+     "at": 1796063726.253984,
+     "detail": [
+      {
+       "label": "Came from",
+       "value": "form"
+      }
+     ],
+     "kind": "received",
+     "ref": null,
+     "seq": 1,
+     "title": "The lead arrived",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.254698,
+     "detail": [],
+     "kind": "identity_resolved",
+     "ref": null,
+     "seq": 2,
+     "title": "Matched to a person",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.282104,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "per_cbc10246f74840"
+      }
+     ],
+     "kind": "crm_person",
+     "ref": {
+      "id": "6eb6708f9442ad3a525324b526ff8fdf5f7d849924e7f22f694c0f2d09151578",
+      "kind": "receipt"
+     },
+     "seq": 3,
+     "title": "Wrote person to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.294654,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "opp_3ea6789cc28c42"
+      }
+     ],
+     "kind": "crm_opportunity",
+     "ref": {
+      "id": "135cd99728d109bd4bb57ccc852e73abd6604e5dea5a99c6f3606652ad7b2ad9",
+      "kind": "receipt"
+     },
+     "seq": 4,
+     "title": "Wrote opportunity to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.296512,
+     "detail": [
+      {
+       "label": "Criteria used",
+       "value": "uc_0dbb9c29b97c"
+      }
+     ],
+     "kind": "qualified",
+     "ref": null,
+     "seq": 5,
+     "title": "Scored 0 of 1 against your criteria",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.296893,
+     "detail": [
+      {
+       "label": "Kind",
+       "value": "missing_info_request"
+      },
+      {
+       "label": "Not before",
+       "value": "2026-11-30T18:35:26.296788+00:00"
+      },
+      {
+       "label": "Covered by a standing permission",
+       "value": "yes"
+      }
+     ],
+     "kind": "followup_planned",
+     "ref": null,
+     "seq": 6,
+     "title": "A follow-up was planned",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.393846,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      }
+     ],
+     "kind": "followup_sent",
+     "ref": {
+      "id": "bdf3b7131ad0017ea494968d2ec03a6c6970a45a7e7a71a58b31b80dd3828c7c",
+      "kind": "receipt"
+     },
+     "seq": 7,
+     "title": "The follow-up was sent",
+     "tone": "good"
+    }
+   ],
+   "kind": "timeline",
+   "schema": "aos.integration-ui/v1",
+   "subject": {
+    "id": "7fc57ac65f655c981839",
+    "label": "Ada Example",
+    "state": "contacted",
+    "state_label": "Followed up",
+    "summary": [
+     {
+      "label": "Stage",
+      "value": "contacted"
+     },
+     {
+      "label": "Came from",
+      "value": "form"
+     },
+     {
+      "label": "Score",
+      "value": "0 of 1"
+     },
+     {
+      "label": "Campaign",
+      "value": "utm_campaign: launch, utm_source: newsletter"
+     }
+    ]
+   },
+   "timeline": "lead"
+  },
+  "d888fd394174ce11b877": {
+   "events": [
+    {
+     "at": 1796063726.395801,
+     "detail": [
+      {
+       "label": "Came from",
+       "value": "form"
+      }
+     ],
+     "kind": "received",
+     "ref": null,
+     "seq": 8,
+     "title": "The lead arrived",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.396343,
+     "detail": [],
+     "kind": "identity_resolved",
+     "ref": null,
+     "seq": 9,
+     "title": "Matched to a person",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.409763,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "per_0222e8a428dc4d"
+      }
+     ],
+     "kind": "crm_person",
+     "ref": {
+      "id": "1c708e9a415d5b6e90adc1a0ed9363d4df0bf00d03107bf2b0821c049b900024",
+      "kind": "receipt"
+     },
+     "seq": 10,
+     "title": "Wrote person to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.4190469,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "opp_b0e6ffa7e1a44e"
+      }
+     ],
+     "kind": "crm_opportunity",
+     "ref": {
+      "id": "38575a7e6c443097d8e5d4dc018c85ed849b73ca706979d4443e980098d7a78a",
+      "kind": "receipt"
+     },
+     "seq": 11,
+     "title": "Wrote opportunity to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.4193752,
+     "detail": [
+      {
+       "label": "Criteria used",
+       "value": "uc_0dbb9c29b97c"
+      }
+     ],
+     "kind": "qualified",
+     "ref": null,
+     "seq": 12,
+     "title": "Scored 0 of 1 against your criteria",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.419817,
+     "detail": [
+      {
+       "label": "Kind",
+       "value": "missing_info_request"
+      },
+      {
+       "label": "Not before",
+       "value": "2026-11-30T18:35:26.419666+00:00"
+      },
+      {
+       "label": "Covered by a standing permission",
+       "value": "yes"
+      }
+     ],
+     "kind": "followup_planned",
+     "ref": null,
+     "seq": 13,
+     "title": "A follow-up was planned",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.532394,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "unknown outcome"
+      },
+      {
+       "label": "Reason",
+       "value": "outcome_unknown"
+      }
+     ],
+     "kind": "followup_outcome_unknown",
+     "ref": {
+      "id": "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805",
+      "kind": "receipt"
+     },
+     "seq": 14,
+     "title": "Follow-up: outcome unknown",
+     "tone": "neutral"
+    }
+   ],
+   "kind": "timeline",
+   "schema": "aos.integration-ui/v1",
+   "subject": {
+    "id": "d888fd394174ce11b877",
+    "label": "Ben Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "summary": [
+     {
+      "label": "Stage",
+      "value": "qualified"
+     },
+     {
+      "label": "Came from",
+      "value": "form"
+     },
+     {
+      "label": "Score",
+      "value": "0 of 1"
+     },
+     {
+      "label": "Campaign",
+      "value": "utm_campaign: launch, utm_source: newsletter"
+     }
+    ]
+   },
+   "timeline": "lead"
+  },
+  "db3a1fda61eff922847a": {
+   "events": [
+    {
+     "at": 1796063726.53439,
+     "detail": [
+      {
+       "label": "Came from",
+       "value": "form"
+      }
+     ],
+     "kind": "received",
+     "ref": null,
+     "seq": 15,
+     "title": "The lead arrived",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.534867,
+     "detail": [],
+     "kind": "identity_resolved",
+     "ref": null,
+     "seq": 16,
+     "title": "Matched to a person",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.5491068,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "per_7dd016e7adec4f"
+      }
+     ],
+     "kind": "crm_person",
+     "ref": {
+      "id": "7947ce04c5b05acff79946748b03afe95733e1ec97ee58d0b7e279dbfb5d04d4",
+      "kind": "receipt"
+     },
+     "seq": 17,
+     "title": "Wrote person to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.5603352,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "sent"
+      },
+      {
+       "label": "In your CRM",
+       "value": "opp_e0a06ed3d2ea4f"
+      }
+     ],
+     "kind": "crm_opportunity",
+     "ref": {
+      "id": "27615f40b17117959ddb99870795bd8db4ce4fd50002c7ebf051b57a255255be",
+      "kind": "receipt"
+     },
+     "seq": 18,
+     "title": "Wrote opportunity to your CRM",
+     "tone": "good"
+    },
+    {
+     "at": 1796063726.560718,
+     "detail": [
+      {
+       "label": "Criteria used",
+       "value": "uc_0dbb9c29b97c"
+      }
+     ],
+     "kind": "qualified",
+     "ref": null,
+     "seq": 19,
+     "title": "Scored 0 of 1 against your criteria",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.561101,
+     "detail": [
+      {
+       "label": "Kind",
+       "value": "missing_info_request"
+      },
+      {
+       "label": "Not before",
+       "value": "2026-11-30T18:35:26.560978+00:00"
+      },
+      {
+       "label": "Covered by a standing permission",
+       "value": "yes"
+      }
+     ],
+     "kind": "followup_planned",
+     "ref": null,
+     "seq": 20,
+     "title": "A follow-up was planned",
+     "tone": "neutral"
+    },
+    {
+     "at": 1796063726.657233,
+     "detail": [
+      {
+       "label": "Result",
+       "value": "unknown outcome"
+      },
+      {
+       "label": "Reason",
+       "value": "outcome_unknown"
+      }
+     ],
+     "kind": "followup_outcome_unknown",
+     "ref": {
+      "id": "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
+      "kind": "receipt"
+     },
+     "seq": 21,
+     "title": "Follow-up: outcome unknown",
+     "tone": "neutral"
+    }
+   ],
+   "kind": "timeline",
+   "schema": "aos.integration-ui/v1",
+   "subject": {
+    "id": "db3a1fda61eff922847a",
+    "label": "Cy Example",
+    "state": "qualified",
+    "state_label": "Scored",
+    "summary": [
+     {
+      "label": "Stage",
+      "value": "qualified"
+     },
+     {
+      "label": "Came from",
+      "value": "form"
+     },
+     {
+      "label": "Score",
+      "value": "0 of 1"
+     },
+     {
+      "label": "Campaign",
+      "value": "utm_campaign: launch, utm_source: newsletter"
+     }
+    ]
+   },
+   "timeline": "lead"
+  }
+ },
+ "unknown_effects": [
+  "e66d4f907b8acd04758c824fa293c48c0fd6d9fd4298f5fabbc5ab7f92cf9c56",
+  "fb3a1bcfb9a4f176c522fdc3de3f8e061abad94091c987b7a8e30eae60c2c805"
+ ],
+ "usage": {
+  "as_of": 1796063726.729548,
+  "expiring_soon": [],
+  "groups": [
+   {
+    "calls_used": 11,
+    "currency": "USD",
+    "max_calls": 30,
+    "policies": 2,
+    "spend_limit_minor": 0,
+    "spent_minor": 0
+   }
+  ],
+  "halted": false,
+  "kind": "usage",
+  "needs_reauthorization": [],
+  "schema": "aos.integration-ui/v1"
+ }
+}

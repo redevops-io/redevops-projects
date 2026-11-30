@@ -28,6 +28,9 @@ import { Approvals } from "./views/Approvals";
 import { Agents } from "./views/Agents";
 import { Applications } from "./views/Applications";
 import { Context } from "./views/Context";
+import { Permissions } from "./views/integrations/Permissions";
+import { Receipts } from "./views/integrations/Receipts";
+import { Services } from "./views/integrations/Services";
 import { defaultDesktopApi, type DesktopApi, type DesktopFeatures } from "./data/desktop";
 import { makeClient, type DataClient } from "./data/client";
 import type { ProjectOverview, SidekickContext } from "./data/types";
@@ -38,8 +41,9 @@ const SECTION_LABEL: Record<Section, string> = {
   social: "Social Intelligence", workflows: "Workflows", sidekick: "Sidekick",
   attention: "Attention", discovery: "Discovery", sources: "Sources", apps: "Apps",
   activity: "Activity", settings: "Settings", approvals: "Approvals", applications: "Applications", agents: "Agents", context: "Your context",
+  permissions: "What Sidekick may do on its own", receipts: "What was sent and done", services: "Connections to other services",
 };
-const HOLDS_ITEM: Section[] = ["approvals", "applications", "context"];
+const HOLDS_ITEM: Section[] = ["approvals", "applications", "context", "permissions", "receipts"];
 
 export function App({ client, desktop }: { client?: DataClient; desktop?: DesktopApi | null }) {
   const api = useMemo(() => client ?? makeClient(), [client]);
@@ -138,7 +142,12 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
       case "applications": return desk && features?.applications
         ? <Applications desktop={desk} item={deskItem} open={(i) => setSection("applications", i ?? undefined)} toApprovals={() => setSection("approvals")} /> : notHere;
       case "context": return desk?.context && features?.context
-        ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} /> : notHere;
+        ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} integrations={features?.integrations ? desk.integrations : undefined} /> : notHere;
+      case "permissions": return desk?.integrations && features?.integrations
+        ? <Permissions api={desk.integrations} item={deskItem} go={setSection} open={(i) => setSection("permissions", i ?? undefined)} /> : notHere;
+      case "receipts": return desk?.integrations && features?.integrations
+        ? <Receipts api={desk.integrations} item={deskItem} go={setSection} open={(i) => setSection("receipts", i ?? undefined)} /> : notHere;
+      case "services": return desk?.integrations && features?.integrations ? <Services api={desk.integrations} go={setSection} /> : notHere;
       case "today": return <Today client={api} go={setSection} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
       case "dashboards":
         return <Dashboards client={api} go={setSection} ask={askSidekick} initial={dashItem}

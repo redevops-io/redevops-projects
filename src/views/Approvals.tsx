@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ApprovalCard, ApprovalListing, DesktopApi } from "../data/desktop";
+import type { Descriptors } from "../data/integrations";
+import { TypedCommsCard, isTypedComms } from "../components/TypedCommsCard";
 
 // What agents on this computer have asked to change, and the person's decision. The card, its words, what may be done and
 // every refusal come from the app's one approval service; this screen shows them and sends the person's choice together
@@ -73,11 +75,14 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
   const [message, setMessage] = useState<string | null>(null);
   const [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [labels, setLabels] = useState<Descriptors | null>(null);
 
   const load = useCallback(async () => {
     try { setCard(await desktop.approval(source, id)); } catch (e) { setMessage((e as Error).message); }
   }, [desktop, source, id]);
   useEffect(() => { void load(); }, [load]);
+  const typedKind = card?.typed && isTypedComms(card.typed);
+  useEffect(() => { if (typedKind) desktop.integrations?.descriptors().then(setLabels).catch(() => setLabels(null)); }, [typedKind, desktop]);   // the words for codes; the card is complete without them
   useEffect(() => {                                       // an approved long action runs as a job: follow it to its end
     if (!card?.running) return;
     const t = setTimeout(() => void load(), POLL_MS);
@@ -102,7 +107,12 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
           <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><h1 className="h">{card.title}</h1></div>
           <p role="status"><strong>{card.state_words}</strong></p>
           <div className="card"><div className="bd">
-            <Facts rows={card.changes} label="What is proposed" />
+            {card.typed && isTypedComms(card.typed)
+              ? (<>
+                  <TypedCommsCard t={card.typed} d={labels} />
+                  <details><summary>The same facts as plain rows</summary><Facts rows={card.changes} label="What is proposed" /></details>
+                </>)
+              : <Facts rows={card.changes} label="What is proposed" />}
             {card.tables.map((t) => (
               <table className="facts" key={t.title} aria-label={t.title}>
                 <thead><tr>{t.columns.map((c) => <th scope="col" key={c}>{c}</th>)}</tr></thead>
