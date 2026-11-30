@@ -119,7 +119,7 @@ function Node({ schema, value, onChange, path, name, required, parent, ctx }: {
     const obj = (value && typeof value === "object" ? value : {}) as J;
     const inline = new Set(schema.layout?.inline ?? []);
     const field = (k: string, s: UiSchema) => (!path && ctx.hide.includes(k) ? null : (
-      <Node key={k} schema={s} value={obj[k]} name={k} path={`${path}/${k}`} required={(schema.required ?? []).includes(k)} parent={obj} ctx={ctx}
+      <Node key={k} schema={s} value={obj[k]} name={k} path={`${path}/${k}`} required={(schema.required ?? []).includes(k) && !schema.optional} parent={obj} ctx={ctx}
         onChange={(v) => { const next = { ...obj }; if (isBlank(v) || (Array.isArray(v) && v.length === 0 && s.optional)) delete next[k]; else next[k] = v; onChange(next); }} />
     ));
     const body = (<>
@@ -247,7 +247,7 @@ function MapNode({ schema, value, onChange, path, name, ctx }: { schema: UiSchem
       })}
       {left.length > 0 && (
         <div className="sf-add">
-          <label htmlFor={`${id}-add`} className="sr-only">Choose one to add to {title.toLowerCase()}</label>
+          <label htmlFor={`${id}-add`}>Add to {title.toLowerCase()}:</label>
           <select id={`${id}-add`} value={next || String(optionValue(left[0]))} onChange={(e) => setNext(e.target.value)}>
             {left.map((o) => <option key={String(optionValue(o))} value={String(optionValue(o))}>{optionLabel(o)}</option>)}
           </select>

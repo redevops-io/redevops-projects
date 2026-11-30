@@ -64,7 +64,7 @@ describe("a form built from a schema the app sent", () => {
   it("builds a week from a map keyed by day: add a day, give its hours, remove it", async () => {
     render(<Harness schema={schemaOf("business.hours")} />);
     type(screen.getByLabelText(/Time zone/), "Europe/Berlin");
-    fireEvent.change(screen.getByLabelText(/Choose one to add to days and hours/), { target: { value: "tue" } });
+    fireEvent.change(screen.getByLabelText(/Add to days and hours/), { target: { value: "tue" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(value().days).toEqual({ tue: [["", ""]] });
     const opens = screen.getByLabelText(/Opens/) as HTMLInputElement, closes = screen.getByLabelText(/Closes/) as HTMLInputElement;

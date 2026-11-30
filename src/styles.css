@@ -485,7 +485,7 @@ a.chiplink{display:inline-block;text-decoration:none}
 .sf-pair>.sf-field{flex:1 1 120px;max-width:200px}
 .sf-item{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}
 .sf-item>.sf-pair,.sf-item>.sf-field,.sf-item>.sf-group{flex:1 1 220px}
-.sf-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sf-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sf-add label{font-weight:400;font-size:13px}
 .sf-add select{background:var(--panel);border:1px solid var(--line-2);border-radius:8px;padding:6px 10px;color:var(--ink);font:inherit}
 .sf-err{color:var(--bad);font-weight:600;font-size:13px}
 .sf-err p{margin:2px 0}
