@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DataClient } from "../data/client";
 import { deployment } from "../data/deployment";
-import type { Authorize, ContextApi, ContextState, Egress, Place } from "../data/context";
+import type { Authorize, ContextApi, ContextState, Egress, Endpoint, Place } from "../data/context";
 import type { Env } from "./ContextShared";
 
 // Three small screens that are not about entries: the folders Sidekick remembers, the model addresses it may use,
@@ -69,6 +69,19 @@ export function ContextPlaces({ api, client, knowledge }: { api: ContextApi; cli
 // ---- Where your words may go ----------------------------------------------------------------------------------------
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
+/** whether this authorized address is the one answering questions; undefined when the app does not say */
+function inUse(eg: Egress, e: Endpoint): boolean | undefined {
+  if (typeof e.in_use === "boolean") return e.in_use;
+  if (typeof e.serves_questions === "boolean") return e.serves_questions;
+  return eg.serving === undefined ? undefined : eg.serving === e.id;
+}
+function servingWords(eg: Egress): string {
+  if (eg.serving === undefined) return "";
+  const e = eg.serving ? eg.endpoints.find((x) => x.id === eg.serving) : undefined;
+  if (e) return `Your questions are answered through ${e.url}${e.model ? ` (${e.model})` : ""}.`;
+  return eg.endpoints.length > 0 ? "None of the authorized addresses is answering your questions at the moment." : "";
+}
+
 export function ContextEndpoints({ api }: { api: ContextApi }) {
   const [eg, setEg] = useState<Egress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,8 +106,10 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
     setBusy(true);
     try {
-      await api.authorize(body);
-      setMessage("Authorized. Only the kinds you ticked may be sent there.");
+      const r = await api.authorize(body);
+      // the app stores the address in its own form (for example without a trailing /v1): say what it kept
+      const kept = r?.authorization?.url;
+      setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.`);
       setUrl(""); setModel(""); setKeyEnv(""); setCats(new Set()); setOutside(false); setAllow(false);
       await load();
     } catch (e) {
@@ -117,10 +132,12 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
         {!eg ? <div className="placeholder" role="status">Loading…</div> : (<>
           {eg.local_only && <p><strong>Nothing leaves this computer.</strong> No model address is authorized.</p>}
           {eg.note && <p className="s">{eg.note}</p>}
+          {servingWords(eg) && <p role="status">{servingWords(eg)}</p>}
           {eg.endpoints.map((e) => (
             <div className="row" key={e.id}>
               <div className="grow">
                 <div className="t">{e.url}{e.model ? ` (${e.model})` : ""}</div>
+                {inUse(eg, e) !== undefined && <div className="s"><span className={`pill ${inUse(eg, e) ? "ok" : "mut"}`}><span className="dot" />{inUse(eg, e) ? "In use" : "Authorized, not in use"}</span></div>}
                 <div className="s">{e.boundary === "outside" ? "Outside your network" : "Inside your network"}</div>
                 <ul className="grants">{e.categories.map((c) => <li key={c}>{words(c)}</li>)}</ul>
                 {e.key_env && <div className="s">Its key is read from the variable named {e.key_env}.</div>}

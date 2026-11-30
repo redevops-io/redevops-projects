@@ -8,7 +8,7 @@ import { Sidekick } from "./components/Sidekick";
 
 // The installed app's "Your context" screens and the Sidekick panel's new reply fields, against a router that stands in
 // for the app's routes (mocked fetch, as in Desktop.test.tsx). Every request is recorded so bodies can be asserted.
-class Fail { constructor(public status: number, public error: string, public detail: string) {} }
+class Fail { constructor(public status: number, public error: string, public detail: string, public alt = false) {} }
 interface Call { method: string; path: string; search: string; body: any }
 
 const DECL = {
@@ -86,7 +86,8 @@ function world(over: { features?: Record<string, boolean>; state?: any; egress?:
     }
     if (!h) return new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
     const out = h(body, url);
-    if (out instanceof Fail) return new Response(JSON.stringify({ detail: { error: out.error, detail: out.detail } }), { status: out.status });
+    // `alt` is the other shape the app uses for a refusal: {code, message}
+    if (out instanceof Fail) return new Response(JSON.stringify({ detail: out.alt ? { code: out.error, message: out.detail } : { error: out.error, detail: out.detail } }), { status: out.status });
     return new Response(JSON.stringify(out), { status: 200 });
   });
   return { w, fetchMock: fetchMock as unknown as typeof fetch };
@@ -275,6 +276,44 @@ describe("adding and changing an entry", () => {
     expect(await screen.findByText(/Sidekick does not know that setting/)).toBeTruthy();
     refuse("bad_value", "That value is too long for this setting."); save();
     expect(await screen.findByText("That value is too long for this setting.")).toBeTruthy();
+  });
+
+  it("offers a word of your own only the reaches that make sense, says why, and shows the app's refusal", async () => {
+    const w = world();
+    await open(w);
+    tab("Add or edit");
+    // a setting may still be given to one application
+    expect(screen.getByRole("radio", { name: "One application" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^What would you like to customise/), { target: { value: "term" } });
+    const reach = screen.getByRole("group", { name: "Where should this apply?" });
+    expect(within(reach).getAllByRole("radio").map((r) => (r.parentElement?.textContent ?? "").trim())).toEqual(["Everywhere", "This workflow only"]);
+    expect(within(reach).queryByRole("radio", { name: "One application" })).toBeNull();
+    expect(screen.getByText(/belong to no single application/)).toBeTruthy();
+    w.w.on("POST /api/context/entries", () => new Fail(422, "bad_scope", "A word cannot be limited to one application.", true));
+    fireEvent.change(screen.getByLabelText("Your word"), { target: { value: "net 30" } });
+    fireEvent.change(screen.getByLabelText("What it means"), { target: { value: "pay within 30 days" } });
+    fireEvent.click(within(reach).getByRole("radio", { name: "This workflow only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("A word cannot be limited to one application.")).toBeTruthy();
+    expect(last(w, "POST /api/context/entries").body).toMatchObject({ kind: "term", level: "workflow", key: "net 30" });
+  });
+
+  it("says what cannot be set when the app declares it, on both tabs where something is set", async () => {
+    const note = "Limits apply to a whole application; to differ for one project, define a workflow whose trigger names that project.";
+    const w = world();
+    const decl = { ...DECL, unsupported: [{ what: "limits_per_project", words: note }] };
+    w.w.on("GET /api/context/declarations", () => decl);
+    await open(w);
+    expect(screen.queryByText(note)).toBeNull();                                   // not on the list of what Sidekick knows
+    tab("Add or edit");
+    expect(screen.getByText(note)).toBeTruthy();
+    tab("Workflows you define");
+    expect(await screen.findByText(note)).toBeTruthy();
+    cleanup();
+    const plain = world();
+    await open(plain);
+    tab("Add or edit");
+    expect(screen.queryByRole("note", { name: "What cannot be set here" })).toBeNull();
   });
 
   it("changes an entry with the version it was opened at, and asks for a reload when it is stale", async () => {
@@ -569,6 +608,34 @@ describe("where your words may go", () => {
     expect(await screen.findByText("Nothing leaves this computer.")).toBeTruthy();
   });
 
+  it("says which authorized address answers questions and which is not in use, and keeps Revoke", async () => {
+    const ep = (id: string, url: string, over: Record<string, unknown> = {}) => ({ id, url, model: "qwen", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, ...over });
+    const w = world({ egress: { ...EGRESS(), local_only: false, serving: "ep1", endpoints: [
+      ep("ep1", "http://models.lan:8000", { serves_questions: true, in_use: true }),
+      ep("ep2", "http://spare.lan:8000", { serves_questions: false, in_use: false })] } });
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText("Your questions are answered through http://models.lan:8000 (qwen).")).toBeTruthy();
+    const rowOf = (url: string) => screen.getByText(new RegExp(`^${url}`)).closest(".row") as HTMLElement;
+    expect(within(rowOf("http://models.lan:8000")).getByText("In use")).toBeTruthy();
+    expect(within(rowOf("http://spare.lan:8000")).getByText("Authorized, not in use")).toBeTruthy();
+    expect(within(rowOf("http://spare.lan:8000")).queryByText("In use")).toBeNull();
+    expect(screen.getByRole("button", { name: "Revoke http://models.lan:8000" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Revoke http://spare.lan:8000" })).toBeTruthy();
+  });
+
+  it("shows the address the app stored, not the one that was typed", async () => {
+    const w = world();
+    w.w.on("POST /api/model-egress", () => ({ authorization: { id: "ep3", url: "http://models.lan:8000" } }));
+    await open(w);
+    tab("Where your words may go");
+    await screen.findByText("Nothing leaves this computer.");
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "http://models.lan:8000/v1" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByText(/^Authorized http:\/\/models\.lan:8000\. Only the kinds you ticked/)).toBeTruthy();
+  });
+
   it("sends allow_external only after the app refused and the person ticked, and never sends a key", async () => {
     const w = world();
     let refuse = true;
@@ -734,5 +801,32 @@ describe("the Sidekick panel", () => {
     expect(screen.getByText("Your owner preference was used.")).toBeTruthy();
     fireEvent.click(link);
     expect(opened).toHaveBeenCalledWith("e1");
+  });
+
+  it("shows what shaped it in plain words with the value, a rule by its title, and each chip once", async () => {
+    await ask({ followups: [proposal()], context: { applied: [
+      { entry_id: "e1", key: "followup.owner", label: "Who new follow-up records are assigned to", value: "Procurement lead", level: "global", ref: "", effect: "ignored when there is a label", used_for: "owner" },
+      { entry_id: "e1", key: "followup.owner", label: "Who new follow-up records are assigned to", value: "Procurement lead", level: "global", ref: "", used_for: "owner" },
+      { entry_id: "e3", key: "followup.max_amount", label: "Never propose a follow-up above", value: 1250000, level: "workflow", ref: "invoice_followup" },
+      { entry_id: "e6", key: "followup.rules", label: "Chase overdue", value: { id: "chase", title: "Chase overdue" }, level: "global", ref: "" },
+      { entry_id: "e4", key: "net 30", label: "your word “net 30”", value: "pay within 30 days", level: "app", ref: "invoices" }] } });
+    const links = screen.getAllByRole("link").map((a) => a.textContent);
+    expect(links).toEqual([
+      "Shaped by: Who new follow-up records are assigned to: Procurement lead",
+      "Shaped by: Never propose a follow-up above: 1,250,000",
+      "Shaped by: Chase overdue",
+      "Shaped by: your word “net 30”: pay within 30 days",
+    ]);
+  });
+
+  it("says how many follow-ups are shown when the list was cut, and always shows the notes", async () => {
+    await ask({ followups: { proposals: [proposal()], total: 42, shown: 10, truncated: true, notes: ["Invoices older than a year were left out."], context: { applied: [] } } });
+    expect(screen.getByText("10 of 42 follow-ups shown")).toBeTruthy();
+    expect(screen.getByText("Invoices older than a year were left out.")).toBeTruthy();
+    cleanup();
+    // not cut: no count, but a note is still shown, even with nothing proposed
+    await ask({ followups: { proposals: [], total: 0, shown: 0, truncated: false, notes: ["Nothing is overdue."] } });
+    expect(screen.queryByText(/follow-ups shown/)).toBeNull();
+    expect(screen.getByText("Nothing is overdue.")).toBeTruthy();
   });
 });

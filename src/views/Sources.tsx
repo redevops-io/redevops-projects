@@ -59,6 +59,19 @@ const CONTENT_TYPES: { id: string; label: string; def: boolean }[] = [
   { id: "audio_video", label: "Audio / video", def: false },
 ];
 
+// What a scan reports for a folder: how many files were read and how many were left out, and why. The reasons come as
+// counts by reason, a list, or one sentence, depending on the app; all are shown as words.
+function skippedReasons(v: unknown): string[] {
+  if (v === null || v === undefined || v === "" || v === 0) return [];
+  if (Array.isArray(v)) return v.flatMap(skippedReasons);
+  if (typeof v === "object") return Object.entries(v as Record<string, unknown>).map(([k, n]) => `${k.replace(/_/g, " ")}${typeof n === "number" || typeof n === "string" ? `: ${n}` : ""}`);
+  return [String(v).replace(/_/g, " ")];
+}
+function scanWords(s: ContextSource): { line: string; reasons: string[] } {
+  const st = s.stats as Record<string, unknown>;
+  return { line: `${st.indexed ?? 0} indexed · ${st.skipped ?? 0} skipped`, reasons: skippedReasons(st.index_skipped) };
+}
+
 const ADD_CHOICES = ["Local files", "Cloud drive", "Database", "Business app", "Website / API", "Ask Sidekick"] as const;
 type AddChoice = (typeof ADD_CHOICES)[number];
 
@@ -111,18 +124,42 @@ function AddSource({ client, go, onConnected }: {
   const [dbSecured, setDbSecured] = useState(false);
   const [driveFolder, setDriveFolder] = useState("Refund Policies");
   const [driveAuthed, setDriveAuthed] = useState(false);
+  // what the person must be told: a failure of any kind (never silent), or what Sidekick asks and assumes before it connects
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{ questions: string[]; assumptions: string[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const said = (e: unknown) => (e as Error)?.message || "That did not work, and nothing was connected.";
 
   async function connectSpec(spec: SourceProposal["sources"][number]) {
-    const [created] = await client.confirmSources(deployment.projectId, [spec], "you");
-    if (created) { setScanned(created); onConnected(created); }
+    setProblem(null); setAsked(null); setBusy(true);
+    try {
+      const [created] = await client.confirmSources(deployment.projectId, [spec], "you");
+      if (created) { setScanned(created); onConnected(created); }
+    } catch (e) { setProblem(said(e)); } finally { setBusy(false); }
   }
 
-  function connectAndScan() {
-    const allowed = CONTENT_TYPES.filter((c) => types[c.id]).map((c) => c.id);
-    return connectSpec({
-      kind: "files", location: path, provider: "", access_mode: access,
-      allowed_content_types: allowed, allowed_schemas: [], indexing_policy: indexing, name: "",
-    });
+  // A folder is connected only after it has been proposed: the app refuses one nobody proposed. The proposal is read from the
+  // same sentence Sidekick reads, with the path in double quotes so that spaces in it stay part of it.
+  async function connectAndScan() {
+    setProblem(null); setAsked(null); setScanned(null);
+    const where = path.trim();
+    if (!where) { setProblem("Write the path of the folder first."); return; }
+    if (/["\r\n]/.test(where)) { setProblem("A double quote or a line break in the folder's name cannot be read back safely. Rename the folder, or ask Sidekick."); return; }
+    setBusy(true);
+    try {
+      const proposal = await client.proposeSource(deployment.projectId, `use the files in "${where}" as context`);
+      setAsked({ questions: proposal.questions ?? [], assumptions: proposal.assumptions ?? [] });
+      if (proposal.questions?.length) return;                       // Sidekick needs an answer first; nothing is connected
+      if (!proposal.sources?.length) { setProblem("Sidekick could not read that as a folder of files, so nothing was connected."); return; }
+      const allowed = CONTENT_TYPES.filter((c) => types[c.id]).map((c) => c.id);
+      // exactly what was proposed, with the choices made on this form
+      const specs = proposal.sources.map((s) => s.kind === "files" ? { ...s, access_mode: access, allowed_content_types: allowed, indexing_policy: indexing } : s);
+      const created = await client.confirmSources(deployment.projectId, specs, "you");
+      if (!created.length) { setProblem("The app did not report the folder as connected. Nothing was added."); return; }
+      setScanned(created[0]);
+      created.forEach(onConnected);
+    } catch (e) { setProblem(said(e)); } finally { setBusy(false); }
   }
 
   return (
@@ -136,7 +173,7 @@ function AddSource({ client, go, onConnected }: {
               className={`btn${choice === c ? " pri" : ""}`}
               aria-pressed={choice === c}
               onClick={() => {
-                setScanned(null);
+                setScanned(null); setProblem(null); setAsked(null);
                 if (c === "Ask Sidekick") { go("sidekick"); return; }
                 setChoice(c);
               }}
@@ -145,6 +182,8 @@ function AddSource({ client, go, onConnected }: {
             </button>
           ))}
         </div>
+
+        {problem ? <p role="alert" className="ctx-err" style={{ marginTop: 10 }}>{problem}</p> : null}
 
         {choice === "Local files" ? (
           <div className="setup" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 8 }}>
@@ -193,12 +232,20 @@ function AddSource({ client, go, onConnected }: {
 
             <div className="lock" style={{ marginTop: 10 }}>🔒 Evidence is read as context only — a context grant, separate from an app's capability grant.</div>
             <div className="act" style={{ padding: "12px 0 0" }}>
-              <button className="btn pri sm" onClick={connectAndScan}>Connect &amp; scan</button>
+              <button className="btn pri sm" disabled={busy} onClick={() => void connectAndScan()}>Connect &amp; scan</button>
             </div>
 
-            {scanned ? (
-              <div className="s" style={{ marginTop: 10 }}>
-                Scanned {scanned.name || scanned.location}: {statLine(scanned)}.
+            {asked && (asked.questions.length > 0 || asked.assumptions.length > 0) ? (
+              <div className="s" style={{ marginTop: 10 }} role="status">
+                {asked.assumptions.length > 0 ? <div>Assuming: {asked.assumptions.join("; ")}.</div> : null}
+                {asked.questions.length > 0 ? <div>Sidekick needs to ask first: {asked.questions.join(" ")} Nothing was connected; answer in Sidekick, then add it again.</div> : null}
+              </div>
+            ) : null}
+
+            {scanned && scanned.kind === "files" ? (
+              <div className="s" style={{ marginTop: 10 }} role="status">
+                Added {scanned.name || scanned.location}: {scanWords(scanned).line}.
+                {scanWords(scanned).reasons.length > 0 ? <> Left out: {scanWords(scanned).reasons.join("; ")}.</> : null}
               </div>
             ) : null}
           </div>

@@ -80,6 +80,17 @@ export function entryWords(e: ContextEntry, decl: Declarations): { title: string
   return { title: k?.description || humanize(e.key), line: e.text || valueWords(e.value), effect: k?.effect ?? "" };
 }
 
+/** What the installed workflows do not support (for example a limit that differs for one project), in the app's own words. */
+export function UnsupportedNote({ decl }: { decl: Declarations }) {
+  const items = (decl.unsupported ?? []).filter((u) => typeof u?.words === "string" && u.words.trim() !== "");
+  if (items.length === 0) return null;
+  return (
+    <div className="ctx-unsupported" role="note" aria-label="What cannot be set here">
+      {items.map((u, i) => <p key={i} className="s">{u.words}</p>)}
+    </div>
+  );
+}
+
 export const SOURCE_WORDS: Record<string, string> = { imported: "Imported", agent: "Added by a connected agent" };
 
 /** the first thing a reach can point at: an application, or a workflow (the one being customised when there is one) */

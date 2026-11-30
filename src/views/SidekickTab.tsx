@@ -5,6 +5,7 @@ import type { MissionTemplate, SidekickContext, SourceProposal } from "../data/t
 import { APP_ID } from "../data/mock";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
+import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
 // the floating Sidekick panel. Chat carries the current context so "this" is never
@@ -107,6 +108,8 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
     { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Describe an outcome — I connect the apps, verify them, and run the work under governance." },
   ]);
   const [input, setInput] = useState("");
+  const [pending, setPending] = useState(0);
+  const stillWorking = useStillWorking(pending > 0);
   const [pendingSource, setPendingSource] = useState<SourceProposal | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -114,7 +117,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
     client.getTemplates(ctx.projectId).then(setTemplates);
   }, [client, ctx.projectId]);
 
-  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs]);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, stillWorking]);
 
   // "use my … as context" routes to the confirm-first Source flow (doc §8), not a chat reply.
   function isSourceIntent(t: string): boolean {
@@ -141,8 +144,14 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
       }]);
       return;
     }
-    const reply = await client.askSidekick(ctx, text);
-    setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions }]);
+    setPending((n) => n + 1);
+    try {
+      const reply = await client.askSidekick(ctx, text);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions }]);
+    } catch (e) {
+      // the person is waiting for an answer: say what happened, in words that match the cause
+      setMsgs((m) => [...m, { who: "sk", text: sidekickFailureWords(e) }]);
+    } finally { setPending((n) => n - 1); }
   }
 
   // Reply-action handling: "setup" routes to where pieces connect; "confirm_source" commits
@@ -207,6 +216,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
                   )}
                 </div>
               ))}
+              <div role="status" aria-live="polite">{stillWorking && <div className="msg sk">{STILL_WORKING}</div>}</div>
             </div>
             <textarea
               aria-label="Ask Sidekick"
