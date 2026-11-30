@@ -3,11 +3,11 @@
 // what's connected" instead of Runtime nouns. Sidekick is global (top bar, ⌘K), not a destination.
 export type Section =
   | "today" | "dashboards" | "overview" | "missions" | "inspection" | "social" | "workflows" | "sidekick" | "attention"
-  | "discovery" | "sources" | "apps" | "activity" | "settings" | "approvals" | "applications" | "agents";
+  | "discovery" | "sources" | "apps" | "activity" | "settings" | "approvals" | "applications" | "agents" | "context";
 
 // The installed app's own sections: offered only where the app answers for them (data/desktop.ts), never on a hosted page.
-export type DesktopFeature = "approvals" | "agents" | "applications";
-export const DESKTOP_SECTIONS: Partial<Record<Section, DesktopFeature>> = { approvals: "approvals", applications: "applications", agents: "agents" };
+export type DesktopFeature = "approvals" | "agents" | "applications" | "context";
+export const DESKTOP_SECTIONS: Partial<Record<Section, DesktopFeature>> = { approvals: "approvals", applications: "applications", agents: "agents", context: "context" };
 
 export interface Destination { id: string; label: string; icon: string; sections: Section[]; secondary?: boolean }
 
@@ -15,6 +15,7 @@ export const DESTINATIONS: Destination[] = [
   { id: "today", label: "Today", icon: "☀", sections: ["today"] },
   { id: "approvals", label: "Approvals", icon: "✓", sections: ["approvals"] },
   { id: "applications", label: "Applications", icon: "▦", sections: ["applications"] },
+  { id: "context", label: "Your context", icon: "✎", sections: ["context"] },
   { id: "work", label: "Work", icon: "◈", sections: ["missions", "dashboards", "overview", "attention", "social", "discovery"] },
   { id: "activity", label: "Activity", icon: "≣", sections: ["activity"] },
   { id: "automations", label: "Automations", icon: "⟲", sections: ["workflows"] },
@@ -24,7 +25,7 @@ export const DESTINATIONS: Destination[] = [
 
 // the label a section carries as a tab inside its destination
 export const TAB_LABEL: Record<Section, string> = {
-  approvals: "Approvals", applications: "Applications", agents: "Agents",
+  approvals: "Approvals", applications: "Applications", agents: "Agents", context: "Your context",
   today: "Today", dashboards: "Dashboards", missions: "Missions", overview: "Summary", attention: "Attention", social: "Social",
   discovery: "Discovery", activity: "Activity", workflows: "Workflows", apps: "Apps", sources: "Data sources",
   inspection: "Deployment health", settings: "General", sidekick: "Sidekick",

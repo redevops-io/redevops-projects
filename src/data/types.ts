@@ -1,3 +1,4 @@
+import type { Citation, FollowupContext, FollowupProposal, FollowupProposed } from "./context";
 // UI-facing projection contracts — stable user-concept shapes, decoupled from Runtime
 // storage. Each projection carries provenance (source_runtime + refs) so advanced views
 // can drill down without the frontend knowing Runtime internals. Mirrors
@@ -189,9 +190,18 @@ export interface SidekickContext {
   selectionRef?: string;
 }
 
+// The installed app's answer may also carry what it quoted from the person's documents (`citations`, with `grounded` /
+// `extractive` saying how the words were made) and follow-up proposals (`followups`, with the context that shaped
+// them). A reply without these is drawn exactly as before.
 export interface SidekickReply {
   text: string;
   actions?: { label: string; kind: string; ref?: string }[];
+  topic?: string;
+  citations?: Citation[];
+  grounded?: boolean;
+  extractive?: boolean;
+  followups?: FollowupProposed | FollowupProposal[];
+  context?: FollowupContext;
 }
 
 // ── Mission detail: the Used+Why half of the Available/Used/Why symmetry (doc). Actions =

@@ -27,6 +27,7 @@ import { Settings } from "./views/Settings";
 import { Approvals } from "./views/Approvals";
 import { Agents } from "./views/Agents";
 import { Applications } from "./views/Applications";
+import { Context } from "./views/Context";
 import { defaultDesktopApi, type DesktopApi, type DesktopFeatures } from "./data/desktop";
 import { makeClient, type DataClient } from "./data/client";
 import type { ProjectOverview, SidekickContext } from "./data/types";
@@ -36,9 +37,9 @@ const SECTION_LABEL: Record<Section, string> = {
   today: "Today", dashboards: "Dashboards", overview: "Overview", missions: "Missions", inspection: "Deployment Inspection",
   social: "Social Intelligence", workflows: "Workflows", sidekick: "Sidekick",
   attention: "Attention", discovery: "Discovery", sources: "Sources", apps: "Apps",
-  activity: "Activity", settings: "Settings", approvals: "Approvals", applications: "Applications", agents: "Agents",
+  activity: "Activity", settings: "Settings", approvals: "Approvals", applications: "Applications", agents: "Agents", context: "Your context",
 };
-const HOLDS_ITEM: Section[] = ["approvals", "applications"];
+const HOLDS_ITEM: Section[] = ["approvals", "applications", "context"];
 
 export function App({ client, desktop }: { client?: DataClient; desktop?: DesktopApi | null }) {
   const api = useMemo(() => client ?? makeClient(), [client]);
@@ -136,6 +137,8 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
       case "agents": return desk && features?.agents ? <Agents desktop={desk} /> : notHere;
       case "applications": return desk && features?.applications
         ? <Applications desktop={desk} item={deskItem} open={(i) => setSection("applications", i ?? undefined)} toApprovals={() => setSection("approvals")} /> : notHere;
+      case "context": return desk?.context && features?.context
+        ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} /> : notHere;
       case "today": return <Today client={api} go={setSection} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
       case "dashboards":
         return <Dashboards client={api} go={setSection} ask={askSidekick} initial={dashItem}
@@ -173,7 +176,9 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
         onOpen={(n) => { setSection("today"); setFocusItem(n.id); void notif.ack([n.key]); }}
         onDismiss={(n) => void notif.ack([n.key])} onDismissAll={() => void notif.ack((notif.state?.pending ?? []).map((p) => p.key))} />
       <Sidekick open={skOpen} ctx={ctx} client={api} seed={skSeed} onClose={() => setSkOpen(false)}
-        go={(s) => { setSection(s); setSkOpen(false); }} />
+        go={(s) => { setSection(s); setSkOpen(false); }}
+        context={desk?.context && features?.context ? desk.context : null}
+        openEntry={(id) => { setSection("context", id); setSkOpen(false); }} />
     </div>
   );
 }
