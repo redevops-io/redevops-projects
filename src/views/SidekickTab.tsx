@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Section } from "../components/Rail";
 import type { DataClient } from "../data/client";
-import type { MissionTemplate, SidekickContext, SourceProposal } from "../data/types";
+import type { MissionTemplate, SidekickContext, SidekickReply, SourceProposal } from "../data/types";
 import { APP_ID } from "../data/mock";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
+import { ProvenanceBadge } from "../components/SidekickExtras";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -27,7 +28,7 @@ const RECENT = [
   "Show new Discovery findings",
 ];
 
-interface Msg { who: "you" | "sk"; text: string; actions?: { label: string; kind: string; ref?: string }[]; }
+interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; }
 
 // A small pill/label style for the required-app and required-source chips (doc §16). Kept
 // inline — no new styles.css classes.
@@ -147,7 +148,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
     setPending((n) => n + 1);
     try {
       const reply = await client.askSidekick(ctx, text);
-      setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions }]);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions }]);
     } catch (e) {
       // the person is waiting for an answer: say what happened, in words that match the cause
       setMsgs((m) => [...m, { who: "sk", text: sidekickFailureWords(e) }]);
@@ -205,6 +206,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
             <div ref={bodyRef} style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 380, overflowY: "auto", marginBottom: 12 }}>
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
+                  {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
                   {m.text}
                   {m.actions && (
                     <div className="acts">

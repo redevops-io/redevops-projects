@@ -67,6 +67,8 @@ The installed desktop app answers `GET /api/desktop` with the screens it offers.
 sample build), none of the screens below is offered and none of their requests is made.
 
 - **Approvals, Connected agents, Applications** (`approvals`, `agents`, `applications`).
+  Each connected agent has a list *Documents this agent may read*: nothing is readable by an agent until you tick it and
+  save, and the choice ends when a source is removed, when you sign out, or when the app restarts.
 - **Your context** (`context: true`): written for people who are not technical. *What Sidekick knows* (preferences,
   rules, workflows you defined, objectives, your words, notes, each with an on/off switch, edit and delete; entries that
   disagree are shown side by side), *Add or edit* (a form built from what the installed workflows declare),
@@ -77,6 +79,8 @@ sample build), none of the screens below is offered and none of their requests i
   variable that holds a key is ever sent) and *Remove everything*.
 - The **Sidekick panel** also draws the passages a reply quoted from your documents and follow-up proposals; each
   proposed step is applied on its own, and one that needs your own look must be ticked first.
+  Every reply that says what kind of result it is shows that above the answer, in the app's own words: quoted from your
+  documents, a model's reading (not verified), or worked out by the app from your records and rules.
 
 The routes are documented in `docs/USER_CONTEXT_API.md` of the installed app's repository. Everything the app says is
 shown as text; no address ever carries a path or the text of an entry.

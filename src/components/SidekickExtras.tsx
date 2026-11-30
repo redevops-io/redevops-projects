@@ -1,10 +1,34 @@
 import { useState } from "react";
+import type { ReplyProvenance } from "../data/types";
 import type { AppliedItem, Citation, ContextApi, FollowupContext, FollowupPage, FollowupProposal, FollowupStep } from "../data/context";
 
 // What a Sidekick reply may carry beyond its words, in the installed app: the passages it quoted from the person's own
 // documents, and follow-up proposals. All of it is text from the app and is drawn as text.
 const humanize = (n: string) => n.replace(/[_.]/g, " ");
 const show = (v: unknown) => (v === true ? "Yes" : v === false ? "No" : v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+
+// What kind of result a reply is. The three kinds differ in words, in shape of the badge (solid, dashed, double outline) and
+// in a small label of their own, never by colour alone. A model's reading is never drawn like the other two.
+const KIND_MARK: Record<string, string> = { evidence: "Evidence", model_interpretation: "Model's reading", deterministic: "Worked out" };
+
+export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance }) {
+  const label = typeof provenance.label === "string" ? provenance.label : "";
+  if (!label) return null;
+  const known = provenance.class === "evidence" || provenance.class === "model_interpretation" || provenance.class === "deterministic";
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []);
+  const checked = list(provenance.checked), not = list(provenance.not_checked);
+  const parts = [checked.length ? `Checked: ${checked.join(", ")}` : "", not.length ? `not checked: ${not.join(", ")}` : ""].filter(Boolean);
+  const line = parts.length ? parts.join("; ").replace(/^not checked/, "Not checked") + "." : "";
+  return (
+    <div className={`sk-prov sk-prov-${known ? provenance.class : "other"}`} role="note" aria-label={`Kind of result: ${label}`}>
+      <div className="sk-prov-head">
+        {known && <span className="sk-prov-kind">{KIND_MARK[provenance.class]}</span>}
+        <span className="sk-prov-label">{label}</span>
+      </div>
+      {line && <p className="sk-prov-line">{line}</p>}
+    </div>
+  );
+}
 
 export function Citations({ citations, grounded, extractive }: { citations: Citation[]; grounded?: boolean; extractive?: boolean }) {
   if (citations.length === 0) return null;
