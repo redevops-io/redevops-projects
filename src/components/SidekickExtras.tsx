@@ -81,6 +81,12 @@ export function FollowupNotice({ page }: { page: FollowupPage }) {
   );
 }
 
+/** each reason on its own line, so that sentences are never run together */
+function Reasons({ why }: { why: string | string[] | undefined }) {
+  const list = (Array.isArray(why) ? why : [why]).filter((x): x is string => typeof x === "string" && x.trim() !== "");
+  return <>{list.map((w, i) => <p key={i}>{w}</p>)}</>;
+}
+
 type Outcome = "done" | "needs_ack" | "not_applied";
 
 function Step({ n, step, api, busy, outcome, problem, onApply }: {
@@ -99,7 +105,7 @@ function Step({ n, step, api, busy, outcome, problem, onApply }: {
         ) : (
           <>
             {step.needs_acknowledgement && (
-              <div className="sk-ack"><p>{step.why}</p>
+              <div className="sk-ack"><Reasons why={step.why} />
                 <label className="grant"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} /> I have looked at this and want it</label></div>
             )}
             {api && <button className="btn sm pri" disabled={busy || (step.needs_acknowledgement && !ticked)} onClick={() => onApply(step.needs_acknowledgement && ticked)}>Apply this step</button>}
@@ -145,7 +151,7 @@ function Card({ first, api }: { first: FollowupProposal; api: ContextApi | null 
       <div className="t">{p.rule_title}</div>
       <div className="s">From: {p.source.summary}</div>
       <div aria-live="polite">{note && <p className="ctx-note">{note}</p>}</div>
-      {p.skipped ? <p>{p.skipped.why}</p> : (
+      {p.skipped ? <Reasons why={p.skipped.why} /> : (
         <ol>{p.steps.map((s, i) => (
           <Step key={s.step_id} n={i + 1} step={s} api={api} busy={busy !== null} outcome={outcomes[s.step_id]?.o} problem={outcomes[s.step_id]?.why} onApply={(a) => void apply(s, a)} />
         ))}</ol>

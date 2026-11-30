@@ -77,12 +77,14 @@ export interface Authorize { url: string; categories: string[]; model?: string; 
 
 export interface FollowupStep {
   step_id: string; app: string; collection: string; values: Record<string, unknown>; record_id: string;
-  status: "proposed" | "already_applied" | "blocked"; problems: string[]; needs_acknowledgement: boolean; why: string;
+  status: "proposed" | "already_applied" | "blocked"; problems: string[]; needs_acknowledgement: boolean;
+  /** the reasons a step needs a look: one sentence, or one per reason */
+  why: string | string[];
 }
 export interface FollowupProposal {
   proposal_id: string; digest: string; rule_id: string; rule_title: string;
   source: { app: string; collection: string; record_id: string; amount?: unknown; summary: string };
-  skipped: null | { reason: string; why: string }; steps: FollowupStep[];
+  skipped: null | { reason: string; why: string | string[] }; steps: FollowupStep[];
 }
 /** How much of what was found is shown: a long list is cut, and `notes` says anything else the person should know. */
 export interface FollowupPage { total?: number; shown?: number; truncated?: boolean; notes?: string[] }

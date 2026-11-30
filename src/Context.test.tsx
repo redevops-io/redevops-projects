@@ -782,6 +782,14 @@ describe("the Sidekick panel", () => {
     expect(screen.queryByRole("button", { name: "Apply this step" })).toBeNull();
   });
 
+  it("shows each reason a step needs a look on its own line", async () => {
+    const reasons = ["The amount of this record is not known.", "It needs your explicit OK."];
+    await ask({ followups: [proposal({ steps: [step("s1", { needs_acknowledgement: true, why: reasons })] })] });
+    for (const r of reasons) expect(screen.getByText(r).tagName).toBe("P");
+    expect(screen.getByText(reasons[0])).not.toBe(screen.getByText(reasons[1]));
+    expect(document.querySelectorAll(".sk-ack > p")).toHaveLength(2);
+  });
+
   it("when what was proposed has changed, says so and shows the latest", async () => {
     const w = world();
     w.w.on("POST /api/workflows/followup/apply", () => new Fail(409, "stale", "The proposal changed."));
