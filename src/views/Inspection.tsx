@@ -4,6 +4,7 @@ import type { Section } from "../components/Rail";
 import type { DeploymentInspection, DeploymentFinding, GovernedActionView, Health } from "../data/types";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
+import { inspectionChip } from "../data/provenance";
 
 // Presentation-only tone maps. The LABEL rendered is always the projection's own string — these only
 // pick a colour. The card never re-derives severity, approval, verification or provider state.
@@ -26,6 +27,7 @@ export function Inspection({ client, ask }:
   if (err) return <section className="content"><div className="placeholder">Couldn't load the inspection — {err}</div></section>;
   if (!data) return <section className="content"><div className="placeholder">Inspecting live deployment…</div></section>;
 
+  const chip = inspectionChip(data.boundary.inspection);
   const groups = SEV_ORDER.filter((s) => data.findings_by_severity[s]?.length);
 
   return (
@@ -43,9 +45,7 @@ export function Inspection({ client, ask }:
               <div className="t">Boundary</div>
               <div className="s">Inspection: <b>{data.boundary.inspection}</b> · Remediation: <b>{data.boundary.remediation}</b></div>
             </div>
-            <Pill tone={data.boundary.inspection === "live" ? "run" : "mut"}>
-              {data.boundary.inspection === "live" ? "live infra · read-only" : "fixture"}
-            </Pill>
+            <Pill tone={chip.kind === "live" ? "run" : "mut"}>{chip.text}</Pill>
           </div>
           {data.kpis.length > 0 && (
             <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
