@@ -4,6 +4,7 @@ import type { Section } from "../components/Rail";
 import type { SocialMissionView, Health } from "../data/types";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
+import { socialSourceChip } from "../data/provenance";
 
 // The source status STRING comes straight from the projection; tone only colours it. Availability is
 // never re-derived client-side.
@@ -11,6 +12,13 @@ function sourceTone(status: string): Health {
   if (status.startsWith("AVAILABLE")) return status.includes("policy-scoped") ? "run" : "ok";
   return "mut";   // UNAVAILABLE / unverified
 }
+
+// The buttons come from the response's own proposed actions; the ones the UI knows get a short label and a fuller request.
+const ACTIONS: Record<string, { label: string; prompt: string; primary?: boolean }> = {
+  "Draft response": { label: "Draft response", prompt: "Draft useful replies to the solution-seeking discussions", primary: true },
+  "Create content mission": { label: "Create mission", prompt: "Create a content mission from the recurring market signal" },
+  "Track topic": { label: "Track topic", prompt: "Track the recurring topic across sources" },
+};
 
 export function SocialIntel({ client, ask }:
   { client: DataClient; go: (s: Section) => void; ask?: (p: string) => void }) {
@@ -40,7 +48,7 @@ export function SocialIntel({ client, ask }:
       <div className="card">
         <div className="hd">
           <b>{data.mission}</b>
-          {data.data_source && <Pill tone="mut">{data.data_source.startsWith("fixture") ? "demo corpus" : "live"}</Pill>}
+          {data.data_source && <Pill tone="mut">{socialSourceChip(data.data_source).text}</Pill>}
         </div>
         <div className="bd">
           <div className="t" style={{ marginTop: 8 }}>Providers</div>
@@ -65,19 +73,23 @@ export function SocialIntel({ client, ask }:
         </div>
       </div>
 
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="hd"><b>Next</b></div>
-        <div className="bd">
-          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-            {ask && <button className="btn sm pri" onClick={() => ask("Draft useful replies to the solution-seeking discussions")}>Draft response</button>}
-            {ask && <button className="btn sm" onClick={() => ask("Create a content mission from the recurring market signal")}>Create mission</button>}
-            {ask && <button className="btn sm" onClick={() => ask("Track the recurring topic across sources")}>Track topic</button>}
-          </div>
-          {data.proposed_actions.length > 0 && (
+      {/* Only what the response proposes: no proposals (a deployment with no social provider) means no buttons. */}
+      {data.proposed_actions.length > 0 && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <div className="hd"><b>Next</b></div>
+          <div className="bd">
+            {ask && (
+              <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+                {data.proposed_actions.map((a, i) => {
+                  const k = ACTIONS[a];
+                  return <button key={`${a}-${i}`} className={k?.primary ? "btn sm pri" : "btn sm"} onClick={() => ask(k?.prompt ?? a)}>{k?.label ?? a}</button>;
+                })}
+              </div>
+            )}
             <div className="s" style={{ marginTop: 8 }}>Suggested: {data.proposed_actions.join(" · ")}</div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
