@@ -197,7 +197,8 @@ export function scriptedSourceProposal(projectId: string, text: string): SourceP
   const sources: SourceProposal["sources"] = [];
   const assumptions: string[] = [];
   const questions: string[] = [];
-  const path = text.match(/(~?\/[\w./-]+)/);
+  const quoted = text.match(/"([^"\r\n]+)"/);
+  const path = quoted ?? text.match(/(~?\/[\w./-]+)/);
   if (path) {
     sources.push({ kind: "files", location: path[1], provider: "", access_mode: "read_only", allowed_content_types: [], allowed_schemas: [], indexing_policy: "automatic", name: path[1].split("/").filter(Boolean).pop() ?? path[1] });
     assumptions.push(`${path[1]} — read-only, automatic indexing, common document types`);
@@ -262,6 +263,8 @@ function newSession(): string {
 
 // ── one request path: timeouts and failures become typed errors the UI can explain ─────────────────────────────────
 const REQUEST_TIMEOUT_MS = 15_000;
+/** A model-backed answer can legitimately take 6 to 30 seconds, so Sidekick waits far longer than an ordinary read. */
+export const SIDEKICK_TIMEOUT_MS = 120_000;
 async function request(url: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
@@ -273,7 +276,11 @@ async function request(url: string, init: RequestInit = {}, timeoutMs = REQUEST_
 }
 async function failure(r: Response, path: string): Promise<TodayApiError> {
   let code = "error", msg = `Projects API ${path} → ${r.status}`;
-  try { const d = (await r.json())?.detail; if (d && typeof d === "object") { code = d.error ?? code; msg = d.detail ?? msg; } } catch { /* keep the generic message */ }
+  try {
+    const d = (await r.json())?.detail;
+    if (typeof d === "string" && d) msg = d;
+    else if (d && typeof d === "object") { code = d.error ?? d.code ?? code; msg = d.detail ?? d.message ?? msg; }
+  } catch { /* keep the generic message */ }
   return new TodayApiError(r.status, code, msg);
 }
 
@@ -318,10 +325,10 @@ export class HttpDataClient implements DataClient {
   getActivity(id: string) { return this.get<ActivityEvent[]>(`/api/projects/${id}/activity`); }
   getDeploymentInspection(id: string) { return this.get<DeploymentInspection>(`/api/projects/${id}/deployment-inspection`); }
   getSocialIntelligence(id: string) { return this.get<SocialMissionView>(`/api/projects/${id}/social-intelligence`); }
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  private async post<T>(path: string, body: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
     const r = await request(this.base.replace(/\/$/, "") + path, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
+    }, timeoutMs);
     if (!r.ok) throw await failure(r, path);
     return (await r.json()) as T;
   }
@@ -357,7 +364,7 @@ export class HttpDataClient implements DataClient {
   getNotifications(id: string) { return this.today<TodayNotifications>("GET", `/api/projects/${id}/today/notifications`); }
   ackNotifications(id: string, keys: string[]) { return this.today<{ acknowledged: number }>("POST", `/api/projects/${id}/today/notifications/ack`, { keys }); }
   setNotificationPrefs(id: string, prefs: Partial<NotificationPrefs> & { clear_quiet?: boolean }) { return this.today<NotificationPrefs>("PUT", `/api/projects/${id}/today/notification-prefs`, prefs); }
-  askSidekick(ctx: SidekickContext, text: string) { return this.post<SidekickReply>("/api/sidekick", { ctx, text }); }
+  askSidekick(ctx: SidekickContext, text: string) { return this.post<SidekickReply>("/api/sidekick", { ctx, text }, SIDEKICK_TIMEOUT_MS); }
   proposeSource(projectId: string, text: string) { return this.post<SourceProposal>("/api/sources/propose", { project_id: projectId, text }); }
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string) {
     return this.post<ContextSource[]>("/api/sources/confirm", { project_id: projectId, sources, confirmed_by: confirmedBy });

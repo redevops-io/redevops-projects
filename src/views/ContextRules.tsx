@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { refusalWords, type ContextEntry, type Level } from "../data/context";
-import { FOLLOWUP_KEY, PLACEHOLDERS, ScopePicker, asRule, humanize, keyDecl, labelOf, normScopes, valueWords, type Env } from "./ContextShared";
+import { FOLLOWUP_KEY, PLACEHOLDERS, ScopePicker, UnsupportedNote, asRule, humanize, keyDecl, labelOf, normScopes, valueWords, type Env } from "./ContextShared";
 
 // A workflow of the person's own: "when this happens in an application, propose these steps". It is a form, never
 // JSON, and it is built from what the installed applications declare. What it saves is the follow-up rule the app
@@ -122,6 +122,7 @@ export function ContextRules({ env, editing, onDone }: { env: Env; editing: Cont
 
   return (
     <div className="ctx-stack">
+      <UnsupportedNote decl={decl} />
       <div className="card"><div className="hd"><h2 className="eyebrow">Your workflows</h2></div><div className="bd">
         {rules.length === 0 && <div className="placeholder">You have not defined a workflow yet.</div>}
         {rules.map((r) => (

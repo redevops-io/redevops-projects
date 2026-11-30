@@ -2,22 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import type { DataClient } from "../data/client";
 import type { Section } from "./Rail";
 import type { SidekickContext, SidekickReply } from "../data/types";
-import type { ContextApi, FollowupContext, FollowupProposal } from "../data/context";
+import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
 import { Citations, Followups, ShapedBy } from "./SidekickExtras";
 import { deployment } from "../data/deployment";
+import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 interface Msg {
   who: "you" | "sk"; text: string; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
-  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { proposals?: FollowupProposal[]; shaped?: FollowupContext };
+  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage };
 }
 
 function extrasOf(r: SidekickReply): Msg["extras"] {
   const f = r.followups;
   const proposals = Array.isArray(f) ? f : f?.proposals;
   const shaped = r.context ?? (f && !Array.isArray(f) ? f.context : undefined);
-  if (!r.citations?.length && !proposals?.length && !shaped) return undefined;
-  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, proposals, shaped };
+  // how much was cut and what the app adds: from the follow-ups, else from the context beside them
+  const from = [f && !Array.isArray(f) ? f : undefined, shaped].filter(Boolean) as FollowupPage[];
+  const pick = <K extends keyof FollowupPage>(k: K) => from.map((x) => x[k]).find((v) => v !== undefined);
+  const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
+  const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage) return undefined;
+  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, proposals, shaped, page: hasPage ? page : undefined };
 }
 
 // A seed carries a suggested prompt into the panel. `send:false` pre-fills the input and
@@ -32,6 +38,8 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
     context?: ContextApi | null; openEntry?: (id: string) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
+  const [pending, setPending] = useState(0);
+  const stillWorking = useStillWorking(pending > 0);
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const consumed = useRef<number>(0);
@@ -51,22 +59,21 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
     else { setInput(seed.text); requestAnimationFrame(() => inputRef.current?.focus()); }
   }, [open, seed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs]);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, stillWorking]);
 
   async function send(text: string) {
     if (!text.trim()) return;
     setMsgs((m) => [...m, { who: "you", text }]);
     setInput("");
+    setPending((n) => n + 1);
     try {
       const reply = await client.askSidekick(ctx, text);
       setMsgs((m) => [...m, { who: "sk", text: reply.text, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // a refused or failed request must be said, not swallowed: the person asked something and is waiting
-      const why = (e as { status?: number })?.status === 401 || (e as { status?: number })?.status === 403
-        ? "This deployment did not accept the request. Check your sign-in, then ask again."
-        : "I could not reach the runtime, so I have no answer. Your question was not lost; ask again in a moment.";
+      const why = sidekickFailureWords(e);
       setMsgs((m) => [...m, { who: "sk", text: why }]);
-    }
+    } finally { setPending((n) => n - 1); }
   }
 
   const drawer = useRef<HTMLElement>(null);
@@ -95,7 +102,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
             <div key={i} className={`msg ${m.who}`}>
               {m.text}
               {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} />}
-              {m.extras?.proposals && <Followups proposals={m.extras.proposals} api={context ?? null} />}
+              {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (
                 <div className="acts">
@@ -110,6 +117,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
               )}
             </div>
           ))}
+          <div role="status" aria-live="polite">{stillWorking && <div className="msg sk">{STILL_WORKING}</div>}</div>
         </div>
         <div className="foot">
           <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)}

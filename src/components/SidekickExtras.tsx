@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Citation, ContextApi, FollowupContext, FollowupProposal, FollowupStep } from "../data/context";
+import type { AppliedItem, Citation, ContextApi, FollowupContext, FollowupPage, FollowupProposal, FollowupStep } from "../data/context";
 
 // What a Sidekick reply may carry beyond its words, in the installed app: the passages it quoted from the person's own
 // documents, and follow-up proposals. All of it is text from the app and is drawn as text.
@@ -24,17 +24,40 @@ export function Citations({ citations, grounded, extractive }: { citations: Cita
   );
 }
 
+/** a value as a person reads it: numbers with thousands separators, yes and no for booleans, nothing for a whole rule */
+function plainValue(v: unknown): string {
+  if (typeof v === "number" && Number.isFinite(v)) return v.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  if (v === true) return "Yes";
+  if (v === false) return "No";
+  if (typeof v === "string") return v.trim();
+  if (Array.isArray(v) && v.every((x) => typeof x !== "object" || x === null)) return v.map(plainValue).filter(Boolean).join(", ");
+  return "";
+}
+
+/** The words on one "Shaped by" chip: what it is about, and the value, in plain words. */
+export function shapedByWords(a: AppliedItem): string {
+  const what = a.label?.trim();
+  if (!what) return a.effect || humanize(a.key);        // an app that does not send a label keeps the sentence it sent
+  const value = plainValue(a.value);
+  return value && !what.includes(value) ? `${what}: ${value}` : what;
+}
+
 export function ShapedBy({ context, openEntry }: { context: FollowupContext; openEntry?: (id: string) => void }) {
-  const applied = context.applied ?? [];
+  const seen = new Set<string>();
+  const applied = (context.applied ?? []).map((a) => ({ a, words: shapedByWords(a) })).filter(({ a, words }) => {
+    const k = `${a.entry_id}\u0000${words}`;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
   if (applied.length === 0 && !context.reason) return null;
   return (
     <div className="sk-shaped">
       {applied.length > 0 && (
         <ul aria-label="What shaped this">
-          {applied.map((a) => (
-            <li key={a.entry_id}>
+          {applied.map(({ a, words }) => (
+            <li key={`${a.entry_id}|${words}`}>
               <a className="chiplink" href={`#/context/${encodeURIComponent(a.entry_id)}`}
-                onClick={(e) => { if (openEntry) { e.preventDefault(); openEntry(a.entry_id); } }}>Shaped by: {a.effect || humanize(a.key)}</a>
+                onClick={(e) => { if (openEntry) { e.preventDefault(); openEntry(a.entry_id); } }}>Shaped by: {words}</a>
             </li>
           ))}
         </ul>
@@ -42,6 +65,26 @@ export function ShapedBy({ context, openEntry }: { context: FollowupContext; ope
       {context.reason && <p className="s">{context.reason}</p>}
     </div>
   );
+}
+
+/** How many follow-ups are shown when the list was cut, and anything else the app wants the person to know. Shared by the
+ *  Sidekick card and any screen that lists follow-ups, so both say the same thing. */
+export function FollowupNotice({ page }: { page: FollowupPage }) {
+  const notes = (page.notes ?? []).filter((n): n is string => typeof n === "string" && n.trim() !== "");
+  const cut = page.truncated === true && typeof page.total === "number" && typeof page.shown === "number";
+  if (!cut && notes.length === 0) return null;
+  return (
+    <div className="sk-notice" role="status">
+      {cut && <p className="s">{page.shown} of {page.total} follow-ups shown</p>}
+      {notes.map((n, i) => <p key={i} className="s">{n}</p>)}
+    </div>
+  );
+}
+
+/** each reason on its own line, so that sentences are never run together */
+function Reasons({ why }: { why: string | string[] | undefined }) {
+  const list = (Array.isArray(why) ? why : [why]).filter((x): x is string => typeof x === "string" && x.trim() !== "");
+  return <>{list.map((w, i) => <p key={i}>{w}</p>)}</>;
 }
 
 type Outcome = "done" | "needs_ack" | "not_applied";
@@ -62,7 +105,7 @@ function Step({ n, step, api, busy, outcome, problem, onApply }: {
         ) : (
           <>
             {step.needs_acknowledgement && (
-              <div className="sk-ack"><p>{step.why}</p>
+              <div className="sk-ack"><Reasons why={step.why} />
                 <label className="grant"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} /> I have looked at this and want it</label></div>
             )}
             {api && <button className="btn sm pri" disabled={busy || (step.needs_acknowledgement && !ticked)} onClick={() => onApply(step.needs_acknowledgement && ticked)}>Apply this step</button>}
@@ -108,7 +151,7 @@ function Card({ first, api }: { first: FollowupProposal; api: ContextApi | null 
       <div className="t">{p.rule_title}</div>
       <div className="s">From: {p.source.summary}</div>
       <div aria-live="polite">{note && <p className="ctx-note">{note}</p>}</div>
-      {p.skipped ? <p>{p.skipped.why}</p> : (
+      {p.skipped ? <Reasons why={p.skipped.why} /> : (
         <ol>{p.steps.map((s, i) => (
           <Step key={s.step_id} n={i + 1} step={s} api={api} busy={busy !== null} outcome={outcomes[s.step_id]?.o} problem={outcomes[s.step_id]?.why} onApply={(a) => void apply(s, a)} />
         ))}</ol>
@@ -117,7 +160,8 @@ function Card({ first, api }: { first: FollowupProposal; api: ContextApi | null 
   );
 }
 
-export function Followups({ proposals, api }: { proposals: FollowupProposal[]; api: ContextApi | null }) {
-  if (proposals.length === 0) return null;
-  return <div className="sk-cards">{proposals.map((p) => <Card key={p.proposal_id} first={p} api={api} />)}</div>;
+export function Followups({ proposals, api, page }: { proposals: FollowupProposal[]; api: ContextApi | null; page?: FollowupPage }) {
+  const notice = page ? <FollowupNotice page={page} /> : null;
+  if (proposals.length === 0 && !(page?.notes?.length)) return null;
+  return <div className="sk-cards">{notice}{proposals.map((p) => <Card key={p.proposal_id} first={p} api={api} />)}</div>;
 }

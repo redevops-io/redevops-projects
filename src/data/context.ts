@@ -36,12 +36,15 @@ interface StateHeader {
   limit: number; location: string; storage_note: string; conflicts: number; knowledge?: ContextState["knowledge"];
 }
 interface EntryList { state: { state: StoreState; detail: string }; entries: ContextEntry[]; conflicts: Conflict[] }
-export interface Declarations { capabilities: CapabilityDecl[]; applications: ApplicationDecl[]; kinds: string[]; scopes: string[] }
+/** something the person might expect to set that the installed workflows do not support, with the words to tell them so */
+export interface Unsupported { what: string; words: string }
+export interface Declarations { capabilities: CapabilityDecl[]; applications: ApplicationDecl[]; kinds: string[]; scopes: string[]; unsupported?: Unsupported[] }
 
 export interface NewEntry { kind: Kind; level?: Level; ref?: string; key?: string; value?: unknown; text?: string; enabled?: boolean }
 export interface Created { entry: ContextEntry; declared_by: string[]; conflicts: Conflict[]; warning?: string }
 
-export interface AppliedItem { entry_id: string; key: string; value?: unknown; level?: Level; ref?: string; effect?: string; used_for?: string }
+/** `label` is the plain words of the key (the workflow's title for a rule, `your word “x”` for a term) */
+export interface AppliedItem { entry_id: string; key: string; label?: string; value?: unknown; level?: Level; ref?: string; effect?: string; used_for?: string }
 export interface SkippedItem { entry_id: string; reason: string; detail?: string }
 export interface Discrepancy { key: string; entry_id: string; you_said: unknown; evidence_says: unknown }
 export interface AppliedObjective { entry_id: string; key: string; value: unknown; level: Level; ref: string }
@@ -57,24 +60,36 @@ export interface Imported { added: number; ids: string[]; enabled: false; messag
 
 export interface Place { path: string; label: string; remembered?: boolean }
 
-export interface Endpoint { id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null }
+export interface Endpoint {
+  id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null;
+  /** whether this address is the one that answers questions now */
+  serves_questions?: boolean; in_use?: boolean;
+}
 export interface EnvEndpoint { name: string; url: string; state: string }
 export interface Egress {
+  /** the id of the authorized address that answers questions; null when none does */
+  serving?: string | null;
   state: string; endpoints: Endpoint[]; environment: EnvEndpoint[]; categories: Record<string, string>; note: string; local_only: boolean;
 }
+/** What the app answers to an authorization: the address as it was stored (it may differ from what was typed). */
+export interface Authorized { authorization?: { id?: string; url?: string } }
 export interface Authorize { url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string }
 
 export interface FollowupStep {
   step_id: string; app: string; collection: string; values: Record<string, unknown>; record_id: string;
-  status: "proposed" | "already_applied" | "blocked"; problems: string[]; needs_acknowledgement: boolean; why: string;
+  status: "proposed" | "already_applied" | "blocked"; problems: string[]; needs_acknowledgement: boolean;
+  /** the reasons a step needs a look: one sentence, or one per reason */
+  why: string | string[];
 }
 export interface FollowupProposal {
   proposal_id: string; digest: string; rule_id: string; rule_title: string;
   source: { app: string; collection: string; record_id: string; amount?: unknown; summary: string };
-  skipped: null | { reason: string; why: string }; steps: FollowupStep[];
+  skipped: null | { reason: string; why: string | string[] }; steps: FollowupStep[];
 }
-export interface FollowupContext { applied: AppliedItem[]; skipped?: unknown[]; conflicts?: unknown[]; discrepancies?: unknown[]; order?: unknown; reason?: string }
-export interface FollowupProposed { proposals: FollowupProposal[]; context?: FollowupContext; notes?: unknown; today?: string }
+/** How much of what was found is shown: a long list is cut, and `notes` says anything else the person should know. */
+export interface FollowupPage { total?: number; shown?: number; truncated?: boolean; notes?: string[] }
+export interface FollowupContext extends FollowupPage { applied: AppliedItem[]; skipped?: unknown[]; conflicts?: unknown[]; discrepancies?: unknown[]; order?: unknown; reason?: string }
+export interface FollowupProposed extends FollowupPage { proposals: FollowupProposal[]; context?: FollowupContext; today?: string }
 export interface StepResult { step_id: string; result: "applied" | "already_applied" | "not_requested" | "needs_acknowledgement" | "blocked" | "refused" }
 export interface FollowupApplied { status: string; results: StepResult[] }
 
@@ -100,7 +115,7 @@ export interface ContextApi {
   removeAll(confirm: string): Promise<{ removed: number }>;
   recover(): Promise<unknown>;
   egress(): Promise<Egress>;
-  authorize(body: Authorize): Promise<unknown>;
+  authorize(body: Authorize): Promise<Authorized>;
   revokeEndpoint(id: string): Promise<void>;
   followupPropose(recordId?: string): Promise<FollowupProposed>;
   followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
@@ -120,7 +135,11 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
       try {
         const d = (await r.json())?.detail;
         if (typeof d === "string") said = d;
-        else if (d && typeof d === "object" && !Array.isArray(d)) { code = typeof d.error === "string" ? d.error : ""; said = (typeof d.detail === "string" && d.detail) || said; }
+        else if (d && typeof d === "object" && !Array.isArray(d)) {
+          const c = d.error ?? d.code;
+          code = typeof c === "string" ? c : "";
+          said = (typeof d.detail === "string" && d.detail) || (typeof d.message === "string" && d.message) || said;
+        }
       } catch { /* keep the generic words */ }
       throw new ContextError(r.status, code, said);
     }
@@ -159,7 +178,7 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
     removeAll: (confirm) => json<{ removed: number }>("POST", "/api/context/remove-all", { confirm }),
     recover: () => json("POST", "/api/context/recover", {}),
     egress: () => json<Egress>("GET", "/api/model-egress"),
-    authorize: (body) => json("POST", "/api/model-egress", body),
+    authorize: (body) => json<Authorized>("POST", "/api/model-egress", body),
     async revokeEndpoint(id) { await json("DELETE", `/api/model-egress/${enc(id)}`); },
     followupPropose: (recordId) => json<FollowupProposed>("POST", "/api/workflows/followup/propose", recordId ? { record_id: recordId } : {}),
     followupApply: (proposalId, digest, approve, acknowledge) =>
@@ -178,6 +197,9 @@ export const KIND_GROUPS: { kind: Kind; title: string; empty: string }[] = [
   { kind: "note", title: "Notes", empty: "No notes yet." },
 ];
 
+/** The reaches a person's own word may have: a free-text question has no application, so "one application" is not offered. */
+export const TERM_SCOPES: Level[] = ["global", "workflow"];
+
 export const SCOPE_WORDS: Record<string, string> = { global: "Everywhere", app: "One application", workflow: "This workflow only" };
 
 export function scopeWords(level: string, ref: string, decl: Declarations | null): string {
@@ -195,6 +217,7 @@ export function refusalWords(e: unknown): string {
     case "secret_detected": return "This looks like a password or key. Keep those in your credential store; write only its name here.";
     case "stale": return "This entry was changed somewhere else since you opened it. Reload to see the latest, then make your change again.";
     case "store_unavailable": return "Your context cannot be saved right now, and nothing was changed.";
+    case "bad_scope": return err.message && !/^The app answered \d+\.$/.test(err.message) ? err.message : "That cannot apply there. Choose where else it should apply.";
     case "not_found": return "That entry no longer exists. Reload to see what is there now.";
     default: return err?.message || "That did not work.";
   }

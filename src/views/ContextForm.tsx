@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { refusalWords, type ContextEntry, type KeyDecl, type Kind, type Level, type NewEntry } from "../data/context";
-import { FOLLOWUP_KEY, ScopePicker, defaultRef, inputKind, kindOfRole, normScopes, valueWords, type Env } from "./ContextShared";
+import { TERM_SCOPES, refusalWords, type ContextEntry, type KeyDecl, type Kind, type Level, type NewEntry } from "../data/context";
+import { FOLLOWUP_KEY, ScopePicker, UnsupportedNote, defaultRef, inputKind, kindOfRole, normScopes, valueWords, type Env } from "./ContextShared";
 
 // Add or change one thing Sidekick should know. The choices are built from what the installed workflows declare: no
 // application, workflow or setting is named here. Each filled-in field becomes one entry, all with the same reach.
@@ -96,7 +96,10 @@ export function ContextForm({ env, editing, onDone }: { env: Env; editing: Conte
         const every = (["global", "app", "workflow"] as Level[]).filter((l) => sets.every((s) => s.includes(l)));
         return filled.length ? every : (["global", "app", "workflow"] as Level[]).filter((l) => sets.some((s) => s.includes(l)));
       })()
-    : normScopes(decl.scopes, ["global", "app", "workflow"]);
+    : target === "term"
+      // a word is written as free text, which has no application: only these two reaches make sense
+      ? normScopes(decl.scopes, ["global", "app", "workflow"]).filter((l) => TERM_SCOPES.includes(l))
+      : normScopes(decl.scopes, ["global", "app", "workflow"]);
   const scopeOk = allowed.includes(scope.level);
   // a reach the chosen fields do not allow is replaced, never silently sent
   useEffect(() => { if (!editing && !scopeOk && allowed[0]) setScope({ level: allowed[0], ref: defaultRef(allowed[0], decl, cap?.capability_id) }); }, [scopeOk, allowed.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,6 +183,7 @@ export function ContextForm({ env, editing, onDone }: { env: Env; editing: Conte
 
   return (
     <div className="card"><div className="hd"><h2 className="eyebrow">{editing ? "Change what Sidekick knows" : "Tell Sidekick something"}</h2></div><div className="bd">
+      <UnsupportedNote decl={decl} />
       <form className="form" noValidate onSubmit={(e) => void save(e)} aria-label={editing ? "Change an entry" : "Add an entry"}>
         {!editing && (
           <label>What would you like to customise
@@ -206,8 +210,11 @@ export function ContextForm({ env, editing, onDone }: { env: Env; editing: Conte
         {editing ? (
           <p className="s">It applies: {scope.level === "global" ? "everywhere" : scope.level === "app" ? "in one application" : "in one workflow"}. To change where, add it again and delete this one.</p>
         ) : (
+          <>
+          {target === "term" && <p className="s ctx-term-scope">A word is understood in the questions you type, which belong to no single application, so it can apply everywhere or in one workflow.</p>}
           <ScopePicker legend="Where should this apply?" allowed={allowed} level={scope.level} refId={scope.ref} decl={decl} disabled={locked}
             defaultWorkflow={cap?.capability_id} fixedWorkflow={Boolean(cap)} onChange={(level, ref) => setScope({ level, ref })} />
+          </>
         )}
         {allowed.length === 0 && !editing && <p role="alert" className="ctx-err">These settings cannot be given one shared reach. Fill in fewer of them at once.</p>}
         <div className="actions">
