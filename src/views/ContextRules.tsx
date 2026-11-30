@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { refusalWords, type ContextEntry, type Level } from "../data/context";
-import { FOLLOWUP_KEY, PLACEHOLDERS, ScopePicker, asRule, humanize, keyDecl, normScopes, valueWords, type Env } from "./ContextShared";
+import { FOLLOWUP_KEY, PLACEHOLDERS, ScopePicker, asRule, humanize, keyDecl, labelOf, normScopes, valueWords, type Env } from "./ContextShared";
 
 // A workflow of the person's own: "when this happens in an application, propose these steps". It is a form, never
 // JSON, and it is built from what the installed applications declare. What it saves is the follow-up rule the app
@@ -13,6 +13,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 
 export function ContextRules({ env, editing, onDone }: { env: Env; editing: ContextEntry | null; onDone: () => void }) {
   const { decl, api, locked } = env;
+  const equalsId = useId();
   const rules = env.state.entries.filter((e) => e.key === FOLLOWUP_KEY);
   const blank = (): Draft => ({ name: "", app: "", collection: "", field: "", equals: "", steps: [{ app: "", collection: "", values: {} }] });
   const fromEntry = (e: ContextEntry | null): Draft => {
@@ -137,11 +138,12 @@ export function ContextRules({ env, editing, onDone }: { env: Env; editing: Cont
             {choose("In this application", d.app, (v) => patch({ app: v, collection: "", field: "", equals: "" }), apps)}
             {choose("A new or changed item in this list", d.collection, (v) => patch({ collection: v, field: "", equals: "" }), colls(d.app))}
             {choose("Where this field", d.field, (v) => patch({ field: v, equals: "" }), whenFields.map((f) => ({ value: f.name, label: humanize(f.name) })))}
+            <label htmlFor={equalsId}>is</label>
             {whenField?.choices?.length ? (
-              <label>is<select value={d.equals} disabled={locked} onChange={(e) => patch({ equals: e.target.value })}>
-                <option value="">Choose…</option>{whenField.choices.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+              <select id={equalsId} value={d.equals} disabled={locked} onChange={(e) => patch({ equals: e.target.value })}>
+                <option value="">Choose…</option>{whenField.choices.map((c) => <option key={c} value={c}>{c}</option>)}</select>
             ) : (
-              <label>is<input value={d.equals} disabled={locked || !d.field} onChange={(e) => patch({ equals: e.target.value })} /></label>
+              <input id={equalsId} value={d.equals} disabled={locked || !d.field} onChange={(e) => patch({ equals: e.target.value })} />
             )}
           </fieldset>
           <fieldset><legend>Then propose</legend>
@@ -160,7 +162,7 @@ export function ContextRules({ env, editing, onDone }: { env: Env; editing: Cont
                       ))}
                     </div>
                     {c.fields.map((f) => (
-                      <label key={f.name}>{`Step ${i + 1}: ${humanize(f.name)}${f.required ? " (needed)" : ""}`}
+                      <label key={f.name}>{`Step ${i + 1}: ${labelOf(f.name)}${f.required ? " (needed)" : ""}`}
                         <input ref={(el) => { inputs.current[`${i}:${f.name}`] = el; }} value={s.values[f.name] ?? ""} disabled={locked}
                           onFocus={() => { lastFocus.current[i] = f.name; }}
                           onChange={(e) => patchStep(i, { values: { ...s.values, [f.name]: e.target.value } })} />

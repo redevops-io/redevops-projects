@@ -18,6 +18,8 @@ export const PLACEHOLDERS: { label: string; token: string }[] = [
 ];
 
 export const humanize = (n: string) => n.replace(/[_.]/g, " ");
+/** a field name as a label: "due date" becomes "Due date" */
+export const labelOf = (n: string) => { const h = humanize(n); return h.charAt(0).toUpperCase() + h.slice(1); };
 
 export function declaredKeys(decl: Declarations): KeyDecl[] {
   return decl.capabilities.flatMap((c) => c.keys);
@@ -27,17 +29,18 @@ export function keyDecl(decl: Declarations, key: string, capability?: string): K
   return own ?? declaredKeys(decl).find((k) => k.key === key);
 }
 /** the kind of entry a declared key is stored as */
-export function kindOfRole(role: string): Kind {
-  if (/constraint|rule/i.test(role)) return "rule";
-  if (/convention/i.test(role)) return "convention";
-  if (/objective/i.test(role)) return "objective";
-  return "preference";
+export function kindOfRole(role: KeyDecl["role"]): Kind {
+  return role === "constraint" ? "rule" : role === "convention" ? "convention" : role === "objective" ? "objective" : "preference";
 }
-export function inputKind(k: KeyDecl): "choice" | "bool" | "number" | "text" {
+export function inputKind(k: KeyDecl): "choice" | "bool" | "integer" | "number" | "list" | "text" {
   if (Array.isArray(k.choices) && k.choices.length > 0) return "choice";
-  if (/^bool/i.test(k.type)) return "bool";
-  if (/int|num|whole|float/i.test(k.type)) return "number";
-  return "text";
+  switch (k.type) {
+    case "boolean": return "bool";
+    case "integer": return "integer";
+    case "number": return "number";
+    case "string_list": return "list";
+    default: return "text";
+  }
 }
 export function normScopes(scopes: string[] | undefined | null, fallback: string[]): Level[] {
   const wanted = (scopes && scopes.length ? scopes : fallback).map((s) => String(s).toLowerCase());
@@ -48,6 +51,7 @@ export function valueWords(v: unknown): string {
   if (v === true) return "Yes";
   if (v === false) return "No";
   if (v === null || v === undefined) return "";
+  if (Array.isArray(v)) return v.map(valueWords).join(", ");
   if (typeof v === "object") { try { return JSON.stringify(v); } catch { return ""; } }
   return String(v);
 }

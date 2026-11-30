@@ -6,15 +6,17 @@ import { FOLLOWUP_KEY, ScopePicker, defaultRef, inputKind, kindOfRole, normScope
 // application, workflow or setting is named here. Each filled-in field becomes one entry, all with the same reach.
 type Target = string;                       // "cap:<id>" | "term" | "note" | "objective"
 const CAP = "cap:";
-const settable = (k: KeyDecl) => k.key !== FOLLOWUP_KEY && !/fact/i.test(k.role);
+const settable = (k: KeyDecl) => k.key !== FOLLOWUP_KEY && k.role !== "fact" && k.type !== "object";
 
 function coerce(k: KeyDecl, raw: string): { value?: unknown; problem?: string } {
   switch (inputKind(k)) {
     case "bool": return { value: raw === "yes" };
     case "choice": return { value: (k.choices ?? []).find((c) => String(c) === raw) ?? raw };
-    case "number": {
+    case "list": return { value: raw.split(",").map((x) => x.trim()).filter(Boolean) };
+    case "integer": case "number": {
       const n = Number(raw);
-      if (!Number.isInteger(n)) return { problem: "Enter a whole number." };
+      if (raw.trim() === "" || !Number.isFinite(n)) return { problem: "Enter a number." };
+      if (inputKind(k) === "integer" && !Number.isInteger(n)) return { problem: "Enter a whole number." };
       if (typeof k.minimum === "number" && n < k.minimum) return { problem: `Enter ${k.minimum} or more.` };
       if (typeof k.maximum === "number" && n > k.maximum) return { problem: `Enter ${k.maximum} or less.` };
       return { value: n };
@@ -22,7 +24,7 @@ function coerce(k: KeyDecl, raw: string): { value?: unknown; problem?: string } 
     default: return { value: raw };
   }
 }
-const toRaw = (k: KeyDecl, v: unknown) => (inputKind(k) === "bool" ? (v === true ? "yes" : v === false ? "no" : "") : v === undefined || v === null ? "" : String(v));
+const toRaw = (k: KeyDecl, v: unknown) => (inputKind(k) === "bool" ? (v === true ? "yes" : v === false ? "no" : "") : Array.isArray(v) ? v.join(", ") : v === undefined || v === null ? "" : String(v));
 
 function FieldInput({ k, value, set, label, locked }: { k: KeyDecl; value: string; set: (v: string) => void; label: string; locked: boolean }) {
   const kind = inputKind(k);
@@ -40,8 +42,8 @@ function FieldInput({ k, value, set, label, locked }: { k: KeyDecl; value: strin
           <option value="">Leave as it is</option><option value="yes">Yes</option><option value="no">No</option>
         </select>
       ) : (
-        <input type={kind === "number" ? "number" : "text"} step={kind === "number" ? 1 : undefined} min={kind === "number" ? k.minimum ?? undefined : undefined}
-          max={kind === "number" ? k.maximum ?? undefined : undefined} value={value} disabled={locked} placeholder={usual} onChange={(e) => set(e.target.value)} />
+        <input type={kind === "integer" || kind === "number" ? "number" : "text"} step={kind === "integer" ? 1 : kind === "number" ? "any" : undefined} min={kind === "integer" || kind === "number" ? k.minimum ?? undefined : undefined}
+          max={kind === "integer" || kind === "number" ? k.maximum ?? undefined : undefined} value={value} disabled={locked} placeholder={usual || (kind === "list" ? "Separate with commas" : undefined)} onChange={(e) => set(e.target.value)} />
       )}
       {(hint || usual) && <span className="s">{[hint, kind === "choice" || kind === "bool" ? usual : ""].filter(Boolean).join(" ")}</span>}
     </label>

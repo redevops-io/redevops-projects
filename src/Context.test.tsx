@@ -14,11 +14,11 @@ interface Call { method: string; path: string; search: string; body: any }
 const DECL = {
   capabilities: [{
     capability_id: "invoice_followup", title: "Invoice follow-ups", summary: "What happens after an invoice goes out.", terms: [], keys: [
-      { key: "followup.owner", role: "preference", type: "text", description: "Who owns the follow-up", scopes: ["global", "app", "workflow"], default: "Me", choices: null, effect: "" },
-      { key: "followup.days", role: "preference", type: "int", description: "Days until it is due", scopes: ["global", "workflow"], default: 14, choices: null, minimum: 1, maximum: 90, effect: "" },
-      { key: "followup.tone", role: "preference", type: "choice", description: "How the message sounds", scopes: ["global", "app", "workflow"], choices: ["friendly", "formal"], effect: "" },
-      { key: "followup.max_amount", role: "constraint", type: "int", description: "Never propose a follow-up above", scopes: ["workflow"], choices: null, minimum: 0, maximum: 1000000, restrictive: true, effect: "Bigger invoices are left for you." },
-      { key: "followup.rules", role: "convention", type: "json", description: "Your own workflows", scopes: ["global"], choices: null, effect: "" },
+      { key: "followup.owner", role: "preference", type: "string", description: "Who owns the follow-up", scopes: ["global", "app", "workflow"], default: "Me", choices: null, effect: "" },
+      { key: "followup.days", role: "preference", type: "integer", description: "Days until it is due", scopes: ["global", "workflow"], default: 14, choices: null, minimum: 1, maximum: 90, effect: "" },
+      { key: "followup.tone", role: "preference", type: "string", description: "How the message sounds", scopes: ["global", "app", "workflow"], choices: ["friendly", "formal"], effect: "" },
+      { key: "followup.max_amount", role: "constraint", type: "integer", description: "Never propose a follow-up above", scopes: ["workflow"], choices: null, minimum: 0, maximum: 1000000, restrictive: true, effect: "Bigger invoices are left for you." },
+      { key: "followup.rules", role: "convention", type: "object", description: "Your own workflows", scopes: ["global"], choices: null, effect: "" },
     ],
   }],
   applications: [
@@ -61,10 +61,12 @@ function world(over: { features?: Record<string, boolean>; state?: any; egress?:
   const defaults: Record<string, (b: any, u: URL) => unknown> = {
     "GET /api/desktop": () => w.features,
     "GET /api/approvals": () => ({ waiting: [], recent: [], problems: [] }),
-    "GET /api/context/state": () => w.state,
+    // the real shapes: the header carries only counts; the list and the clashes are at /entries
+    "GET /api/context/state": () => ({ ...w.state, entries: w.state.entries.length, conflicts: w.state.conflicts.length }),
+    "GET /api/context/entries": () => ({ state: { state: w.state.state, detail: w.state.detail }, entries: w.state.entries, conflicts: w.state.conflicts }),
     "GET /api/context/declarations": () => DECL,
     "GET /api/model-egress": () => w.egress,
-    "GET /api/context/locations": () => ({ locations: [] }),
+    "GET /api/context/locations": () => ({ locations: [], note: "" }),
   };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://app.local");
@@ -328,16 +330,16 @@ describe("workflows you define", () => {
     await open(w);
     await fillRule();
     expect(screen.getByRole("option", { name: "overdue" })).toBeTruthy();                   // a select, because the field has choices
-    const title = screen.getByLabelText(/^Step 1: title/) as HTMLInputElement;
+    const title = screen.getByLabelText(/^Step 1: Title/) as HTMLInputElement;
     act(() => title.focus());
     fireEvent.change(title, { target: { value: "Chase " } });
     fireEvent.click(screen.getByRole("button", { name: "Step 1: insert customer" }));
     expect(title.value).toBe("Chase {customer}");
-    const owner = screen.getByLabelText(/^Step 1: owner/) as HTMLInputElement;
+    const owner = screen.getByLabelText(/^Step 1: Owner/) as HTMLInputElement;
     act(() => owner.focus());
     fireEvent.click(screen.getByRole("button", { name: "Step 1: insert Owner" }));
     expect(owner.value).toBe("{owner}");
-    const due = screen.getByLabelText(/^Step 1: due/) as HTMLInputElement;
+    const due = screen.getByLabelText(/^Step 1: Due/) as HTMLInputElement;
     act(() => due.focus());
     fireEvent.click(screen.getByRole("button", { name: "Step 1: insert Due date" }));
     fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
@@ -360,11 +362,11 @@ describe("workflows you define", () => {
     expect(await screen.findByText("Give the workflow a name.")).toBeTruthy();
     expect(w.w.to("POST /api/context/entries")).toHaveLength(0);
     await fillRule();
-    fireEvent.change(screen.getByLabelText(/^Step 1: title/), { target: { value: "Call {nobody}" } });
+    fireEvent.change(screen.getByLabelText(/^Step 1: Title/), { target: { value: "Call {nobody}" } });
     fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
     expect(await screen.findByText(/\{nobody\} is not something Sidekick can fill in/)).toBeTruthy();
     expect(w.w.to("POST /api/context/entries")).toHaveLength(0);
-    fireEvent.change(screen.getByLabelText(/^Step 1: title/), { target: { value: "Call" } });
+    fireEvent.change(screen.getByLabelText(/^Step 1: Title/), { target: { value: "Call" } });
     w.w.on("POST /api/context/entries", () => new Fail(422, "bad_rule", "A step writes to a list this application does not have."));
     fireEvent.click(screen.getByRole("button", { name: "Save workflow" }));
     expect(await screen.findByText("A step writes to a list this application does not have.")).toBeTruthy();
@@ -386,12 +388,12 @@ describe("what Sidekick will use", () => {
   it("says what applies and, for what does not, why, in plain words", async () => {
     const w = world();
     w.w.on("GET /api/context/applied", () => ({
-      values: {}, sources: {}, terms: [{ key: "net 30", value: "pay within 30 days" }], objectives: ["Get paid inside 30 days"],
+      capability_id: "invoice_followup", convention_entries: [], values: {}, sources: {}, terms: { "net 30": "pay within 30 days" }, objectives: [{ entry_id: "e7", key: "", value: "Get paid inside 30 days", level: "global", ref: "" }],
       applied: [{ entry_id: "e1", key: "followup.owner", value: "Dana", level: "global", ref: "", effect: "New follow-ups are given to Dana.", used_for: "owner" }],
       skipped: [
         { entry_id: "e2", reason: "overridden" }, { entry_id: "e3", reason: "contradicted_by_evidence" }, { entry_id: "e4", reason: "fact_not_settable" },
         { entry_id: "e5", reason: "unknown_key" }, { entry_id: "e7", reason: "scope_not_supported" }],
-      conflicts: [], discrepancies: [{ message: "You wrote net 30 but the invoice says net 45." }],
+      conflicts: [], discrepancies: [{ key: "followup.days", entry_id: "e2", you_said: 21, evidence_says: 45 }],
     }));
     await open(w);
     tab("What Sidekick will use");
@@ -401,7 +403,8 @@ describe("what Sidekick will use", () => {
     expect(screen.getByText("Not used: the application's own record says otherwise, and the record wins.")).toBeTruthy();
     expect(screen.getByText("Not used: this is read from the application.")).toBeTruthy();
     expect(screen.getAllByText("Not used: not used by this workflow.")).toHaveLength(2);
-    expect(screen.getByText(/the invoice says net 45/)).toBeTruthy();
+    expect(screen.getByText(/For “Days until it is due” you said 21, but the application's own record says 45/)).toBeTruthy();
+    expect(within(screen.getByRole("heading", { name: "Your objectives in use" }).nextElementSibling as HTMLElement).getByText(/Get paid inside 30 days/)).toBeTruthy();
     expect(within(screen.getByRole("heading", { name: "Your words in use" }).nextElementSibling as HTMLElement).getByText(/“net 30” means “pay within 30 days”/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^In this application/), { target: { value: "invoices" } });
     await waitFor(() => expect(last(w, "GET /api/context/applied").search).toBe("?capability=invoice_followup&app_id=invoices"));
@@ -472,7 +475,7 @@ describe("import and export", () => {
 describe("your folders", () => {
   it("registers a place again with the existing flow, putting no path in any address, and can forget it", async () => {
     const w = world();
-    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "Contracts" }] }));
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "Contracts", remembered: true }], note: "" }));
     w.w.on("POST /api/context/locations/forget", () => ({ forgotten: true }));
     const client = new MockDataClient();
     const spec = { kind: "files", location: "/Users/someone/Contracts", provider: "", access_mode: "read_only", allowed_content_types: ["pdf"], allowed_schemas: [], indexing_policy: "automatic", name: "Contracts" };
@@ -500,7 +503,7 @@ describe("your folders", () => {
     const w = world({ state: stateOf(ENTRIES(), { knowledge: { engine: "builtin", pdf: false, pypdf: false, docx: true, isolated: true } }) });
     const spaced = "/Users/someone/Library/Application Support/Contracts";
     const bad = '/Users/someone/odd "name"';
-    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: spaced, label: "" }, { path: bad, label: "" }] }));
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: spaced, label: "", remembered: true }, { path: bad, label: "", remembered: true }], note: "" }));
     const client = new MockDataClient();
     const spec = { kind: "files", location: spaced, provider: "", access_mode: "read_only", allowed_content_types: [], allowed_schemas: [], indexing_policy: "automatic", name: "" };
     const propose = vi.spyOn(client, "proposeSource").mockResolvedValue({ project_id: "p", sources: [spec], assumptions: [], questions: [] });
@@ -521,7 +524,7 @@ describe("your folders", () => {
 
   it("does not confirm a place Sidekick has questions about", async () => {
     const w = world();
-    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "" }] }));
+    w.w.on("GET /api/context/locations", () => ({ locations: [{ path: "/Users/someone/Contracts", label: "", remembered: true }], note: "" }));
     const client = new MockDataClient();
     vi.spyOn(client, "proposeSource").mockResolvedValue({ project_id: "p", sources: [], assumptions: [], questions: ["Which folder do you mean?"] });
     const confirm = vi.spyOn(client, "confirmSources");
@@ -543,7 +546,7 @@ describe("where your words may go", () => {
   });
 
   it("shows an address found in the environment as not authorized, and pre-fills the form from it", async () => {
-    const w = world({ egress: { ...EGRESS(), environment: [{ name: "MODEL_URL", url: "http://models.lan:8000/v1", state: "not_authorized" }] } });
+    const w = world({ egress: { ...EGRESS(), environment: [{ name: "MODEL_URL", url: "http://models.lan:8000/v1", state: "configured, not authorized: nothing is sent to it" }] } });
     await open(w);
     tab("Where your words may go");
     expect(await screen.findByText("A model address is configured (http://models.lan:8000/v1) but NOT authorized: nothing is sent to it.")).toBeTruthy();

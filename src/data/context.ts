@@ -12,6 +12,8 @@ export interface ContextEntry {
 }
 export interface Conflict { kind: Kind; level: Level; ref: string; key: string; entry_ids: string[] }
 export type StoreState = "empty" | "ok" | "corrupt" | "newer_version" | "unreadable";
+// `GET /api/context/state` is the header (counts only); the list and the clashes come from `GET /api/context/entries`.
+// `state()` below puts them together, so the screens hold one object.
 export interface ContextState {
   state: StoreState; detail: string; revision: number; entries: ContextEntry[]; by_kind: Record<string, number>;
   limit: number; location: string; storage_note: string; conflicts: Conflict[];
@@ -19,14 +21,21 @@ export interface ContextState {
   knowledge?: { engine?: string; pdf?: boolean; pypdf?: boolean; docx?: boolean; isolated?: boolean };
 }
 
+export type KeyRole = "fact" | "preference" | "constraint" | "convention" | "objective";
+export type KeyType = "string" | "integer" | "number" | "boolean" | "string_list" | "object";
 export interface KeyDecl {
-  key: string; role: string; type: string; description: string; scopes: string[]; default?: unknown;
+  key: string; role: KeyRole; type: KeyType; description: string; scopes: string[]; default?: unknown;
   choices?: unknown[] | null; minimum?: number | null; maximum?: number | null; restrictive?: boolean; effect?: string;
 }
 export interface CapabilityDecl { capability_id: string; title: string; summary: string; terms?: unknown; keys: KeyDecl[] }
 export interface FieldDecl { name: string; type: string; required?: boolean; choices?: string[] | null }
 export interface CollectionDecl { name: string; fields: FieldDecl[] }
 export interface ApplicationDecl { id: string; name: string; collections: CollectionDecl[] }
+interface StateHeader {
+  state: StoreState; detail: string; revision: number; entries: number; by_kind: Record<string, number>;
+  limit: number; location: string; storage_note: string; conflicts: number; knowledge?: ContextState["knowledge"];
+}
+interface EntryList { state: { state: StoreState; detail: string }; entries: ContextEntry[]; conflicts: Conflict[] }
 export interface Declarations { capabilities: CapabilityDecl[]; applications: ApplicationDecl[]; kinds: string[]; scopes: string[] }
 
 export interface NewEntry { kind: Kind; level?: Level; ref?: string; key?: string; value?: unknown; text?: string; enabled?: boolean }
@@ -34,9 +43,11 @@ export interface Created { entry: ContextEntry; declared_by: string[]; conflicts
 
 export interface AppliedItem { entry_id: string; key: string; value?: unknown; level?: Level; ref?: string; effect?: string; used_for?: string }
 export interface SkippedItem { entry_id: string; reason: string; detail?: string }
+export interface Discrepancy { key: string; entry_id: string; you_said: unknown; evidence_says: unknown }
+export interface AppliedObjective { entry_id: string; key: string; value: unknown; level: Level; ref: string }
 export interface AppliedView {
-  values: Record<string, unknown>; sources: unknown; applied: AppliedItem[]; skipped: SkippedItem[]; conflicts: Conflict[];
-  discrepancies: unknown[]; terms: unknown; objectives: unknown;
+  capability_id?: string; values: Record<string, unknown>; sources: unknown; applied: AppliedItem[]; skipped: SkippedItem[]; conflicts: Conflict[];
+  discrepancies: Discrepancy[]; terms: Record<string, string>; objectives: AppliedObjective[];
 }
 
 export interface Pack { schema: string; count: number; digest: string; entries: unknown[] }
@@ -44,7 +55,7 @@ export interface ReviewRow { index: number; status: "new" | "conflicts" | "alrea
 export interface ImportReview { count: number; new: number; conflicts: number; already_here: number; refused: number; entries: ReviewRow[] }
 export interface Imported { added: number; ids: string[]; enabled: false; message: string }
 
-export interface Place { path: string; label: string }
+export interface Place { path: string; label: string; remembered?: boolean }
 
 export interface Endpoint { id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null }
 export interface EnvEndpoint { name: string; url: string; state: string }
@@ -117,7 +128,10 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
   }
   const json = async <T,>(method: string, path: string, body?: unknown): Promise<T> => (await raw(method, path, body)).json() as Promise<T>;
   return {
-    state: () => json<ContextState>("GET", "/api/context/state"),
+    async state() {
+      const [head, list] = await Promise.all([json<StateHeader>("GET", "/api/context/state"), json<EntryList>("GET", "/api/context/entries")]);
+      return { ...head, state: head.state, detail: head.detail, entries: Array.isArray(list.entries) ? list.entries : [], conflicts: Array.isArray(list.conflicts) ? list.conflicts : [] };
+    },
     declarations: () => json<Declarations>("GET", "/api/context/declarations"),
     create: (entry) => json<Created>("POST", "/api/context/entries", entry),
     update: (id, patch) => json("PUT", `/api/context/entries/${enc(id)}`, patch),
@@ -138,10 +152,8 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
     reviewImport: (pack) => json<ImportReview>("POST", "/api/context/import/review", { pack }),
     applyImport: (pack, indexes) => json<Imported>("POST", "/api/context/import/apply", { pack, indexes }),
     async locations() {
-      const d = await json<unknown>("GET", "/api/context/locations");
-      const list = Array.isArray(d) ? d : (d as { locations?: unknown })?.locations;
-      return (Array.isArray(list) ? list : []).map((x): Place =>
-        typeof x === "string" ? { path: x, label: "" } : { path: String((x as Place).path ?? ""), label: String((x as Place).label ?? "") }).filter((p) => p.path);
+      const d = await json<{ locations: Place[] }>("GET", "/api/context/locations");
+      return (d.locations ?? []).filter((p) => p.path && p.remembered !== false).map((p) => ({ path: String(p.path), label: String(p.label ?? "") }));
     },
     async forgetLocation(path) { await json("POST", "/api/context/locations/forget", { path }); },
     removeAll: (confirm) => json<{ removed: number }>("POST", "/api/context/remove-all", { confirm }),

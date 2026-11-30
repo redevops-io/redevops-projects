@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { scopeWords, type AppliedItem, type AppliedView, type ContextEntry, type Conflict } from "../data/context";
-import { entryWords, keyDecl, valueWords, type Env } from "./ContextShared";
+import { entryWords, humanize, keyDecl, valueWords, type Env } from "./ContextShared";
 
 // What Sidekick will use for one workflow, and why anything was left out. Read-only: the only action is to open an
 // entry for editing.
@@ -10,28 +10,6 @@ export const REASON_WORDS: Record<string, string> = {
   fact_not_settable: "this is read from the application",
   unknown_key: "not used by this workflow", wrong_kind: "not used by this workflow", scope_not_supported: "not used by this workflow", invalid_value: "not used by this workflow",
 };
-
-const said = (x: unknown): string => {
-  if (typeof x === "string") return x;
-  if (x && typeof x === "object") { const o = x as Record<string, unknown>; return String(o.message ?? o.detail ?? o.why ?? o.summary ?? o.reason ?? ""); }
-  return "";
-};
-function lines(x: unknown, pair: boolean): string[] {
-  if (!x) return [];
-  if (Array.isArray(x)) {
-    return x.map((i) => {
-      if (typeof i === "string") return i;
-      if (i && typeof i === "object") {
-        const o = i as Record<string, unknown>;
-        if (pair && (o.key ?? o.term ?? o.word) !== undefined) return `“${valueWords(o.key ?? o.term ?? o.word)}” means “${valueWords(o.value ?? o.meaning)}”`;
-        return valueWords(o.text ?? o.value ?? o.title);
-      }
-      return valueWords(i);
-    }).filter(Boolean);
-  }
-  if (typeof x === "object") return Object.entries(x as Record<string, unknown>).map(([k, v]) => (pair ? `“${k}” means “${valueWords(v)}”` : valueWords(v))).filter(Boolean);
-  return [];
-}
 
 export function ContextApplied({ env }: { env: Env }) {
   const { decl, api, state } = env;
@@ -97,9 +75,12 @@ export function ContextApplied({ env }: { env: Env }) {
         </>)}
         {view.conflicts.length > 0 && (<><h3 className="ctx-h">Entries that disagree</h3><ul>{view.conflicts.map(conflict)}</ul></>)}
         {view.discrepancies.length > 0 && (<><h3 className="ctx-h">Differences from the application's own records</h3>
-          <ul>{view.discrepancies.map((d, i) => <li key={i}>{said(d) || "Something you wrote differs from what the application's own record says."}</li>)}</ul></>)}
-        {lines(view.terms, true).length > 0 && (<><h3 className="ctx-h">Your words in use</h3><ul>{lines(view.terms, true).map((t, i) => <li key={i}>{t}</li>)}</ul></>)}
-        {lines(view.objectives, false).length > 0 && (<><h3 className="ctx-h">Your objectives in use</h3><ul>{lines(view.objectives, false).map((t, i) => <li key={i}>{t}</li>)}</ul></>)}
+          <ul>{view.discrepancies.map((d, i) => (
+            <li key={i}>{`For “${keyDecl(decl, d.key)?.description ?? humanize(d.key)}” you said ${valueWords(d.you_said)}, but the application's own record says ${valueWords(d.evidence_says)}. The record wins.`} {edit(d.entry_id)}</li>))}</ul></>)}
+        {Object.keys(view.terms ?? {}).length > 0 && (<><h3 className="ctx-h">Your words in use</h3>
+          <ul>{Object.entries(view.terms).map(([word, meaning]) => <li key={word}>{`“${word}” means “${valueWords(meaning)}”`}</li>)}</ul></>)}
+        {(view.objectives ?? []).length > 0 && (<><h3 className="ctx-h">Your objectives in use</h3>
+          <ul>{view.objectives.map((o) => <li key={o.entry_id}>{valueWords(o.value)} {edit(o.entry_id)}</li>)}</ul></>)}
       </>)}
     </div></div>
   );
