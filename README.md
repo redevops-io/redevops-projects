@@ -61,6 +61,26 @@ P9  killer demo — WhatsApp → HubSpot → Slack → Stripe through the real U
 P10 package into the Projects + Sidekick install
 ```
 
+## Screens that appear only in the installed app
+
+The installed desktop app answers `GET /api/desktop` with the screens it offers. Where it does not answer (a hosted or
+sample build), none of the screens below is offered and none of their requests is made.
+
+- **Approvals, Connected agents, Applications** (`approvals`, `agents`, `applications`).
+- **Your context** (`context: true`): written for people who are not technical. *What Sidekick knows* (preferences,
+  rules, workflows you defined, objectives, your words, notes, each with an on/off switch, edit and delete; entries that
+  disagree are shown side by side), *Add or edit* (a form built from what the installed workflows declare),
+  *Workflows you define* (a form, not JSON: when something happens in an application, propose one to five steps),
+  *What Sidekick will use* (what applies to a workflow and why anything was left out), *Import and export* (a file;
+  imported entries arrive switched off), *Your folders* (remembered places; remembering gives no access),
+  *Where your words may go* (model addresses you authorize, by kind of content; only the name of the environment
+  variable that holds a key is ever sent) and *Remove everything*.
+- The **Sidekick panel** also draws the passages a reply quoted from your documents and follow-up proposals; each
+  proposed step is applied on its own, and one that needs your own look must be ticked first.
+
+The routes are documented in `docs/USER_CONTEXT_API.md` of the installed app's repository. Everything the app says is
+shown as text; no address ever carries a path or the text of an entry.
+
 ## The data seam
 
 Every view depends only on `DataClient` (`src/data/client.ts`) — never on Runtime
