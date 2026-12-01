@@ -29,6 +29,8 @@ import { Agents } from "./views/Agents";
 import { Applications } from "./views/Applications";
 import { Context } from "./views/Context";
 import { defaultDesktopApi, type DesktopApi, type DesktopFeatures } from "./data/desktop";
+import { PendingStore, badgeOf, fromListing, fromProjection } from "./data/pending";
+import { PendingProvider, useSnapshot } from "./hooks/usePending";
 import { makeClient, type DataClient } from "./data/client";
 import type { ProjectOverview, SidekickContext } from "./data/types";
 import { deployment, recallDeployment, rememberDeployment, setDeployment } from "./data/deployment";
@@ -46,13 +48,7 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
   // The installed app: asked once whether this is one. A hosted or sample deployment does not answer, and nothing changes.
   const desk = useMemo(() => (desktop !== undefined ? desktop : client ? null : defaultDesktopApi()), [client, desktop]);
   const [features, setFeatures] = useState<DesktopFeatures | null | undefined>(desk ? undefined : null);
-  const [waiting, setWaiting] = useState(0);
   useEffect(() => { let live = true; void desk?.features().then((f) => { if (live) setFeatures(f); }); return () => { live = false; }; }, [desk]);
-  useEffect(() => {
-    if (!desk || !features?.approvals) return;
-    const look = () => void desk.approvals().then((l) => setWaiting(l.waiting.length)).catch(() => { /* the screen says why */ });
-    look(); const t = setInterval(look, 10_000); return () => clearInterval(t);
-  }, [desk, features]);
   // Place comes from the URL hash (deep link / refresh), else the last place, else Today — identical in the browser and
   // the desktop shell, which just points its window at the deployment and (for deep links) sets this hash.
   const start = useMemo(() => initialRoute(typeof window === "undefined" ? "" : window.location.hash), []);
@@ -92,6 +88,17 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
   const [ready, setReady] = useState(() => recallDeployment());
   const [depRev, setDepRev] = useState(0);
   const notif = useNotifications(api, deployment.projectId, 30_000, ready);
+  // What waits for the person: ONE store and ONE polling loop for the badge, Approvals, Today, Attention and the dashboards. The installed
+  // app answers with its approval list; any other deployment may answer with the `pending` object of its priorities. Both go through the same
+  // reading, so a state means the same wherever it came from.
+  const approvalsDesk = desk && features?.approvals ? desk : null;
+  const deskStore = useMemo(() => (approvalsDesk ? new PendingStore(async () => fromListing(await approvalsDesk.approvals()), { source: "desktop" }) : null), [approvalsDesk]);
+  const hostedStore = useMemo(() => (!desk || features === null || features?.approvals === false) && !approvalsDesk && ready && api.getPriorities
+    ? new PendingStore(async () => fromProjection(await api.getPriorities!(deployment.projectId)), { source: "projection", intervalMs: 30_000 }) : null,
+  [desk, features, approvalsDesk, api, ready, depRev]);                  // eslint-disable-line react-hooks/exhaustive-deps
+  const store = deskStore ?? hostedStore;
+  const pending = useSnapshot(store);
+  useEffect(() => { if (pending.rev > 0) void notif.refresh(); }, [pending.rev]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true;
     api.listProjects().then((ps) => {
@@ -133,13 +140,13 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
   function view() {
     switch (section) {
       case "approvals": return desk && features?.approvals
-        ? <Approvals desktop={desk} item={deskItem} open={(i) => setSection("approvals", i ?? undefined)} onChanged={setWaiting} /> : notHere;
+        ? <Approvals desktop={desk} item={deskItem} open={(i) => setSection("approvals", i ?? undefined)} /> : notHere;
       case "agents": return desk && features?.agents ? <Agents desktop={desk} /> : notHere;
       case "applications": return desk && features?.applications
         ? <Applications desktop={desk} item={deskItem} open={(i) => setSection("applications", i ?? undefined)} toApprovals={() => setSection("approvals")} /> : notHere;
       case "context": return desk?.context && features?.context
         ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} /> : notHere;
-      case "today": return <Today client={api} go={setSection} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
+      case "today": return <Today client={api} go={setSection} desktop={approvalsDesk} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
       case "dashboards":
         return <Dashboards client={api} go={setSection} ask={askSidekick} initial={dashItem}
           onContext={(ref, project) => { setDashRef(ref); setDashProject(project); }} />;
@@ -162,9 +169,10 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
   }
 
   return (
+    <PendingProvider store={store} desktop={approvalsDesk}>
     <div className={`app${skOpen ? " sk-open" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
-      <Rail section={section} onNavigate={setSection} features={features} badges={{ today: notif.state?.count ?? todayCount ?? 0, approvals: waiting }} />
+      <Rail section={section} onNavigate={setSection} features={features} badges={{ today: notif.state?.count ?? todayCount ?? 0, ...(badgeOf(pending) ? { approvals: badgeOf(pending)! } : {}) }} />
       <div className="main">
         <Topbar project={overview?.project ?? null} onAsk={(t) => askSidekick(t, true)} onOpen={() => setSkOpen(true)}
           onDashboards={() => setSection("dashboards")} onDashboardsNow={section === "dashboards"} />
@@ -180,5 +188,6 @@ export function App({ client, desktop }: { client?: DataClient; desktop?: Deskto
         context={desk?.context && features?.context ? desk.context : null}
         openEntry={(id) => { setSection("context", id); setSkOpen(false); }} />
     </div>
+    </PendingProvider>
   );
 }

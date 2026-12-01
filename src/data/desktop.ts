@@ -2,6 +2,7 @@
 // desktop's local gate and need the session of the person who opened the app (the gate's shim adds it to same-origin
 // /api/ requests). Anywhere else `/api/desktop` does not answer, and these screens are not offered.
 import { makeContextApi, type ContextApi } from "./context";
+import type { PendingStatus } from "./pending";
 
 // `context` is the person's own context (what Sidekick knows, their documents, model addresses). It is absent from an
 // installed app that predates it, and then nothing of it is offered or requested.
@@ -14,8 +15,13 @@ export interface ApprovalCard {
   decisions: string[]; digest: string; attestation: string; technical: string; created_at: number | null; expires_at: number | null;
   changes: Pair[]; outcome: Pair[]; tables: { title: string; columns: string[]; rows: string[][] }[];
   affected: { label: string; url?: string }[]; native_note: string;
+  /** Nobody can approve it (its agent was disconnected, or its authority ended): reject is all there is. Absent in an app that predates it. */
+  requires_dismissal?: boolean;
+  /** Why, said plainly by the app. */
+  dismissal_reason?: string;
 }
-export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[] }
+/** `status` says whether `waiting` is an answer (state `ok`), what was last known (`stale`), or that there is none to give. Absent in an app that predates it. */
+export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[]; status?: PendingStatus }
 
 export interface Grantable { grant: string; meaning: string; changes: boolean }
 export interface LocalAgent { id: string; name: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
