@@ -35,7 +35,14 @@ export function NotificationToasts({ pending, onOpen, onDismiss, onDismissAll, u
     const t = setTimeout(() => setFolded(true), FOLD_AFTER_MS);
     return () => clearTimeout(t);
   }, [newest]);
-  if (!pending.length) return null;
+  if (!pending.length) {
+    // with nothing to show and what waits unknown, the "needs you" pill says so instead of disappearing (which would read as nothing)
+    return unconfirmed ? (
+      <div className="toasts folded" role="status" aria-live="off" aria-label="Items that need you">
+        <span className="toast chip unknown"><span className="dot" aria-hidden="true" />Can't tell what needs you</span>
+      </div>
+    ) : null;
+  }
   if (folded) {
     return (
       <div className="toasts folded" role="status" aria-live="off" aria-label="Items that need you">

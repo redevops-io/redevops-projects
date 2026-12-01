@@ -271,17 +271,29 @@ export const SIDEKICK_TIMEOUT_MS = 120_000;
 async function request(url: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  try { return await fetch(url, { ...init, signal: ctl.signal }); }
-  catch (e) {
+  try {
+    const r = await fetch(url, { ...init, signal: ctl.signal });
+    if (typeof r.text !== "function" || r.status === 204 || r.status === 304) return r;
+    // the body is read inside the time limit: an answer that starts and never ends must not leave a screen waiting for ever
+    const body = await r.text();
+    return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+  } catch (e) {
     if ((e as Error)?.name === "AbortError") throw new TodayApiError(0, "timeout", "The runtime took too long to answer.");
     throw new TodayApiError(0, "network", "Can't reach the runtime.");
   } finally { clearTimeout(timer); }
 }
+/** An answer that is not what it claims to be is a failure with plain words, never the parser's own. */
+async function read<T>(r: Response): Promise<T> {
+  try { return (await r.json()) as T; }
+  catch { throw new TodayApiError(r.status, "unreadable", "The app's answer could not be read."); }
+}
 async function failure(r: Response, path: string): Promise<TodayApiError> {
-  let code = "error", msg = `Projects API ${path} → ${r.status}`;
+  let code = "error", msg = `The app answered with error ${r.status}.`;
+  void path;
   try {
     const d = (await r.json())?.detail;
-    if (typeof d === "string" && d) msg = d;
+    if (r.status >= 500 && typeof d === "string") msg = "The app had an internal error.";
+    else if (typeof d === "string" && d) msg = d;
     else if (d && typeof d === "object") { code = d.error ?? d.code ?? code; msg = d.detail ?? d.message ?? msg; }
   } catch { /* keep the generic message */ }
   return new TodayApiError(r.status, code, msg);
@@ -312,7 +324,7 @@ export class HttpDataClient implements DataClient {
   private async get<T>(path: string): Promise<T> {
     const r = await request(this.base.replace(/\/$/, "") + path, { headers: { Accept: "application/json" } });
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   listProjects() { return this.get<ProjectRef[]>("/api/projects"); }
   getOverview(id: string) { return this.get<ProjectOverview>(`/api/projects/${id}/overview`); }
@@ -334,7 +346,7 @@ export class HttpDataClient implements DataClient {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     }, timeoutMs);
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   // Today calls carry a per-tab session id so an anonymous demo gets its own sandbox ledger server-side.
   private session = newSession();
@@ -344,7 +356,7 @@ export class HttpDataClient implements DataClient {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   getToday(id: string) { return this.today<TodayFeed>("GET", `/api/projects/${id}/today`); }
   getTodayItem(id: string, itemId: string, o: TodayItemOptions = {}) {

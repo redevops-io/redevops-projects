@@ -5,7 +5,7 @@ import type { Section } from "../components/Rail";
 import { classifyConnectionError, type DataClient } from "../data/client";
 import type { DashAction, DashCatalog, NotOffered, DashDrill, DashFilters, DashLayout, DashPanel, DashRow, DashSource, DashView, Dashboard, MatrixRow } from "../data/dashboards";
 import type { Health } from "../data/types";
-import { approvalItemOf, namesApproval } from "../data/pending";
+import { approvalItemOf, askedBy, cardNamed, cannotTell, namesApproval } from "../data/pending";
 import { usePending } from "../hooks/usePending";
 import { PendingNotice } from "../components/PendingNotice";
 
@@ -259,6 +259,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
       {problem && <div className="dash-banner bad"><span role="alert">{problem}</span> <button className="btn sm" onClick={() => { load(); void store?.refresh(); }}>Try again</button></div>}
       {dash?.empty && <div className="card"><div className="bd dash-empty">{dash.empty}{dash.sources.filter((s) => s.remedy).map((s) => <div key={s.id} className="s">{s.label}: {s.remedy}</div>)}</div></div>}
 
+      {dash && cannotTell(pending) && <div className="dash-banner" role="status">Any number below about what waits for a person was read earlier or cannot be confirmed: it may be out of date.</div>}
       {dash && (
         <div className="dash-grid" aria-busy={loading}>
           {panels.filter((p) => customize || !hidden.has(p.id)).map((p, i) => (
@@ -396,13 +397,13 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
                     <tbody>
                       {data.records.map((r) => (
                         <tr key={`${r.source}:${r.id}`}>
-                          <td>{r.title || r.id}</td>
+                          <td>{r.title || r.id}{cardNamed([r.ref], pending.cards) ? <div className="s">asked by {askedBy(cardNamed([r.ref], pending.cards)!)}</div> : null}</td>
                           <td>{r.status.replace(/_/g, " ").toLowerCase() || "—"}</td>
                           {cols.map((c) => { const v = r.fields[c]; return <td key={c}>{v === null || v === undefined || v === "" ? "—" : typeof v === "number" ? exact(v) : String(v)}</td>; })}
                           <td className="tnum">{when(r.at)}</td>
                           <td className="mono ref">{r.ref}</td>
                           <td className="r">{desktop && namesApproval([r.ref])
-                            ? <button className="btn sm" aria-label={`Open in Approvals: ${r.title || r.id}`} onClick={() => go("approvals", approvalItemOf([r.ref], pending.cards) ?? undefined)}>Open in Approvals</button>
+                            ? <button className="btn sm" aria-label={`Open in Approvals: ${r.title || r.id}${cardNamed([r.ref], pending.cards) ? `, asked by ${askedBy(cardNamed([r.ref], pending.cards)!)}` : ""}`} onClick={() => go("approvals", approvalItemOf([r.ref], pending.cards) ?? undefined)}>Open in Approvals</button>
                             : safeHref(r.url) ? <a href={safeHref(r.url)} target="_blank" rel="noreferrer noopener" aria-label={`Open ${r.title || r.id} in its application`}>Open ↗</a> : null}</td>
                         </tr>
                       ))}

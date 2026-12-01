@@ -474,6 +474,8 @@ a.chiplink{display:inline-block;text-decoration:none}
 .sk-blocked ul{margin:4px 0 0;padding-left:18px}
 
 /* what waits for the person (data/pending.ts): rows that carry a pill and a button wrap instead of pushing the page wider than a phone */
+.healthpill{display:inline-block;max-width:100%}
+@media(max-width:820px){.topbar>.healthpill{flex:1 1 100%;order:4}}
 .row.wrap{flex-wrap:wrap}
 .row.wrap .grow{flex:1 1 13rem}
 .pending-notice{margin:0 0 10px}

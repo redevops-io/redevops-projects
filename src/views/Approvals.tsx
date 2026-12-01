@@ -140,8 +140,14 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
       <PendingNotice pending={pending} onRetry={retry} />
       {reread.failed && !cannotTell(pending) && card && <div className="banner warn" role="status">I could not read this again just now, so what is below may be out of date. <button className="btn sm" onClick={retry}>Try again</button></div>}
       {changed && <div className="banner warn" role="alert">What is proposed here changed while it was open. Review it again before you decide.</div>}
-      {pending.state === "forbidden" ? null : !card ? (reread.failed
-        ? <CouldNotLoad what="this approval" meaning="so I cannot tell what it asks or whether it still waits" onRetry={retry} />
+      {pending.state === "forbidden" ? null : !card ? (reread.failed && (reread.error as { status?: number } | null)?.status === 404 && pending.state === "ok"
+        ? <div className="card" role="alert"><div className="bd">
+            <div className="t">There is no approval with this address.</div>
+            <div className="s">The link may be old, or the record has been removed since it was decided. Nothing was changed by opening it. What waits now is listed under All approvals.</div>
+            <div className="actions"><button className="btn sm" onClick={back}>All approvals</button><button className="btn sm" onClick={retry}>Try again</button></div>
+          </div></div>
+        : reread.failed
+        ? <CouldNotLoad what="this approval" meaning="so I cannot tell what it asks or whether it still waits" error={reread.error} onRetry={retry} />
         : <div className="placeholder" role="status">Loading…</div>) : (
         <>
           <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><h1 className="h">{card.title}</h1></div>

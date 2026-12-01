@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import { deployment } from "../data/deployment";
 import type { Authorize, ContextApi, ContextState, Egress, Endpoint, Place } from "../data/context";
@@ -15,10 +17,13 @@ export function ContextPlaces({ api, client, knowledge }: { api: ContextApi; cli
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  const [broken, setBroken] = useState<unknown>(null);
+  // a list that could not be read is not an empty one: it is never drawn as "No folder is remembered"
   const load = useCallback(async () => {
-    try { setPlaces(await api.locations()); setError(null); } catch (e) { setError((e as Error).message); setPlaces([]); }
+    try { setPlaces(await api.locations()); setError(null); setBroken(null); } catch (e) { setBroken(e); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken !== null, load);
 
   // The existing way to give access: Sidekick reads the place back from the sentence, then it is confirmed. The place
   // is only ever in a request body, never in an address.
@@ -47,7 +52,8 @@ export function ContextPlaces({ api, client, knowledge }: { api: ContextApi; cli
       {knowledge && typeof knowledge.pdf === "boolean" && <p className="s">Documents: {knowledge.pdf ? "PDF supported" : "PDF not available in this build"}.</p>}
       <div aria-live="polite">{message && <p className="ctx-note">{message}</p>}</div>
       {error && <p role="alert" className="ctx-err">{error}</p>}
-      {!places ? <div className="placeholder" role="status">Loading…</div> : places.length === 0 ? <div className="placeholder">No folder is remembered.</div> : places.map((p) => (
+      {broken !== null && <CouldNotLoad what="the remembered folders" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={() => void load()} />}
+      {!places ? (broken === null && <div className="placeholder" role="status">Loading…</div>) : places.length === 0 ? <div className="placeholder">No folder is remembered.</div> : places.map((p) => (
         <div className="row" key={p.path}>
           <div className="grow"><div className="t">{p.label || p.path}</div>{p.label && <div className="s ctx-path">{p.path}</div>}</div>
           {asking === p.path ? (
@@ -92,10 +98,12 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const [revoking, setRevoking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
-    try { setEg(await api.egress()); setError(null); } catch (e) { setError((e as Error).message); }
+    try { setEg(await api.egress()); setError(null); setBroken(null); } catch (e) { setBroken(e); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken !== null, load);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault(); setError(null); setMessage(null);
@@ -129,7 +137,8 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       <div className="card"><div className="hd"><h2 className="eyebrow">Where your words may go</h2></div><div className="bd">
         <div aria-live="polite">{message && <p className="ctx-note">{message}</p>}</div>
         {error && <p role="alert" className="ctx-err">{error}</p>}
-        {!eg ? <div className="placeholder" role="status">Loading…</div> : (<>
+        {broken !== null && <CouldNotLoad what="where your words may go" meaning="so it is not known whether anything leaves this computer" error={broken} onRetry={() => void load()} />}
+        {!eg ? (broken === null && <div className="placeholder" role="status">Loading…</div>) : (<>
           {eg.local_only && <p><strong>Nothing leaves this computer.</strong> No model address is authorized.</p>}
           {eg.note && <p className="s">{eg.note}</p>}
           {servingWords(eg) && <p role="status">{servingWords(eg)}</p>}

@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import type { SocialMissionView, Health } from "../data/types";
@@ -22,14 +25,11 @@ const ACTIONS: Record<string, { label: string; prompt: string; primary?: boolean
 
 export function SocialIntel({ client, ask }:
   { client: DataClient; go: (s: Section) => void; ask?: (p: string) => void }) {
-  const [data, setData] = useState<SocialMissionView | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    client.getSocialIntelligence(deployment.projectId).then(setData).catch((e) => setErr(String(e)));
-  }, [client]);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getSocialIntelligence(deployment.projectId), [client]);
+  const { data: data, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<SocialMissionView>(readIt, tick);
 
-  if (err) return <section className="content"><div className="placeholder">Couldn't load — {err}</div></section>;
-  if (!data) return <section className="content"><div className="placeholder">Loading social intelligence…</div></section>;
+  if (!data) return <section className="content">{loadFailed ? <CouldNotLoad what="social intelligence" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
 
   const o = data.opportunities;
   // Rendered verbatim from the projection — complaint ≠ solution-seeking ≠ purchase-intent, and UNKNOWN

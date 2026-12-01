@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
@@ -18,17 +21,13 @@ const SOURCES: { label: string; tone: "ok" | "run" | "warn" | "mut" }[] = [
 ];
 
 export function Discovery({ client, go }: { client: DataClient; go: (s: Section) => void }) {
-  const [findings, setFindings] = useState<DiscoveryFinding[] | null>(null);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getDiscovery(deployment.projectId), [client]);
+  const { data: findings, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<DiscoveryFinding[]>(readIt, tick);
   const [tab, setTab] = useState<Tab>("Findings");
 
-  useEffect(() => {
-    client.getDiscovery(deployment.projectId).then(setFindings);
-  }, [client]);
-
   if (!findings) {
-    return (
-      <section className="content"><div className="placeholder">Loading…</div></section>
-    );
+    return <section className="content">{loadFailed ? <CouldNotLoad what="the discovery findings" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   return (

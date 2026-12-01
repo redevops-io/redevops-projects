@@ -21,6 +21,9 @@ export interface ProjectRef {
   id: string;
   name: string;
   health: Health;
+  health_detail?: string;
+  /** what was checked: a runtime that predates it says only `health` (data/health.ts) */
+  health_check?: { state: "unchecked" | "checking" | "unavailable" | "checked"; result?: "ok" | "degraded" | "error" | null; detail?: string };
 }
 
 export type MissionState = "running" | "needs" | "scheduled" | "completed" | "failed";

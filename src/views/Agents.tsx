@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import { usePending } from "../hooks/usePending";
 import type { AgentListing, AgentSource, Connected, DesktopApi } from "../data/desktop";
 
@@ -16,13 +18,15 @@ function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }
   const [saved, setSaved] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [broken, setBroken] = useState(false);
   const load = useCallback(async () => {
     try {
       const s = await desktop.agentSources(agent);
-      setSources(s); setTicked(new Set(s.filter((x) => x.allowed).map((x) => x.source_id)));
-    } catch (e) { setSources([]); setError((e as Error).message || "That did not work."); }
+      setSources(s); setTicked(new Set(s.filter((x) => x.allowed).map((x) => x.source_id))); setBroken(false); setError(null);
+    } catch (e) { setBroken(true); setError((e as Error).message || "That did not work."); }
   }, [desktop, agent]);
   useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken, load);
 
   async function save() {
     setBusy(true); setError(null); setSaved(null);
@@ -40,7 +44,7 @@ function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }
     <fieldset className="agent-sources" aria-busy={sources === null}>
       <legend>Documents this agent may read</legend>
       <p className="s">Nothing is readable by an agent until you tick it here. The agent can then read passages of exactly the sources you tick. Your choice ends when a source is removed, when you sign out, or when the app restarts; you will have to choose again.</p>
-      {sources === null ? <p className="s" role="status">Loading…</p> : (<>
+      {sources === null ? (broken ? <p className="s">Which documents this agent may read could not be loaded. <button type="button" className="btn sm" onClick={() => void load()}>Try again</button></p> : <p className="s" role="status">Loading…</p>) : (<>
         <p className="s">May read now: {allowedNow.length ? allowedNow.join(", ") : "none"}.</p>
         {sources.length === 0 ? <p className="s">There are no documents to choose from. Add one under Connections, Data sources.</p> : (
           <div className="agent-source-list">
@@ -68,10 +72,12 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
   const [made, setMade] = useState<Connected | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
+  const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
-    try { const l = await desktop.agents(); setListing(l); } catch (e) { setError((e as Error).message); }
+    try { const l = await desktop.agents(); setListing(l); setBroken(null); } catch (e) { setBroken(e); }
   }, [desktop]);
   useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken !== null, load);
 
   const toggle = (g: string) => setTicked((t) => { const n = new Set(t); if (n.has(g)) n.delete(g); else n.add(g); return n; });
 
@@ -88,7 +94,7 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
     try { await desktop.revoke(id); void store?.refresh(); await load(); } catch (x) { setError((x as Error).message); }
   }
 
-  if (!listing) return <section className="content">{error ? <p role="alert">{error}</p> : <div className="placeholder" role="status">Loading…</div>}</section>;
+  if (!listing) return <section className="content">{broken !== null ? <CouldNotLoad what="the connected agents" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={() => void load()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   const meaning = new Map(listing.grantable.map((g) => [g.grant, g.meaning]));
   const group = (changes: boolean, legend: string) => {
     const items = listing.grantable.filter((g) => g.changes === changes);

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { AppField, DesktopApi, ImportReview, InstalledApp, OpenApp } from "../data/desktop";
 
 // Installed applications. An application is data an agent described and a person approved: it is drawn here from its
@@ -10,19 +12,20 @@ export function Applications({ desktop, item, open, toApprovals }: {
   desktop: DesktopApi; item: string | null; open: (item: string | null) => void; toApprovals: () => void;
 }) {
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
-    try { setApps(await desktop.applications()); setError(null); } catch (e) { setError((e as Error).message); }
+    try { setApps(await desktop.applications()); setBroken(null); } catch (e) { setBroken(e); }
   }, [desktop]);
   useEffect(() => { void load(); }, [load, item]);
+  useAutoRetry(broken !== null, load);
 
   if (item) return <One desktop={desktop} id={item} back={() => open(null)} toApprovals={toApprovals} />;
   return (
     <section className="content">
       <div><div className="eyebrow">Installed on this computer, after your approval</div><h1 className="h">Applications</h1></div>
-      {error && <p role="alert">{error}</p>}
       <div className="card"><div className="bd">
-        {!apps ? <div className="placeholder" role="status">Loading…</div> : apps.length === 0
+        {broken !== null && <CouldNotLoad what="the installed applications" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={() => void load()} />}
+        {!apps ? (broken === null && <div className="placeholder" role="status">Loading…</div>) : apps.length === 0
           ? <div className="placeholder">No application yet. A connected agent can propose one; it appears under Approvals.</div>
           : apps.map((a) => (
             <div className="row" key={a.app_id}>
@@ -107,10 +110,12 @@ function One({ desktop, id, back, toApprovals }: { desktop: DesktopApi; id: stri
   const [viewId, setViewId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ url: string; name: string } | null>(null);
+  const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
-    try { setApp(await desktop.application(id)); } catch (e) { setError((e as Error).message); }
+    try { setApp(await desktop.application(id)); setBroken(null); } catch (e) { setBroken(e); }
   }, [desktop, id]);
   useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken !== null, load);
 
   async function exportIt() {
     setError(null);
@@ -120,7 +125,7 @@ function One({ desktop, id, back, toApprovals }: { desktop: DesktopApi; id: stri
     } catch (e) { setError((e as Error).message); }
   }
 
-  if (!app) return <section className="content"><p><button className="btn sm" onClick={back}>All applications</button></p>{error ? <p role="alert">{error}</p> : <div className="placeholder" role="status">Loading…</div>}</section>;
+  if (!app) return <section className="content"><p><button className="btn sm" onClick={back}>All applications</button></p>{broken !== null ? <CouldNotLoad what="this application" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={() => void load()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   const d = app.definition;
   const view = d.views.find((v) => v.id === viewId) ?? d.views[0];
   const fieldsOf = (c: string) => d.state.collections.find((x) => x.name === c)?.fields ?? [];

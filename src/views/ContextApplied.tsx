@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
 import { scopeWords, type AppliedItem, type AppliedView, type ContextEntry, type Conflict } from "../data/context";
 import { entryWords, humanize, keyDecl, valueWords, type Env } from "./ContextShared";
 
@@ -19,13 +20,15 @@ export function ContextApplied({ env }: { env: Env }) {
   const [error, setError] = useState<string | null>(null);
   const byId = new Map(state.entries.map((e) => [e.id, e]));
 
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     if (!capability) return;
     let live = true;
     setError(null);
     api.applied(capability, appId).then((v) => { if (live) setView(v); }).catch((e: Error) => { if (live) { setView(null); setError(e.message); } });
     return () => { live = false; };
-  }, [api, capability, appId, state.revision, state.entries.length]);
+  }, [api, capability, appId, state.revision, state.entries.length, again]);
+  useAutoRetry(error !== null, () => setAgain((n) => n + 1));
 
   const title = (id: string, fallback: string) => { const e = byId.get(id); return e ? entryWords(e, decl).title : fallback; };
   const edit = (id: string) => byId.has(id) ? <button className="btn sm" onClick={() => env.edit(id)} aria-label={`Edit: ${title(id, "this entry")}`}>Edit</button> : null;
@@ -51,7 +54,7 @@ export function ContextApplied({ env }: { env: Env }) {
         </label>
       </div>
       <div aria-live="polite">
-        {error && <p role="alert" className="ctx-err">{error}</p>}
+        {error && <p role="alert" className="ctx-err">{error} <button type="button" className="btn sm" onClick={() => setAgain((n) => n + 1)}>Try again</button></p>}
         {!view && !error && <div className="placeholder" role="status">Loading…</div>}
       </div>
       {view && (<>

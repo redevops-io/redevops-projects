@@ -166,6 +166,8 @@ export function cardNamed(refs: readonly string[], cards: readonly ApprovalCard[
   const ref = approvalRefOf(refs);
   return cards.find((c) => (!!c.item_id && refs.includes(c.item_id)) || c.ref === ref);
 }
+/** Who asked, as the Approvals screen says it: what tells two approvals with the same title apart. */
+export const askedBy = (c: Pick<ApprovalCard, "requester_label" | "requested_by">): string => c.requester_label || c.requested_by;
 /** The Approvals route item (`<source>:<id>`) those references open; null when they name no approval this app can address. */
 export function approvalItemOf(refs: readonly string[], cards: readonly ApprovalCard[]): string | null {
   const found = cardNamed(refs, cards);
@@ -238,7 +240,13 @@ export interface StoreOptions {
   timeoutMs?: number;
 }
 
-export const POLL_MS = 8_000;
+/** The promise (docs/PENDING_DECISIONS.md, "How soon"): while the window is visible, every surface shows a change in what waits within
+ *  STATE_BOUND_MS. The poll leaves the rest of that time for the read and the screen's own follow-up read. */
+export const STATE_BOUND_MS = 10_000;
+export const POLL_MS = 5_000;
+/** While hidden the app keeps reading, slowly, so the window title and badges are not frozen. Browsers may slow or suspend timers of a
+ *  hidden page, so nothing is promised until the page is shown again, when it reads at once. */
+export const HIDDEN_POLL_MS = 30_000;
 /** A read that has not answered by then has failed: without this, a read that hangs would leave the last answer ("nothing") standing. */
 export const READ_TIMEOUT_MS = 15_000;
 
@@ -319,8 +327,14 @@ export class PendingStore {
     if (this.running > 1) return () => this.stop();
     const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
     // a tick never overtakes a read that is still running: starting one would drop the older read's answer, and with a slow app none would ever land
-    const tick = () => { if (visible() && this.inFlight === 0) void this.refresh(); };
-    const onVisible = () => tick();
+    let lastTick = this.now();
+    const tick = () => {
+      if (this.inFlight > 0 || (!visible() && this.now() - lastTick < HIDDEN_POLL_MS)) return;
+      lastTick = this.now();
+      void this.refresh();
+    };
+    // on return to the foreground: at once, even if a read is in flight (it may have been suspended with the page)
+    const onVisible = () => { if (visible()) { lastTick = this.now(); void this.refresh(); } };
     void this.refresh();
     this.timer = setInterval(tick, this.interval);
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);

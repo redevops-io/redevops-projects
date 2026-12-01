@@ -4,7 +4,9 @@ import type { Section } from "../nav";
 import { TodayApiError, classifyConnectionError, type DataClient } from "../data/client";
 import type { BatchRequest, CaptureItem, Health, TodayDetail, TodayFeed, TodayItem, TodayLifecycle, TodayRecipient, TodayState } from "../data/types";
 import { deployment } from "../data/deployment";
-import { approvalItemOf, cardNamed, cannotTell, insteadOfNothing, namesApproval } from "../data/pending";
+import { approvalItemOf, askedBy, cardNamed, cannotTell, insteadOfNothing, namesApproval } from "../data/pending";
+import { lastRead } from "../data/when";
+import { describeFailure } from "../data/failures";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
 import { PendingNotice } from "../components/PendingNotice";
@@ -95,7 +97,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     onCount?.(f.counts.needs_action ?? 0);
     return f;
   }, [client, onCount]);
-  const { data: feed, error: loadError, failed: feedFailed, reload: loadFeed } = useLiveRead<TodayFeed>(readFeed, pending);
+  const { data: feed, error: loadError, failed: feedFailed, at: feedAt, reload: loadFeed } = useLiveRead<TodayFeed>(readFeed, pending);
   const err = feedFailed ? String((loadError as Error)?.message ?? loadError) : null;
   // A runtime that is merely down comes back by itself: retry with a gentle backoff until the first load succeeds.
   useEffect(() => {
@@ -283,12 +285,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const retryAll = () => { void loadFeed(); void store?.refresh(); };
   if (err && !feed) {
     const p = classifyConnectionError(loadError);
-    const said = loadError instanceof TodayApiError ? err : "The answer could not be read.";     // never a parser's own message
+    const why = describeFailure(loadError);                                                       // never a transport's or a parser's own words
     return (
       <section className="content" role="alert"><h1 className="h">Today</h1>
         <div className="card"><div className="bd">
           <div className="t">{p.kind === "error" ? "Couldn't load Today" : p.title}</div>
-          <div className="s">{p.kind === "error" ? said : p.detail}</div>
+          <div className="s">{p.kind === "error" ? (loadError instanceof TodayApiError && loadError.code !== "error" ? err : why.cause) : p.detail}</div>
+          {p.kind !== "error" && <div className="s">What happened: {why.cause}</div>}
+          <div className="s">What you can do: {why.action}</div>
           <div className="s">So I cannot tell whether anything needs you.</div>
           <div className="actions"><button className="btn sm" onClick={retryAll}>Try again</button><span className="s">{p.retryable ? "Retrying automatically…" : "I will keep checking."}</span></div>
         </div></div>
@@ -300,8 +304,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   // The headline is the server's own words, except that it may not say "nothing needs you" while this app cannot tell what waits, while
   // the feed could not be read again, or while the app's own reading already shows something waiting.
   const instead = insteadOfNothing(pending, feedFailed);
-  const headline = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
   const unknownNow = cannotTell(pending) !== null;
+  const old = feedFailed || pending.state === "stale";            // what is listed and counted was read earlier
+  const said = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
+  const headline = feedFailed && /\d/.test(said) ? `${said} (${lastRead(feedAt)})` : said;
   /** The approval a row stands for: where it opens, and what the app's own list says about it. */
   const approvalOf = (refs: readonly string[] | undefined) => {
     const r = refs ?? [];
@@ -310,6 +316,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const openApproval = (a: NonNullable<ReturnType<typeof approvalOf>>) => (
     <div className="sec" data-testid="today-approval">
       <div className="eyebrow">Next step</div>
+      {a.card && <p className="s">Asked by {askedBy(a.card)}</p>}
       <p>{a.card?.requires_dismissal
         ? `It cannot be approved: ${a.card.dismissal_reason || "you can only dismiss it"}.`.replace(/\.\.$/, ".")
         : "Review what is proposed and decide it in Approvals. Nothing changes until you decide."}</p>
@@ -329,14 +336,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     <button className="trow" aria-current={sel === it.id} onClick={() => { setSel(it.id); setCapNote(null); }}>
       <span className="grow">
         <span className="t">{it.user_title}</span>
-        <span className="s">{it.state === "waiting" || it.state === "failed" || it.resurfaced ? (it.status_line || it.reason) : it.reason}</span>
+        <span className="s">{it.state === "waiting" || it.state === "failed" || it.resurfaced ? (it.status_line || it.reason) : it.reason}{approvalOf(it.source_refs)?.card ? ` · asked by ${askedBy(approvalOf(it.source_refs)!.card!)}` : ""}</span>
       </span>
       <span className="meta">
         {it.deadline != null && <span className="due">{due(it.deadline, feed.generated_at)}</span>}
         {approvalOf(it.source_refs)?.card?.requires_dismissal
           ? <Pill tone="bad">Needs dismissal</Pill>
           : <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>}
-        {pending.state === "stale" && approvalOf(it.source_refs) && <Pill tone="mut">Last known</Pill>}
+        {(feedFailed || (pending.state === "stale" && approvalOf(it.source_refs))) && <Pill tone="mut">Last known</Pill>}
       </span>
     </button>
     </div>
@@ -348,7 +355,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
         <div className="eyebrow">Today</div>
         <h1 className="h" aria-live="polite">{headline}</h1>
         <PendingNotice pending={pending} onRetry={retryAll} />
-        {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date. I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
+        {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date ({lastRead(feedAt)}). {describeFailure(loadError).cause} I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
         {canCapture && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
@@ -409,7 +416,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
             const visible = isDecide && budgetOn ? g.items.slice(0, BUDGET) : g.items;
             return (
               <div className="card" key={g.id}>
-                <div className="hd"><Pill tone={g.tone}>{g.title}</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{g.items.length}</span></div>
+                <div className="hd"><Pill tone={g.tone}>{g.title}</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{g.items.length}{old ? " · last known" : ""}</span></div>
                 <div className="bd">
                   {isDone && !showDone && !q
                     ? <button className="btn sm" onClick={() => setShowDone(true)}>Show {g.items.length} finished</button>

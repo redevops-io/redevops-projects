@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import { KIND_GROUPS, scopeWords, type Conflict, type ContextApi, type ContextEntry, type ContextState, type Declarations } from "../data/context";
 import { ContextApplied } from "./ContextApplied";
@@ -35,16 +37,17 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
   const [editId, setEditId] = useState<string | null>(item);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
+  const [broken, setBroken] = useState<unknown>(null);
   const reload = useCallback(async () => {
-    try { setState(await api.state()); setError(null); } catch (e) { setError((e as Error).message); }
+    try { setState(await api.state()); setError(null); setBroken(null); } catch (e) { setError((e as Error).message); setBroken(e); }
   }, [api]);
-  useEffect(() => {
-    void reload();
-    api.declarations().then(setDecl).catch((e: Error) => setError(e.message));
-  }, [api, reload]);
+  const declare = useCallback(() => api.declarations().then(setDecl).catch((e: unknown) => setBroken(e)), [api]);
+  useEffect(() => { void reload(); void declare(); }, [reload, declare]);
+  const loadAll = () => { setBroken(null); void reload(); void declare(); };
+  useAutoRetry(broken !== null && (!state || !decl), loadAll);
   useEffect(() => { if (item) { setEditId(item); setTab("form"); } }, [item]);
 
-  if (!state || !decl) return <section className="content">{error ? <p role="alert">{error}</p> : <div className="placeholder" role="status">Loading…</div>}</section>;
+  if (!state || !decl) return <section className="content">{broken !== null ? <CouldNotLoad what="your context" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={loadAll} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
 
   const locked = state.state === "corrupt" || state.state === "newer_version" || state.state === "unreadable";
   const env: Env = {

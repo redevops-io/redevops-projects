@@ -1,7 +1,8 @@
 import { Pill } from "../components/Pill";
 import type { Section } from "../components/Rail";
 import type { Health, ProjectOverview, SourceHealthState, WorkflowState } from "../data/types";
-import { cardNamed, cannotTell, insteadOfNothing } from "../data/pending";
+import { askedBy, cardNamed, cannotTell, insteadOfNothing } from "../data/pending";
+import { lastRead } from "../data/when";
 import { destinationOfItem, openAt, type Go } from "../data/destinations";
 import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
@@ -33,11 +34,12 @@ function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: 
         {rows.map((a) => {
           const isApproval = a.kind === "approval";
           const dest = destinationOfItem(a, pending.cards, approvals, "attention") ?? { section: "attention" as Section };
+          const card = isApproval ? cardNamed([a.id, ...(a.source_refs ?? [])], pending.cards) : undefined;
           return (
             <div className="row wrap" key={a.id}>
-              <div className="grow"><div className="t">{a.title}</div><div className="s">{a.reason}</div></div>
-              {isApproval && cardNamed([a.id, ...(a.source_refs ?? [])], pending.cards)?.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
-              {isApproval && pending.state === "stale" && <Pill tone="mut">Last known</Pill>}
+              <div className="grow"><div className="t">{a.title}</div><div className="s">{a.reason}{card ? ` · asked by ${askedBy(card)}` : ""}</div></div>
+              {card?.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
+              {(failed || (isApproval && pending.state === "stale")) && <Pill tone="mut">Last known</Pill>}
               <button className="btn sm pri" aria-label={isApproval ? `${a.available_actions[0] ?? "Review"}: ${a.title}` : undefined} onClick={() => openAt(go, dest)}>
                 {a.available_actions[0] ?? "Review"}
               </button>
@@ -49,10 +51,10 @@ function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: 
   );
 }
 
-export function Overview({ data, failed = false, retry, go }: { data: ProjectOverview; failed?: boolean; retry?: () => void; go: Go }) {
+export function Overview({ data, failed = false, readAt = null, retry, go }: { data: ProjectOverview; failed?: boolean; readAt?: number | null; retry?: () => void; go: Go }) {
   return (
     <section className="content">
-      <div><div className="eyebrow">{data.project.name} · {failed ? "may be out of date" : "live"}</div>
+      <div><div className="eyebrow">{data.project.name} · {failed ? `may be out of date, ${lastRead(readAt)}` : "live"}</div>
         <h1 className="h">What's happening across the whole Project</h1></div>
 
       <div className="grid2">

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { Section } from "../components/Rail";
 import type { DataClient } from "../data/client";
 import type { MissionTemplate, SidekickContext, SidekickReply, SourceProposal } from "../data/types";
@@ -104,7 +107,9 @@ function TemplateCard({ t, onConnect }: { t: MissionTemplate; onConnect: (label:
 
 export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext }) {
   const [tab, setTab] = useState<Tab>("chat");
-  const [templates, setTemplates] = useState<MissionTemplate[] | null>(null);
+  const { pending: tick } = usePending();
+  const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
+  const { data: templates, error: templatesError, failed: templatesFailed, reload: reloadTemplates, set: setTemplates } = useLiveRead<MissionTemplate[]>(readTemplates, tick);
   const [msgs, setMsgs] = useState<Msg[]>([
     { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Describe an outcome — I connect the apps, verify them, and run the work under governance." },
   ]);
@@ -113,10 +118,6 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
   const stillWorking = useStillWorking(pending > 0);
   const [pendingSource, setPendingSource] = useState<SourceProposal | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    client.getTemplates(ctx.projectId).then(setTemplates);
-  }, [client, ctx.projectId]);
 
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, stillWorking]);
 
@@ -240,7 +241,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
 
       {tab === "templates" ? (
         !templates
-          ? <div className="placeholder">Loading…</div>
+          ? (templatesFailed ? <CouldNotLoad what="the mission templates" meaning="so nothing is shown here, which does not mean there is nothing" error={templatesError} onRetry={() => void reloadTemplates()} /> : <div className="placeholder" role="status">Loading…</div>)
           : <div>{templates.map((t) => <TemplateCard key={t.id} t={t} onConnect={connectDep} />)}</div>
       ) : null}
 

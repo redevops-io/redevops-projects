@@ -2,7 +2,9 @@ import { useCallback } from "react";
 import { Pill } from "../components/Pill";
 import type { DataClient } from "../data/client";
 import type { AttentionItem, AttentionKind, Health } from "../data/types";
-import { cardNamed, cannotTell, clock, insteadOfNothing, type PendingSnapshot } from "../data/pending";
+import { askedBy, cardNamed, cannotTell, clock, insteadOfNothing, type PendingSnapshot } from "../data/pending";
+import { lastRead } from "../data/when";
+import { describeFailure } from "../data/failures";
 import { destinationOfItem, openAt, type Go } from "../data/destinations";
 import { usePending } from "../hooks/usePending";
 import { CouldNotLoad } from "../components/CouldNotLoad";
@@ -36,10 +38,10 @@ export function Attention({ client, go }: { client: DataClient; go: Go }) {
     if (!Array.isArray(a)) throw new Error("the Attention queue was not a list");
     return a;
   }, [client]);
-  const { data: items, failed, reload } = useLiveRead<AttentionItem[]>(read, pending);
+  const { data: items, error, failed, at, reload } = useLiveRead<AttentionItem[]>(read, pending);
   const retry = () => { void reload(); void store?.refresh(); };
 
-  if (!items) return <section className="content">{failed ? <CouldNotLoad what="the Attention queue" onRetry={retry} /> : "Loading…"}</section>;
+  if (!items) return <section className="content">{failed ? <CouldNotLoad what="the Attention queue" error={error} onRetry={retry} /> : "Loading…"}</section>;
 
   const stale = pending.state === "stale";
   const states = items.filter((it) => it.kind === "unavailable");
@@ -54,7 +56,7 @@ export function Attention({ client, go }: { client: DataClient; go: Go }) {
         <h1 className="h">Attention</h1>
       </div>
 
-      {failed && !words && <div className="banner warn" role="status">I could not read this queue again just now, so what is below may be out of date. I am still trying. <button className="btn sm" onClick={retry}>Try again</button></div>}
+      {failed && !words && <div className="banner warn" role="status">I could not read this queue again just now, so what is below may be out of date ({lastRead(at)}). {describeFailure(error).cause} I am still trying. <button className="btn sm" onClick={retry}>Try again</button></div>}
 
       {stale && (
         <div className="banner warn" role="status" data-testid="attention-stale">
@@ -75,18 +77,19 @@ export function Attention({ client, go }: { client: DataClient; go: Go }) {
           <div className="card" key={g.key}>
             <div className="hd">
               <Pill tone={g.tone}>{g.label}{g.key === "approval" && stale ? " · last known" : ""}</Pill>
-              <span className="eyebrow" style={{ marginLeft: "auto" }}>{group.length}</span>
+              <span className="eyebrow" style={{ marginLeft: "auto" }}>{group.length}{failed || (g.key === "approval" && stale) ? " · last known" : ""}</span>
             </div>
             <div className="bd">
               {group.map((it) => {
                 const dest = destinationOfItem(it, pending.cards, approvals, "missions");
                 const isApproval = it.kind === "approval";
-                const dismissal = isApproval && (it.requires_dismissal || cardNamed([it.id, ...(it.source_refs ?? [])], pending.cards)?.requires_dismissal);
+                const card = isApproval ? cardNamed([it.id, ...(it.source_refs ?? [])], pending.cards) : undefined;
+                const dismissal = isApproval && (it.requires_dismissal || card?.requires_dismissal);
                 return (
                   <div className="row wrap" key={it.id}>
                     <div className="grow">
                       <div className="t">{it.title}</div>
-                      <div className="s">{it.reason} · {it.consequence}</div>
+                      <div className="s">{it.reason} · {it.consequence}{card ? ` · asked by ${askedBy(card)}` : ""}</div>
                     </div>
                     {dismissal && <Pill tone="bad">Needs dismissal</Pill>}
                     {isApproval && stale && <Pill tone="mut">Last known</Pill>}

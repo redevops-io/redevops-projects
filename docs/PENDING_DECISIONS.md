@@ -28,6 +28,34 @@ only for it. An app that predates `status` sends no `status`: its list is taken 
 
 Attention rows of `kind: "unavailable"` say that a state is not an answer. They are a state, not a thing to decide.
 
+## How soon
+
+**In the installed app, while its window is visible, every surface shows a change in what waits within 10 seconds** (`STATE_BOUND_MS`).
+A change is a proposal made, approved, rejected, expired, or made dismissal-only because its agent was disconnected or its authority ended,
+and the approvals becoming unreadable or readable again. It is measured from the moment the app has done it. "Visible" includes a window
+that does not have the focus. Surfaces: the two menu badges, Today, Attention, Summary, Approvals, an open approval's detail, dashboards and
+an open drill-down, the "needs you" pill and the window title. Sidekick answers when asked, from what waits at that moment. The released
+desktop app has no tray count.
+
+**Hidden or in the background** (minimised, another tab in front): the app goes on reading about every 30 s, but a browser may slow or
+suspend a hidden page's timers, so nothing is promised until the page is shown again. **On return to the foreground** it reads at once, and
+the same 10 seconds apply from that moment.
+
+The bound is about what waits for a decision. Other items that fall due with time (a reminder, a host check) follow the screens' 30-second
+re-read. A hosted deployment polls its priorities every 30 s and makes no 10-second promise. A forbidden or unsupported answer follows the
+same bound; a read that hangs is given up on after 15 s, so "cannot tell" can take up to 20 s then.
+
+**Loading has an end.** A read that has not finished, body included, within 15 s has failed. A screen then says what could not be loaded,
+what happened and what the person can do, with "Try again", and goes on trying: in the installed app a failed screen recovers within 10 s of
+the source answering again, and within 30 s where there is no pending store.
+
+## Health
+
+The top bar says one of: **Health: not checked** (no check has run), **Health: checking…** (a check is running; after 20 s it is said to be
+unavailable), **Health: unavailable** (the check could not be done, or the app could not be asked), or **Health: checked, …** with the
+result. It is green only for "checked, OK". It reads `project.health_check = {state, result, detail}`; from a runtime that predates that
+field, `health` of `ok`, `degraded` or `error` means checked and anything else means not checked.
+
 ## What the UI does with it
 
 One store (`src/data/pending.ts`, `PendingStore`), one polling loop, read by every screen through `usePending()` (`src/hooks/usePending.tsx`).
@@ -40,8 +68,9 @@ One store (`src/data/pending.ts`, `PendingStore`), one polling loop, read by eve
   when nothing was known. HTTP 401/403 is `forbidden`; 404/501 is `unsupported`. A read that has not answered within 15 s has failed. A
   deployment known only through its priorities that has never said anything and fails to answer is `unreported` (no claim); once it has said
   something, a failure is `unavailable`.
-* **Polling.** One loop, every 8 s while the page is visible (30 s for the priorities source), none while it is hidden, an immediate read when
-  the page is shown again or focused. A tick never overtakes a read still in flight. Screens do not poll the list.
+* **Polling.** One loop: every 5 s while the page is visible (30 s for a hosted deployment's priorities source), every 30 s while it is hidden,
+  and at once when it is shown again or focused. A tick never overtakes a read still in flight; a return to the page does not wait for one.
+  Screens do not poll the list.
 * **Screens that show a server projection** (Today, Attention, Summary and the health pill, the mission list, an approval's detail) use
   `useLiveRead` (`src/hooks/useLiveRead.ts`): read when the screen opens, again whenever what is known about what waits changes (`rev`), on a
   30 s timer while visible, and after a failed read at each of the store's readings until one succeeds. The newest read wins. A failed read
@@ -62,7 +91,9 @@ One store (`src/data/pending.ts`, `PendingStore`), one polling loop, read by eve
 
 | screen | what it shows |
 |---|---|
-| menu badge (Today and Approvals) | the count, or `?` with the sentence above as its accessible name; nothing when `ok` and empty. The window title is `(?)` while unknown. On a narrow window the badge sits on the corner of the icon. |
+| menu badge (Today and Approvals) | the count, or `?` with the sentence above as its accessible name; nothing when `ok` and empty. It does not disappear when the app cannot be asked: not even when the app cannot say what it offers. The window title is `(?)` while unknown. On a narrow window the badge sits on the corner of the icon. |
+| the "needs you" pill | the count; "N last known" or "Can't tell what needs you" while unknown (it does not disappear) |
+| rows that stand for an approval | also say who asked (`asked by …`), which with the id is what tells two equal titles apart; each opens exactly that approval. A link to an approval that does not exist says so. |
 | Approvals | the list from the store; approvals that can no longer be approved are listed apart ("Needs dismissal"). For a state that is not an answer: the sentence, "Try again", and no "nothing is waiting"; for `stale`, the list labelled last known. |
 | an approval's detail | read again while open. A card that needs dismissal offers Reject only and says rejecting dismisses it. If the digest changes while open, the person is told and an earlier tick is taken back. |
 | Attention | a group for `unavailable` rows, worded from the state; for `stale`, a banner with the time and each approval labelled last known; an approval row opens Approvals on that item (`#/approvals/<source>:<id>`), or Missions only where there is no Approvals screen |

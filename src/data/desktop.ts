@@ -45,8 +45,11 @@ export interface OpenApp { app_id: string; version: number; installed_by: string
 export interface ImportReview { name: string; digest: string; rows: Pair[]; technical: string }
 
 export class DesktopError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code?: string) { super(message); }
 }
+
+/** Whether this page is the installed app's own: only the app's local gate adds its session script to the page. */
+export const runningInInstalledApp = (): boolean => typeof document !== "undefined" && !!document.querySelector('script[src$="local-capability-shim.js"]');
 
 export interface DesktopApi {
   features(): Promise<DesktopFeatures | null>;
@@ -82,28 +85,45 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     const timer = ctl ? setTimeout(() => ctl.abort(), READ_LIMIT_MS) : null;
     try {
       r = await doFetch(`${root}${path}`, body === undefined ? { signal: ctl!.signal } : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    } catch { throw new DesktopError(0, "Can't reach the app."); }
+      if (ctl && typeof r.text === "function" && r.status !== 204) {           // a read is bounded including its body
+        const text = await r.text();
+        r = new Response(text, { status: r.status, statusText: r.statusText, headers: r.headers });
+      }
+    } catch { throw ctl?.signal.aborted ? new DesktopError(0, "The app did not answer in time.", "timeout") : new DesktopError(0, "Can't reach the app."); }
     finally { if (timer) clearTimeout(timer); }
     if (!r.ok) {
-      let said = `The app answered ${r.status}.`;
-      try { const d = (await r.json())?.detail ?? {}; said = (typeof d === "string" ? d : d.detail || d.message) || said; } catch { /* keep it */ }
+      let said = `The app answered with error ${r.status}.`;
+      // the app's own refusal words are kept; a framework's bare "Internal Server Error" or "Not Found" is not shown to a person
+      try {
+        const d = (await r.json())?.detail ?? {};
+        const words = typeof d === "string" ? (r.status >= 500 || /^(not found|internal server error)$/i.test(d) ? "" : d) : d.detail || d.message;
+        said = words || said;
+      } catch { /* keep it */ }
       throw new DesktopError(r.status, said);
     }
     return r;
   }
-  const get = async <T,>(path: string, body?: unknown, method?: string): Promise<T> => (await raw(path, body, method)).json() as Promise<T>;
+  const get = async <T,>(path: string, body?: unknown, method?: string): Promise<T> => {
+    const r = await raw(path, body, method);
+    try { return (await r.json()) as T; }
+    catch { throw new DesktopError(r.status, "The app's answer could not be read.", "unreadable"); }
+  };
   return {
     // null means "this is not the installed app": the route does not exist, or something else answers there. A question that could not be
     // asked (no answer, a refusal, a server error, a garbled answer) throws, so that it is asked again instead of being remembered as "no".
     async features() {
-      let r: Response;
-      try { r = await doFetch(`${root}/api/desktop`, {}); } catch { throw new DesktopError(0, "Can't reach the app."); }
-      if (r.status === 404 || r.status === 501) return null;
-      if (!r.ok) throw new DesktopError(r.status, "The app could not say what it offers.");
-      if ((r.headers.get("content-type") ?? "").includes("text/html")) return null;            // a static site's page, not the app
-      let f: Partial<DesktopFeatures> | null;
-      try { f = await r.json(); } catch { throw new DesktopError(0, "The app's answer could not be read."); }
-      return typeof f?.approvals === "boolean" ? (f as DesktopFeatures) : null;
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), READ_LIMIT_MS);
+      try {
+        let r: Response;
+        try { r = await doFetch(`${root}/api/desktop`, { signal: ctl.signal }); } catch { throw new DesktopError(0, "Can't reach the app."); }
+        if (r.status === 404 || r.status === 501) return null;
+        if (!r.ok) throw new DesktopError(r.status, "The app could not say what it offers.");
+        if ((r.headers.get("content-type") ?? "").includes("text/html")) return null;            // a static site's page, not the app
+        let f: Partial<DesktopFeatures> | null;
+        try { f = await r.json(); } catch { throw new DesktopError(0, "The app's answer could not be read.", "unreadable"); }
+        return typeof f?.approvals === "boolean" ? (f as DesktopFeatures) : null;
+      } finally { clearTimeout(timer); }
     },
     approvals: () => get<ApprovalListing>("/api/approvals"),
     approval: (source, id) => get<ApprovalCard>(`/api/approvals/${enc(source)}/${enc(id)}`),

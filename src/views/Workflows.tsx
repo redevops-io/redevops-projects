@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
@@ -49,16 +52,14 @@ const SOURCE_PILLS: { name: string; tone: "ok" | "warn" }[] = [
 ];
 
 export function Workflows({ client }: { client: DataClient; go: (s: Section) => void }) {
-  const [workflows, setWorkflows] = useState<WorkflowSummary[] | null>(null);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getWorkflows(deployment.projectId), [client]);
+  const { data: workflows, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<WorkflowSummary[]>(readIt, tick);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<(typeof DETAIL_TABS)[number]>("Overview");
 
-  useEffect(() => {
-    client.getWorkflows(deployment.projectId).then(setWorkflows);
-  }, [client]);
-
   if (!workflows) {
-    return <section className="content"><div className="placeholder">Loading…</div></section>;
+    return <section className="content">{loadFailed ? <CouldNotLoad what="the workflows" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   const selected = selectedId ? workflows.find((w) => w.id === selectedId) ?? null : null;
