@@ -4,6 +4,11 @@ import type { Section } from "../nav";
 import { TodayApiError, classifyConnectionError, type DataClient } from "../data/client";
 import type { BatchRequest, CaptureItem, Health, TodayDetail, TodayFeed, TodayItem, TodayLifecycle, TodayRecipient, TodayState } from "../data/types";
 import { deployment } from "../data/deployment";
+import type { ApprovalCard, DesktopApi } from "../data/desktop";
+import { approvalRefOf, cannotTell, itemOf } from "../data/pending";
+import { usePending } from "../hooks/usePending";
+import { ApprovalActions, Facts } from "../components/ApprovalActions";
+import { PendingNotice } from "../components/PendingNotice";
 
 // Today — the default landing (CONTROL_SURFACES_UX plan §3). One ranked queue of what needs a human, in
 // domain language, with the next safe action beside it. Every state, priority, approval and digest is rendered
@@ -56,7 +61,47 @@ function Stepper({ lc, failed }: { lc: TodayLifecycle; failed: boolean }) {
   );
 }
 
-export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
+// An approval that waits for the person, inside Today: the same card, facts, confirmation and buttons as in Approvals (one component), so it
+// can be decided where it is seen. A card nobody can approve any more offers a dismissal and nothing else.
+function ApprovalBlock({ desktop, approvalRef, go, done }: { desktop: DesktopApi; approvalRef: string; go: (s: Section, item?: string) => void; done: (text: string) => void }) {
+  const { pending } = usePending();
+  const known = pending.cards.find((c) => c.ref === approvalRef) ?? null;
+  const [card, setCard] = useState<ApprovalCard | null>(known);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [source, id] = approvalRef.split("/");
+  useEffect(() => {
+    let live = true;
+    setCard((c) => (c && c.ref === approvalRef ? c : known)); setProblem(null);
+    desktop.approval(source, id).then((c) => { if (live) setCard(c); }).catch((e) => { if (live) setProblem((e as Error).message); });
+    return () => { live = false; };
+  }, [desktop, approvalRef]);                                 // eslint-disable-line react-hooks/exhaustive-deps
+  const item = itemOf(approvalRef);
+  return (
+    <div className="sec" data-testid="today-approval">
+      <div className="eyebrow">{card?.requires_dismissal && card.waiting ? "Needs dismissal" : "Your decision"}</div>
+      {problem && !card && <div className="banner warn" role="alert">{problem}</div>}
+      {card && (
+        <>
+          {card.changes.length > 0 && <Facts rows={card.changes.slice(0, 3)} label="What is proposed" />}
+          {card.changes.length > 3 && <details><summary>All {card.changes.length} details of what is proposed</summary><Facts rows={card.changes.slice(3)} label="More of what is proposed" /></details>}
+          <ApprovalActions desktop={desktop} card={card} onCard={(c) => { setCard(c); if (!c.waiting) done(`${c.title}: ${c.state_words}.`); }} />
+          {!card.waiting && <p role="status"><strong>{card.state_words}</strong></p>}
+        </>
+      )}
+      <div className="actions"><button className="btn sm" onClick={() => go("approvals", item ?? undefined)}>Open in Approvals</button></div>
+    </div>
+  );
+}
+
+// The headline is the server's, verbatim, except in one case: it says "nothing needs you" while this app's own reading of the approvals is that it
+// cannot tell (a read that failed after the feed was read). Then the app says what it knows.
+function headline(said: string, pending: Parameters<typeof cannotTell>[0]): string {
+  const w = cannotTell(pending);
+  return w && /^nothing needs you/i.test(said) ? `${w.headline}.` : said;
+}
+
+export function Today({ client, go, desktop = null, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; desktop?: DesktopApi | null; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
+  const { pending } = usePending();
   const [feed, setFeed] = useState<TodayFeed | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -97,6 +142,9 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     } catch (e) { if (live.current) { setErr(String((e as Error).message ?? e)); setLoadError(e); } return null; }
   }, [client, onCount]);
   useEffect(() => { void loadFeed(); }, [loadFeed]);
+  // The feed is read again when what waits for the person changes (their own decision, a new proposal, a state that stopped being an answer).
+  const seenRev = useRef(pending.rev);
+  useEffect(() => { if (pending.rev !== seenRev.current) { seenRev.current = pending.rev; void loadFeed(); } }, [pending.rev, loadFeed]);
   // A runtime that is merely down comes back by itself: retry with a gentle backoff until the first load succeeds.
   useEffect(() => {
     if (feed || !err || !classifyConnectionError(loadError).retryable) return;
@@ -307,7 +355,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       </span>
       <span className="meta">
         {it.deadline != null && <span className="due">{due(it.deadline, feed.generated_at)}</span>}
-        <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>
+        {(() => {
+          const aref = approvalRefOf(it.source_refs), acard = aref ? pending.cards.find((c) => c.ref === aref) : undefined;
+          if (acard?.requires_dismissal) return <><Pill tone="bad">Needs dismissal</Pill>{pending.state === "stale" && <Pill tone="mut">Last known</Pill>}</>;
+          return <>
+            <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>
+            {aref && pending.state === "stale" && <Pill tone="mut">Last known</Pill>}
+          </>;
+        })()}
       </span>
     </button>
     </div>
@@ -317,7 +372,8 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     <section className="content today">
       <div>
         <div className="eyebrow">Today</div>
-        <h1 className="h" aria-live="polite">{feed.headline}</h1>
+        <h1 className="h" aria-live="polite">{headline(feed.headline, pending)}</h1>
+        <PendingNotice pending={pending} />
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
         {canCapture && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
@@ -371,7 +427,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               {batchNote.token && <> <button className="btn sm" onClick={() => void undoBatch(batchNote.token!)}>Undo</button></>}</div>
           )}
           {allItems.length > 0 && items.length === 0 && <div className="card"><div className="bd">No items match “{query.trim()}”. <button className="btn sm" onClick={() => setQuery("")}>Clear</button></div></div>}
-          {allItems.length === 0 && <div className="card"><div className="bd">Nothing needs you right now.</div></div>}
+          {allItems.length === 0 && <div className="card"><div className="bd">{cannotTell(pending) ? `${cannotTell(pending)!.headline}. Nothing is shown as waiting, and nothing is shown as clear.` : "Nothing needs you right now."}</div></div>}
           {grouped.map((g) => {
             if (!g.items.length) return null;
             const isDone = g.id === "done", isDecide = g.id === "decide";
@@ -424,8 +480,15 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               <div className="bd">
                 <div className="hd"><h2 className="dt">{it.user_title}</h2></div>
                 <div className="sec"><div className="eyebrow">Why this matters</div><p>{it.reason}</p></div>
-                <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
-                <p className="s">This item comes from a connected product. Use the buttons on the item to act on it there.</p>
+                {(() => {
+                  const aref = approvalRefOf(it.source_refs);
+                  return aref && desktop
+                    ? <ApprovalBlock desktop={desktop} approvalRef={aref} go={go} done={(text) => setCapNote({ tone: "ok", text })} />
+                    : <>
+                      <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
+                      <p className="s">This item comes from a connected product. Use the buttons on the item to act on it there.</p>
+                    </>;
+                })()}
               </div>
             ) : <div className="bd placeholder" role="status">Select an item.</div>;
           })() : !detail && note ? (
@@ -479,6 +542,8 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
                 </div>
               ) : detail.kind === "reminder" ? (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>Do it, then mark it done.</p></div>
+              ) : approvalRefOf(detail.source_refs) && desktop ? (
+                <ApprovalBlock desktop={desktop} approvalRef={approvalRefOf(detail.source_refs)!} go={go} done={(text) => setCapNote({ tone: "ok", text })} />
               ) : (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>{detail.next_action.plain_language_label}</p>
                   <div className="s">This comes from a cross-app signal; resolve it where it originates.</div></div>

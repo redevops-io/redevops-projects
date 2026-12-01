@@ -23,6 +23,8 @@ export interface DataClient {
   getMissionDetail(projectId: string, missionId: string): Promise<MissionDetail>;
   getWorkflows(projectId: string): Promise<WorkflowSummary[]>;
   getAttention(projectId: string): Promise<AttentionItem[]>;
+  /** The deployment's cross-app "what needs me" answer. Only its `pending` object (what waits for the person, and whether that is known) is read here. */
+  getPriorities?(projectId: string): Promise<{ pending?: unknown }>;
   getDiscovery(projectId: string): Promise<DiscoveryFinding[]>;
   getApps(projectId: string): Promise<AppCapability[]>;
   getSources(projectId: string): Promise<ContextSource[]>;
@@ -86,6 +88,7 @@ export class MockDataClient implements DataClient {
   async getMissionDetail(_p: string, missionId: string) { return mock.missionDetail(missionId); }
   async getWorkflows() { return mock.WORKFLOWS; }
   async getAttention() { return mock.ATTENTION; }
+  async getPriorities() { return {}; }                    // the sample has no pending reader: it says nothing about what waits
   async getDiscovery() { return mock.DISCOVERY; }
   // Live connection set so Connect updates apps + template readiness standalone too.
   private connected = new Set<string>(["whatsapp_business", "hubspot", "slack", "stripe", "polar"]);
@@ -317,6 +320,7 @@ export class HttpDataClient implements DataClient {
   getMissionDetail(id: string, mid: string) { return this.get<MissionDetail>(`/api/projects/${id}/missions/${mid}`); }
   getWorkflows(id: string) { return this.get<WorkflowSummary[]>(`/api/projects/${id}/workflows`); }
   getAttention(id: string) { return this.get<AttentionItem[]>(`/api/projects/${id}/attention`); }
+  getPriorities(id: string) { return this.get<{ pending?: unknown }>(`/api/projects/${id}/priorities`); }
   getDiscovery(id: string) { return this.get<DiscoveryFinding[]>(`/api/projects/${id}/discovery`); }
   getApps(id: string) { return this.get<AppCapability[]>(`/api/projects/${id}/apps`); }
   getSources(id: string) { return this.get<ContextSource[]>(`/api/projects/${id}/sources`); }

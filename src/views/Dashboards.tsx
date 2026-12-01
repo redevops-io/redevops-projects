@@ -5,6 +5,8 @@ import type { Section } from "../components/Rail";
 import { classifyConnectionError, type DataClient } from "../data/client";
 import type { DashAction, DashCatalog, NotOffered, DashDrill, DashFilters, DashLayout, DashPanel, DashRow, DashSource, DashView, Dashboard, MatrixRow } from "../data/dashboards";
 import type { Health } from "../data/types";
+import { usePending } from "../hooks/usePending";
+import { PendingNotice } from "../components/PendingNotice";
 
 // Dashboards — analytical projections the runtime computed over what is connected. This view decides nothing: every
 // number, status, freshness and "not known" is rendered as the runtime sent it; a click on a number lists the records
@@ -104,6 +106,11 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
       .finally(() => { if (mine === seq.current) setLoading(false); });
   }, [client, id, filters]);
   useEffect(() => { load(); }, [load]);
+  // "Waiting for a person" is read from the same pending state as the menu badge: when what waits changes (a decision, a new proposal, a state
+  // that is no longer an answer) the dashboard is read again, instead of showing the number it had at the last refresh.
+  const { pending } = usePending();
+  const seenRev = useRef(pending.rev);
+  useEffect(() => { if (pending.rev !== seenRev.current) { seenRev.current = pending.rev; if (id) load(true); } }, [pending.rev]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { onContext?.(id ? `dashboard:${id}${drill ? `#${drill.key}` : ""}` : undefined, filters.project ?? ""); }, [id, drill, filters.project]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -187,6 +194,8 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
           <button className="btn sm" onClick={() => load(true)} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
         </div>
       </div>
+
+      <PendingNotice pending={pending} />
 
       <div className="dash-tabs" role="tablist" aria-label="Dashboards">
         {catalog.dashboards.map((d) => (
