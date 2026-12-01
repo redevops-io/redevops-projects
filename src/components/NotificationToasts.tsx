@@ -19,8 +19,10 @@ export const FOLD_AFTER_MS = 8000;
 
 // In-app only (native/desktop notifications come later, with the same content-free rule for lock screens).
 // Shows the few newest actionable items; "Open" jumps to Today with that item selected.
-export function NotificationToasts({ pending, onOpen, onDismiss, onDismissAll }: {
+export function NotificationToasts({ pending, onOpen, onDismiss, onDismissAll, unconfirmed = false }: {
   pending: TodayNotification[]; onOpen: (n: TodayNotification) => void; onDismiss: (n: TodayNotification) => void; onDismissAll: () => void;
+  /** what waits cannot be confirmed right now: these are what was last read, and are said to be that */
+  unconfirmed?: boolean;
 }) {
   const limit = useLimit();
   // A toast announces something new; it must not keep covering the page it floats over. After a short while the stack folds into
@@ -38,7 +40,7 @@ export function NotificationToasts({ pending, onOpen, onDismiss, onDismissAll }:
     return (
       <div className="toasts folded" role="status" aria-live="off" aria-label="Items that need you">
         <button className="toast chip" onClick={() => setFolded(false)} aria-label={`${pending.length} item${pending.length === 1 ? "" : "s"} need you. Show`}>
-          <span className="dot" aria-hidden="true" />{pending.length} need{pending.length === 1 ? "s" : ""} you
+          <span className="dot" aria-hidden="true" />{unconfirmed ? `${pending.length} last known` : `${pending.length} need${pending.length === 1 ? "s" : ""} you`}
         </button>
       </div>
     );
@@ -49,7 +51,7 @@ export function NotificationToasts({ pending, onOpen, onDismiss, onDismissAll }:
       {shown.map((n) => (
         <div className="toast" key={n.key}>
           <div className="grow">
-            <div className="t">{n.resurfaced ? "Back in your queue" : n.kind === "reminder" ? "Reminder due" : "Needs you"}</div>
+            <div className="t">{unconfirmed ? "Last known, not confirmed" : n.resurfaced ? "Back in your queue" : n.kind === "reminder" ? "Reminder due" : "Needs you"}</div>
             <div className="s">{n.title}</div>
           </div>
           <button className="btn sm" onClick={() => onOpen(n)}>Open</button>

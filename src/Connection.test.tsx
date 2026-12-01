@@ -43,15 +43,19 @@ describe("Today when the runtime can't be reached", () => {
     expect(await screen.findByText("5 things need your decision.")).toBeTruthy();    // no click needed
   });
 
-  it("does not retry (or pretend) when the deployment refuses the sign-in", async () => {
+  it("does not hammer (or pretend) when the deployment refuses the sign-in, offers a retry, and recovers once the sign-in works", async () => {
     const c = new MockDataClient();
     const spy = vi.spyOn(c, "getToday").mockRejectedValue(new TodayApiError(401, "error", "nope"));
     render(<Today client={c} go={() => {}} />);
     expect(await screen.findByText("This deployment didn't accept your sign-in")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByText(/cannot tell whether anything needs you/)).toBeTruthy();
     const n = spy.mock.calls.length;
     await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
-    expect(spy.mock.calls.length).toBe(n);                                            // 401 is not a thing waiting will fix
+    expect(spy.mock.calls.length).toBe(n);                                            // no quick retry: waiting alone rarely fixes a refusal
+    spy.mockRestore();
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });            // the slow re-read of a screen left open
+    expect(await screen.findByText("5 things need your decision.")).toBeTruthy();
   });
 
   it("tells the user when the deployment is too old to have Today", async () => {

@@ -41,7 +41,11 @@ h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em}
 .nav[aria-current="true"]{background:rgba(255,255,255,.11);color:#fff}
 .nav .ic{width:18px;text-align:center;opacity:.9}
 .nav .badge{margin-left:auto;background:var(--warn);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
-@media(max-width:820px){.brand span.txt,.nav span.lbl,.nav .badge,.rgrp{display:none}}
+.nav .badge.unknown{background:var(--muted)}
+.nav{position:relative}
+@media(max-width:820px){.brand span.txt,.nav span.lbl,.rgrp{display:none}
+  /* the icon-only rail keeps its count: the badge sits on the corner of the icon */
+  .nav .badge{position:absolute;top:0;right:0;min-width:16px;text-align:center;font-size:10px;line-height:14px;padding:1px 4px}}
 .rail .foot{margin-top:auto;font-size:11px;color:#8ea3a5;padding:8px}
 @media(max-width:820px){.rail .foot{display:none}}
 
@@ -468,3 +472,9 @@ a.chiplink{display:inline-block;text-decoration:none}
 .sk-ack{background:var(--warn-wash);border-radius:8px;padding:6px 10px}
 .sk-ack p{margin:0 0 4px}
 .sk-blocked ul{margin:4px 0 0;padding-left:18px}
+
+/* what waits for the person (data/pending.ts): rows that carry a pill and a button wrap instead of pushing the page wider than a phone */
+.row.wrap{flex-wrap:wrap}
+.row.wrap .grow{flex:1 1 13rem}
+.pending-notice{margin:0 0 10px}
+.dismissal{margin:8px 0}

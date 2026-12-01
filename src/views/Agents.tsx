@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { usePending } from "../hooks/usePending";
 import type { AgentListing, AgentSource, Connected, DesktopApi } from "../data/desktop";
 
 // The agents on this computer. This is the only place an agent can be given a permission that changes something: it is
@@ -57,6 +58,7 @@ function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }
 }
 
 export function Agents({ desktop }: { desktop: DesktopApi }) {
+  const { store } = usePending();
   const [listing, setListing] = useState<AgentListing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -83,7 +85,7 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
 
   async function revoke(id: string) {
     setError(null); setConfirming(null);
-    try { await desktop.revoke(id); await load(); } catch (x) { setError((x as Error).message); }
+    try { await desktop.revoke(id); void store?.refresh(); await load(); } catch (x) { setError((x as Error).message); }
   }
 
   if (!listing) return <section className="content">{error ? <p role="alert">{error}</p> : <div className="placeholder" role="status">Loading…</div>}</section>;

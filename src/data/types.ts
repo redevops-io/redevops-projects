@@ -47,7 +47,9 @@ export interface WorkflowSummary extends Provenance {
 
 export type AttentionKind =
   | "approval" | "clarification" | "reconnect" | "failed_verification"
-  | "discovery_review" | "policy_exception" | "unmatched_identity";
+  | "discovery_review" | "policy_exception" | "unmatched_identity"
+  /** a state, not a thing to decide: the deployment could not say what waits for the person (see data/pending.ts) */
+  | "unavailable";
 
 export interface AttentionItem extends Provenance {
   id: string;
@@ -58,6 +60,8 @@ export interface AttentionItem extends Provenance {
   available_actions: string[];
   priority: number;
   deadline?: string;
+  /** an approval nobody can approve any more (its agent was disconnected): reject is all there is */
+  requires_dismissal?: boolean;
 }
 
 export interface DiscoveryFinding extends Provenance {

@@ -65,7 +65,7 @@ describe("a screen that crashes never blanks the window", () => {
   it("in the app: the navigation stays up and moving to another screen clears the error", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const c = new MockDataClient();
-    vi.spyOn(c, "getMissions").mockImplementation((() => { throw new Error("bad shape"); }) as never);
+    vi.spyOn(c, "getMissions").mockImplementation((async () => ({})) as never);      // not a list: drawing it throws
     render(<App client={c} />);
     await screen.findByText("5 things need your decision.");
     fireEvent.click(screen.getByRole("button", { name: /^Work/ }));

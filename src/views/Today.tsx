@@ -4,6 +4,10 @@ import type { Section } from "../nav";
 import { TodayApiError, classifyConnectionError, type DataClient } from "../data/client";
 import type { BatchRequest, CaptureItem, Health, TodayDetail, TodayFeed, TodayItem, TodayLifecycle, TodayRecipient, TodayState } from "../data/types";
 import { deployment } from "../data/deployment";
+import { approvalItemOf, cardNamed, cannotTell, insteadOfNothing, namesApproval } from "../data/pending";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { PendingNotice } from "../components/PendingNotice";
 
 // Today — the default landing (CONTROL_SURFACES_UX plan §3). One ranked queue of what needs a human, in
 // domain language, with the next safe action beside it. Every state, priority, approval and digest is rendered
@@ -56,10 +60,9 @@ function Stepper({ lc, failed }: { lc: TodayLifecycle; failed: boolean }) {
   );
 }
 
-export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
-  const [feed, setFeed] = useState<TodayFeed | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<unknown>(null);
+export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
+  // What waits is the app's one pending store; the feed is the server's projection of it, read again while this screen stays open.
+  const { pending, desktop, store } = usePending();
   const [sel, setSel] = useState<string | null>(null);
   const [detail, setDetail] = useState<TodayDetail | null>(null);
   const [targets, setTargets] = useState<string[] | undefined>(undefined);
@@ -87,16 +90,13 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
-  const loadFeed = useCallback(async () => {
-    try {
-      const f = await client.getToday(deployment.projectId);
-      if (!live.current) return f;
-      setFeed(f); setErr(null); setLoadError(null);
-      onCount?.(f.counts.needs_action ?? 0);
-      return f;
-    } catch (e) { if (live.current) { setErr(String((e as Error).message ?? e)); setLoadError(e); } return null; }
+  const readFeed = useCallback(async () => {
+    const f = await client.getToday(deployment.projectId);
+    onCount?.(f.counts.needs_action ?? 0);
+    return f;
   }, [client, onCount]);
-  useEffect(() => { void loadFeed(); }, [loadFeed]);
+  const { data: feed, error: loadError, failed: feedFailed, reload: loadFeed } = useLiveRead<TodayFeed>(readFeed, pending);
+  const err = feedFailed ? String((loadError as Error)?.message ?? loadError) : null;
   // A runtime that is merely down comes back by itself: retry with a gentle backoff until the first load succeeds.
   useEffect(() => {
     if (feed || !err || !classifyConnectionError(loadError).retryable) return;
@@ -108,9 +108,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   // render (under load the parent's null arrived first, and the default selection below overwrote the deep link — seen as a
   // ~1-in-8 flake, reproduced and captured). The default selection must never depend on that ordering.
   const requested = useRef<string | null>(null);
+  const lookedFor = useRef<string | null>(null);     // an item the feed does not have is looked for once more, not for ever
   useEffect(() => {      // a notification opened Today on a specific item
     if (focusItem && feed?.items.some((i) => i.id === focusItem)) { requested.current = focusItem; setSel(focusItem); onFocused?.(); }
-    else if (focusItem && feed) { void loadFeed(); }
+    else if (focusItem && feed && lookedFor.current !== focusItem) { lookedFor.current = focusItem; void loadFeed(); }
   }, [focusItem, feed, onFocused, loadFeed]);
   // A deployment that only shows items from connected products has no capture and no item detail (the server answers 501). The feed says
   // so (`supports`); for a server that does not, the first 501 is remembered. Either way the control is not shown and nothing is requested.
@@ -279,19 +280,44 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   };
   const chooseIdentity = (id: string) => { setIdentity(id); if (detail) void loadDetail(detail.id, targets, id); };
 
+  const retryAll = () => { void loadFeed(); void store?.refresh(); };
   if (err && !feed) {
     const p = classifyConnectionError(loadError);
+    const said = loadError instanceof TodayApiError ? err : "The answer could not be read.";     // never a parser's own message
     return (
       <section className="content" role="alert"><h1 className="h">Today</h1>
         <div className="card"><div className="bd">
           <div className="t">{p.kind === "error" ? "Couldn't load Today" : p.title}</div>
-          <div className="s">{p.kind === "error" ? err : p.detail}</div>
-          {p.retryable && <div className="actions"><button className="btn sm" onClick={() => void loadFeed()}>Try again</button><span className="s">Retrying automatically…</span></div>}
+          <div className="s">{p.kind === "error" ? said : p.detail}</div>
+          <div className="s">So I cannot tell whether anything needs you.</div>
+          <div className="actions"><button className="btn sm" onClick={retryAll}>Try again</button><span className="s">{p.retryable ? "Retrying automatically…" : "I will keep checking."}</span></div>
         </div></div>
       </section>
     );
   }
   if (!feed) return <section className="content"><div className="placeholder" role="status">Loading…</div></section>;
+
+  // The headline is the server's own words, except that it may not say "nothing needs you" while this app cannot tell what waits, while
+  // the feed could not be read again, or while the app's own reading already shows something waiting.
+  const instead = insteadOfNothing(pending, feedFailed);
+  const headline = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
+  const unknownNow = cannotTell(pending) !== null;
+  /** The approval a row stands for: where it opens, and what the app's own list says about it. */
+  const approvalOf = (refs: readonly string[] | undefined) => {
+    const r = refs ?? [];
+    return namesApproval(r) ? { item: approvalItemOf(r, pending.cards), card: cardNamed(r, pending.cards) } : null;
+  };
+  const openApproval = (a: NonNullable<ReturnType<typeof approvalOf>>) => (
+    <div className="sec" data-testid="today-approval">
+      <div className="eyebrow">Next step</div>
+      <p>{a.card?.requires_dismissal
+        ? `It cannot be approved: ${a.card.dismissal_reason || "you can only dismiss it"}.`.replace(/\.\.$/, ".")
+        : "Review what is proposed and decide it in Approvals. Nothing changes until you decide."}</p>
+      <div className="actions">
+        <button className="btn pri" onClick={() => go("approvals", a.item ?? undefined)}>{a.card?.requires_dismissal ? "Open in Approvals" : "Review in Approvals"}</button>
+      </div>
+    </div>
+  );
 
   const row = (it: TodayItem) => (
     <div className="trowwrap" key={it.id}>
@@ -307,7 +333,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       </span>
       <span className="meta">
         {it.deadline != null && <span className="due">{due(it.deadline, feed.generated_at)}</span>}
-        <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>
+        {approvalOf(it.source_refs)?.card?.requires_dismissal
+          ? <Pill tone="bad">Needs dismissal</Pill>
+          : <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>}
+        {pending.state === "stale" && approvalOf(it.source_refs) && <Pill tone="mut">Last known</Pill>}
       </span>
     </button>
     </div>
@@ -317,7 +346,9 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     <section className="content today">
       <div>
         <div className="eyebrow">Today</div>
-        <h1 className="h" aria-live="polite">{feed.headline}</h1>
+        <h1 className="h" aria-live="polite">{headline}</h1>
+        <PendingNotice pending={pending} onRetry={retryAll} />
+        {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date. I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
         {canCapture && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
@@ -371,7 +402,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               {batchNote.token && <> <button className="btn sm" onClick={() => void undoBatch(batchNote.token!)}>Undo</button></>}</div>
           )}
           {allItems.length > 0 && items.length === 0 && <div className="card"><div className="bd">No items match “{query.trim()}”. <button className="btn sm" onClick={() => setQuery("")}>Clear</button></div></div>}
-          {allItems.length === 0 && <div className="card"><div className="bd">Nothing needs you right now.</div></div>}
+          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? "Nothing needs you right now." : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
           {grouped.map((g) => {
             if (!g.items.length) return null;
             const isDone = g.id === "done", isDecide = g.id === "decide";
@@ -424,8 +455,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               <div className="bd">
                 <div className="hd"><h2 className="dt">{it.user_title}</h2></div>
                 <div className="sec"><div className="eyebrow">Why this matters</div><p>{it.reason}</p></div>
-                <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
-                <p className="s">This item comes from a connected product. Use the buttons on the item to act on it there.</p>
+                {desktop && approvalOf(it.source_refs) ? openApproval(approvalOf(it.source_refs)!) : <>
+                  <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
+                  <p className="s">This item comes from a connected product. Act on it there.</p>
+                </>}
               </div>
             ) : <div className="bd placeholder" role="status">Select an item.</div>;
           })() : !detail && note ? (
@@ -479,7 +512,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
                 </div>
               ) : detail.kind === "reminder" ? (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>Do it, then mark it done.</p></div>
-              ) : (
+              ) : desktop && approvalOf(detail.source_refs) ? openApproval(approvalOf(detail.source_refs)!) : (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>{detail.next_action.plain_language_label}</p>
                   <div className="s">This comes from a cross-app signal; resolve it where it originates.</div></div>
               )}
@@ -503,7 +536,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
                 {detail.kind === "reminder" && detail.state !== "dismissed" && (
                   <button className="btn pri" disabled={busy} onClick={() => run(() => client.dismissToday(deployment.projectId, detail.id), () => "Marked done.")}>Mark done</button>
                 )}
-                {!act && detail.kind === "signal" && <button className="btn" onClick={() => go("attention")}>Open in Attention</button>}
+                {!act && detail.kind === "signal" && !(desktop && approvalOf(detail.source_refs)) && <button className="btn" onClick={() => go("attention")}>Open in Attention</button>}
                 {selectable(detail) && detail.state !== "verified" && detail.state !== "dismissed" && (
                   <label className="snooze s">Snooze this item
                     <select aria-label="Snooze" disabled={busy} value="" onChange={(e) => { const v = Number(e.target.value); if (v) void run(() => client.snoozeToday(deployment.projectId, detail.id, v), () => "Snoozed — it will come back."); }}>

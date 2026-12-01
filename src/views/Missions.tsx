@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
 import type { EvidenceItem, MissionDetail, MissionState, MissionSummary } from "../data/types";
 import { deployment } from "../data/deployment";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 
 function fmtTime(iso: string): string {
   const d = new Date(iso);
@@ -63,16 +66,14 @@ const SIDEKICK_PROMPTS = [
 ];
 
 export function Missions({ client, ask }: { client: DataClient; go: (s: Section) => void; ask?: (prompt: string) => void }) {
-  const [missions, setMissions] = useState<MissionSummary[] | null>(null);
+  const { pending } = usePending();
+  const read = useCallback(() => client.getMissions(deployment.projectId), [client]);
+  const { data: missions, failed, reload } = useLiveRead<MissionSummary[]>(read, pending);
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(0);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [detail, setDetail] = useState<MissionDetail | null>(null);
-
-  useEffect(() => {
-    client.getMissions(deployment.projectId).then(setMissions);
-  }, [client]);
 
   useEffect(() => {
     if (selectedId) client.getMissionDetail(deployment.projectId, selectedId).then(setDetail);
@@ -94,7 +95,7 @@ export function Missions({ client, ask }: { client: DataClient; go: (s: Section)
 
   if (!missions) {
     return (
-      <section className="content"><div className="placeholder">Loading…</div></section>
+      <section className="content">{failed ? <CouldNotLoad what="the missions" meaning="so it is not known whether one needs you" onRetry={() => void reload()} /> : <div className="placeholder" role="status">Loading…</div>}</section>
     );
   }
 
@@ -228,6 +229,7 @@ export function Missions({ client, ask }: { client: DataClient; go: (s: Section)
         <div className="eyebrow">Missions</div>
         <h1 className="h">Everything running, waiting, and scheduled</h1>
       </div>
+      {failed && <div className="banner warn" role="status">I could not read the missions again just now, so this list may be out of date. <button className="btn sm" onClick={() => void reload()}>Try again</button></div>}
 
       <div className="tabsrow" role="tablist">
         {FILTERS.map((f) => (

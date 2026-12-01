@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import type { ApprovalCard, ApprovalListing, DesktopApi } from "../data/desktop";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ApprovalCard, DesktopApi } from "../data/desktop";
+import { cannotTell } from "../data/pending";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { PendingNotice } from "../components/PendingNotice";
+import { CouldNotLoad } from "../components/CouldNotLoad";
+import { Pill } from "../components/Pill";
 
 // What agents on this computer have asked to change, and the person's decision. The card, its words, what may be done and
 // every refusal come from the app's one approval service; this screen shows them and sends the person's choice together
-// with the digest of exactly what was shown.
+// with the digest of exactly what was shown. What waits comes from the one store every screen reads (data/pending.ts): the list has
+// no copy, count or timer of its own, and an open detail is read again when what waits changes.
 const POLL_MS = 3000;
 const when = (s: number | null) => (s ? new Date(s * 1000).toLocaleString() : "");
 const who = (c: ApprovalCard) => c.requester_label || c.requested_by;
@@ -13,47 +20,62 @@ function parseItem(item: string | null): { source: string; id: string } | null {
   return m ? { source: m[1], id: m[2] } : null;
 }
 
-export function Approvals({ desktop, item, open, onChanged }: {
-  desktop: DesktopApi; item: string | null; open: (item: string | null) => void; onChanged?: (waiting: number) => void;
-}) {
-  const [listing, setListing] = useState<ApprovalListing | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function Approvals({ desktop, item, open }: { desktop: DesktopApi; item: string | null; open: (item: string | null) => void }) {
+  const { pending, store } = usePending();
   const picked = parseItem(item);
+  useEffect(() => { void store?.refresh(); }, [store]);          // arriving here reads at once
 
-  const load = useCallback(async () => {
-    try {
-      const l = await desktop.approvals();
-      setListing(l); setError(null); onChanged?.(l.waiting.length);
-    } catch (e) { setError((e as Error).message); }
-  }, [desktop, onChanged]);
+  if (picked) return <Review key={`${picked.source}:${picked.id}`} desktop={desktop} source={picked.source} id={picked.id} back={() => { open(null); void store?.refresh(); }} />;
 
-  useEffect(() => { void load(); const t = setInterval(() => void load(), POLL_MS * 3); return () => clearInterval(t); }, [load]);
-
-  if (picked) return <Review desktop={desktop} source={picked.source} id={picked.id} back={() => { open(null); void load(); }} />;
-
+  const stale = pending.state === "stale";
+  const answered = pending.state === "ok";
+  const nothing = answered && pending.count === 0;
+  const toDecide = pending.cards.filter((c) => !c.requires_dismissal), toDismiss = pending.cards.filter((c) => c.requires_dismissal);
   const row = (c: ApprovalCard) => (
-    <div className="row" key={c.ref}>
+    <div className="row wrap" key={c.ref}>
       <div className="grow">
         <div className="t">{c.title}</div>
-        <div className="s">{c.application} · asked by {who(c)} · {c.waiting ? `waits until ${when(c.expires_at)}` : c.state_words}</div>
+        <div className="s">
+          {c.application} · asked by {who(c)} · {c.waiting && c.requires_dismissal ? c.dismissal_reason || "it can only be dismissed" : c.waiting ? `waits until ${when(c.expires_at)}` : c.state_words}
+        </div>
       </div>
+      {c.waiting && c.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
+      {c.waiting && stale && <Pill tone="mut">Last known</Pill>}
       <button className="btn sm" onClick={() => open(`${c.source}:${c.id}`)} aria-label={`${c.waiting ? "Review" : "Open"}: ${c.title}`}>{c.waiting ? "Review" : "Open"}</button>
     </div>
   );
   return (
     <section className="content">
       <div><div className="eyebrow">Nothing changes until you decide it here</div><h1 className="h">Approvals</h1></div>
-      {error && <div className="card" role="alert"><div className="bd"><p>{error}</p></div></div>}
-      {!listing && !error && <div className="placeholder" role="status">Loading…</div>}
-      {listing && (
+      {!pending.loaded && <div className="placeholder" role="status">Loading…</div>}
+      {pending.loaded && (
         <>
-          {listing.problems.map((p) => <p key={p} role="alert">{p}</p>)}
-          <div className="card"><div className="hd"><h2 className="eyebrow">Waiting for you</h2></div><div className="bd">
-            {listing.waiting.length === 0 ? <div className="placeholder">Nothing is waiting. Connected agents' proposals appear here.</div> : listing.waiting.map(row)}
+          <PendingNotice pending={pending} onRetry={() => void store?.refresh()} />
+          {answered && toDismiss.length > 0 && (
+            <p className="s" role="status" data-testid="approvals-count">
+              <strong>{pending.toDecide} to decide</strong> · <strong>{pending.toDismiss} need{pending.toDismiss === 1 ? "s" : ""} dismissal</strong>
+            </p>
+          )}
+          {/* an answer that leaves something out says what; a state that is not an answer has already said why above */}
+          {answered && pending.problems.map((p) => <p key={p} role="alert">{p}</p>)}
+          <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Waiting for you (last known)" : "Waiting for you"}</h2></div><div className="bd">
+            {toDecide.length > 0 ? toDecide.map(row)
+              : nothing ? <div className="placeholder">Nothing is waiting. Connected agents' proposals appear here.</div>
+              : answered ? <div className="placeholder">No approval is waiting for a decision.</div>
+              : stale ? <div className="placeholder">No approval was waiting for a decision when I last could read it.</div>
+              : <div className="placeholder">{cannotTell(pending)?.headline ?? "I cannot tell what is waiting"}. Nothing is shown as waiting, and nothing is shown as clear.</div>}
           </div></div>
-          <div className="card"><div className="hd"><h2 className="eyebrow">Recent</h2></div><div className="bd">
-            {listing.recent.length === 0 ? <div className="placeholder">No decisions yet.</div> : listing.recent.map(row)}
-          </div></div>
+          {toDismiss.length > 0 && (
+            <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Needs dismissal (last known)" : "Needs dismissal"}</h2></div><div className="bd">
+              <p className="s">None of these can be approved any more. Rejecting one dismisses it.</p>
+              {toDismiss.map(row)}
+            </div></div>
+          )}
+          {answered && (
+            <div className="card"><div className="hd"><h2 className="eyebrow">Recent</h2></div><div className="bd">
+              {pending.recent.length === 0 ? <div className="placeholder">No decisions yet.</div> : pending.recent.map(row)}
+            </div></div>
+          )}
         </>
       )}
     </section>
@@ -69,38 +91,61 @@ function Facts({ rows, label }: { rows: { label: string; value: string }[]; labe
 }
 
 function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: string; id: string; back: () => void }) {
-  const [card, setCard] = useState<ApprovalCard | null>(null);
+  const { pending, store } = usePending();
+  const read = useCallback(() => desktop.approval(source, id), [desktop, source, id]);
+  const reread = useLiveRead<ApprovalCard>(read, pending);
+  const card = reread.data;
+  const retry = () => { void reread.reload(); void store?.refresh(); };
   const [message, setMessage] = useState<string | null>(null);
   const [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A decision names the digest of what was shown. If the card read again names a different one, the person is told, and a tick given for
+  // the earlier content does not carry over to the new one.
+  const shown = useRef<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  const digest = card?.waiting ? card.digest : null;
+  useEffect(() => {
+    if (!digest) return;
+    if (shown.current !== null && shown.current !== digest) { setChanged(true); setAttested(false); }
+    shown.current = digest;
+  }, [digest]);
 
-  const load = useCallback(async () => {
-    try { setCard(await desktop.approval(source, id)); } catch (e) { setMessage((e as Error).message); }
-  }, [desktop, source, id]);
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {                                       // an approved long action runs as a job: follow it to its end
     if (!card?.running) return;
-    const t = setTimeout(() => void load(), POLL_MS);
+    const t = setTimeout(() => void reread.reload(), POLL_MS);
     return () => clearTimeout(t);
-  }, [card, load]);
+  }, [card, reread.reload]);
 
   async function decide(decision: string) {
     if (!card) return;
-    setBusy(true); setMessage(null);
-    try { setCard(await desktop.decide(source, id, decision, card.digest, attested)); }
-    catch (e) { setMessage(`Not done: ${(e as Error).message}`); await load(); }
-    finally { setBusy(false); }
+    setBusy(true); setMessage(null); setChanged(false);
+    try {
+      const done = await desktop.decide(source, id, decision, card.digest, attested);
+      reread.set(done);
+      await store?.decided(card.ref, done);               // the badges, the lists, Today, Attention and Summary follow at once
+    } catch (e) {
+      setMessage(`Not done: ${(e as Error).message}`);
+      await reread.reload();
+      void store?.refresh();
+    } finally { setBusy(false); }
   }
+  // a card nobody can approve any more is offered as a rejection and as nothing else, whatever it lists
+  const decisions = !card ? [] : card.requires_dismissal ? card.decisions.filter((d) => d === "reject") : card.decisions;
 
   const label: Record<string, string> = { approve: "Approve", reject: "Reject", execute: "Execute" };
   return (
     <section className="content">
       <p><button className="btn sm" onClick={back}>All approvals</button></p>
       {message && <div className="card" role="alert"><div className="bd"><p>{message}</p></div></div>}
-      {!card ? <div className="placeholder" role="status">Loading…</div> : (
+      <PendingNotice pending={pending} onRetry={retry} />
+      {reread.failed && !cannotTell(pending) && card && <div className="banner warn" role="status">I could not read this again just now, so what is below may be out of date. <button className="btn sm" onClick={retry}>Try again</button></div>}
+      {changed && <div className="banner warn" role="alert">What is proposed here changed while it was open. Review it again before you decide.</div>}
+      {pending.state === "forbidden" ? null : !card ? (reread.failed
+        ? <CouldNotLoad what="this approval" meaning="so I cannot tell what it asks or whether it still waits" onRetry={retry} />
+        : <div className="placeholder" role="status">Loading…</div>) : (
         <>
           <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><h1 className="h">{card.title}</h1></div>
-          <p role="status"><strong>{card.state_words}</strong></p>
+          <p role="status"><strong>{card.waiting && card.requires_dismissal ? "Needs dismissal" : card.state_words}</strong></p>
           <div className="card"><div className="bd">
             <Facts rows={card.changes} label="What is proposed" />
             {card.tables.map((t) => (
@@ -112,13 +157,14 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
             {card.technical && <details><summary>Full technical definition (exactly what is approved)</summary><pre className="technical" tabIndex={0}>{card.technical}</pre></details>}
           </div></div>
           {card.outcome.length > 0 && <div className="card"><div className="hd"><h2 className="eyebrow">What happened</h2></div><div className="bd"><Facts rows={card.outcome} label="What happened" /></div></div>}
-          {card.blocked && <p role="note">{card.blocked}</p>}
-          {card.waiting && card.attestation && (
+          {card.waiting && card.requires_dismissal && <p role="note"><strong>Needs dismissal.</strong> {card.dismissal_reason || "It cannot be approved."} Rejecting it dismisses it.</p>}
+          {card.blocked && !(card.waiting && card.requires_dismissal) && <p role="note">{card.blocked}</p>}
+          {card.waiting && card.attestation && decisions.some((d) => d !== "reject") && (
             <label><input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} /> {card.attestation}</label>
           )}
-          {card.decisions.length > 0 && (
+          {decisions.length > 0 && (
             <div className="actions">
-              {card.decisions.map((d) => (
+              {decisions.map((d) => (
                 <button key={d} className={`btn${d === "reject" ? "" : " pri"}`} disabled={busy || (d !== "reject" && !!card.attestation && !attested)} onClick={() => void decide(d)}>{label[d] ?? d}</button>
               ))}
               {busy && <span role="status">Working…</span>}

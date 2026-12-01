@@ -5,12 +5,12 @@ import type { ProjectRef } from "../data/types";
 // The top bar is itself an input (doc §2): type an outcome here and submit — the side panel
 // opens onto Sidekick's answer, so the user never has to open the panel first to ask. An
 // empty submit (or ⌘K) just opens the panel.
-export function Topbar({ project, onAsk, onOpen, onDashboards, onDashboardsNow }:
-  { project: ProjectRef | null; onAsk: (text: string) => void; onOpen: () => void; onDashboards?: () => void; onDashboardsNow?: boolean }) {
+export function Topbar({ project, projectName, onAsk, onOpen, onDashboards, onDashboardsNow }:
+  { project: ProjectRef | null; /** shown while the project itself could not be read */ projectName?: string; onAsk: (text: string) => void; onOpen: () => void; onDashboards?: () => void; onDashboardsNow?: boolean }) {
   const [q, setQ] = useState("");
   return (
     <header className="topbar">
-      <div className="proj">{project ? project.name : "Loading…"} <span className="chev">▾</span></div>
+      <div className="proj">{project ? project.name : projectName ?? "Loading…"} <span className="chev">▾</span></div>
       <form
         className="ask"
         onSubmit={(e) => {

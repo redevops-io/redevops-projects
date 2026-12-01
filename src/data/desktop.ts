@@ -2,6 +2,7 @@
 // desktop's local gate and need the session of the person who opened the app (the gate's shim adds it to same-origin
 // /api/ requests). Anywhere else `/api/desktop` does not answer, and these screens are not offered.
 import { makeContextApi, type ContextApi } from "./context";
+import type { PendingStatus } from "./pending";
 
 // `context` is the person's own context (what Sidekick knows, their documents, model addresses). It is absent from an
 // installed app that predates it, and then nothing of it is offered or requested.
@@ -14,8 +15,15 @@ export interface ApprovalCard {
   decisions: string[]; digest: string; attestation: string; technical: string; created_at: number | null; expires_at: number | null;
   changes: Pair[]; outcome: Pair[]; tables: { title: string; columns: string[]; rows: string[][] }[];
   affected: { label: string; url?: string }[]; native_note: string;
+  /** How Today, Attention, Summary and the dashboards name this approval: `approval:<source>:<id>`. Absent in an app that predates it. */
+  item_id?: string;
+  /** Nobody can approve it (its agent was disconnected, or its authority ended): reject is all there is. Absent in an app that predates it. */
+  requires_dismissal?: boolean;
+  /** Why, said plainly by the app. */
+  dismissal_reason?: string;
 }
-export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[] }
+/** `status` says whether `waiting` is an answer (state `ok`), what was last known (`stale`), or that there is none to give. Absent in an app that predates it. */
+export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[]; status?: PendingStatus }
 
 export interface Grantable { grant: string; meaning: string; changes: boolean }
 export interface LocalAgent { id: string; name: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
@@ -63,14 +71,19 @@ export interface DesktopApi {
 }
 
 const enc = encodeURIComponent;
+const READ_LIMIT_MS = 15_000;
 
 export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => fetch(...a)): DesktopApi {
   const root = base.replace(/\/$/, "");
   async function raw(path: string, body?: unknown, method = "POST"): Promise<Response> {
     let r: Response;
+    // a read that never answers must end, or its screen would wait for ever; a change is not cut short (it may be running)
+    const ctl = body === undefined ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), READ_LIMIT_MS) : null;
     try {
-      r = await doFetch(`${root}${path}`, body === undefined ? {} : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      r = await doFetch(`${root}${path}`, body === undefined ? { signal: ctl!.signal } : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     } catch { throw new DesktopError(0, "Can't reach the app."); }
+    finally { if (timer) clearTimeout(timer); }
     if (!r.ok) {
       let said = `The app answered ${r.status}.`;
       try { const d = (await r.json())?.detail ?? {}; said = (typeof d === "string" ? d : d.detail || d.message) || said; } catch { /* keep it */ }
@@ -80,11 +93,17 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
   }
   const get = async <T,>(path: string, body?: unknown, method?: string): Promise<T> => (await raw(path, body, method)).json() as Promise<T>;
   return {
+    // null means "this is not the installed app": the route does not exist, or something else answers there. A question that could not be
+    // asked (no answer, a refusal, a server error, a garbled answer) throws, so that it is asked again instead of being remembered as "no".
     async features() {
-      try {
-        const f = await get<DesktopFeatures>("/api/desktop");
-        return typeof f?.approvals === "boolean" ? f : null;
-      } catch { return null; }
+      let r: Response;
+      try { r = await doFetch(`${root}/api/desktop`, {}); } catch { throw new DesktopError(0, "Can't reach the app."); }
+      if (r.status === 404 || r.status === 501) return null;
+      if (!r.ok) throw new DesktopError(r.status, "The app could not say what it offers.");
+      if ((r.headers.get("content-type") ?? "").includes("text/html")) return null;            // a static site's page, not the app
+      let f: Partial<DesktopFeatures> | null;
+      try { f = await r.json(); } catch { throw new DesktopError(0, "The app's answer could not be read."); }
+      return typeof f?.approvals === "boolean" ? (f as DesktopFeatures) : null;
     },
     approvals: () => get<ApprovalListing>("/api/approvals"),
     approval: (source, id) => get<ApprovalCard>(`/api/approvals/${enc(source)}/${enc(id)}`),

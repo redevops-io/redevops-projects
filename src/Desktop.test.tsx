@@ -13,11 +13,12 @@ const card = (over: Partial<ApprovalCard> = {}): ApprovalCard => ({
 });
 
 function fake(over: Partial<DesktopApi> = {}): DesktopApi {
+  let decided: ApprovalCard | null = null;
   return {
     features: async () => ({ approvals: true, agents: true, applications: true }),
     approvals: async () => ({ waiting: [card()], recent: [], problems: [] }),
-    approval: async () => card(),
-    decide: vi.fn(async () => card({ waiting: false, state: "executed_verified", state_words: "Done and verified", decisions: [], outcome: [{ label: "Decided by", value: "local-owner" }] })),
+    approval: async () => decided ?? card(),
+    decide: vi.fn(async () => (decided = card({ waiting: false, state: "executed_verified", state_words: "Done and verified", decisions: [], outcome: [{ label: "Decided by", value: "local-owner" }] }))),
     agents: async () => ({ agents: [], clients: ["generic"], default_days: 30, max_days: 90, grantable: [
       { grant: "projects.read", meaning: "Read projects", changes: false }, { grant: "apps.install", meaning: "Propose installing an application", changes: true }] }),
     connect: vi.fn(async () => ({ agent: { id: "agent-9", name: "N", grants: ["apps.install"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true },
