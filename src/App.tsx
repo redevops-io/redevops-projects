@@ -122,7 +122,8 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
   const store = deskStore ?? hostedStore;
   const pending = useSnapshot(store);
   const unknown = cannotTell(pending) !== null;
-  const notif = useNotifications(api, deployment.projectId, 30_000, ready, unknown);
+  // The installed app's Today badge, pill and title come from this count, so there it is read as often as what waits (the 10-second promise).
+  const notif = useNotifications(api, deployment.projectId, approvalsDesk ? POLL_MS : 30_000, ready, unknown);
   useEffect(() => { if (pending.rev > 0) void notif.refresh(); }, [pending.rev]);   // eslint-disable-line react-hooks/exhaustive-deps
   // The shell's own projection: the Summary and the health pill. It was read once at startup and kept for the life of the page.
   const readOverview = useCallback(() => api.getOverview(deployment.projectId), [api, depRev]);   // eslint-disable-line react-hooks/exhaustive-deps

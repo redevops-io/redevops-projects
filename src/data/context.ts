@@ -122,19 +122,25 @@ export interface ContextApi {
 }
 
 const enc = encodeURIComponent;
+const READ_LIMIT_MS = 15_000;
 
 export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => fetch(...a)): ContextApi {
   const root = base.replace(/\/$/, "");
   async function raw(method: string, path: string, body?: unknown): Promise<Response> {
     let r: Response;
+    // a read that never answers, body included, must end; a change is not cut short (it may be running)
+    const ctl = method === "GET" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), READ_LIMIT_MS) : null;
     try {
-      r = await doFetch(`${root}${path}`, method === "GET" ? {} : { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
-    } catch { throw new ContextError(0, "unreachable", "Can't reach the app."); }
+      r = await doFetch(`${root}${path}`, method === "GET" ? { signal: ctl!.signal } : { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+      if (ctl && typeof r.text === "function" && r.status !== 204) r = new Response(await r.text(), { status: r.status, statusText: r.statusText, headers: r.headers });
+    } catch { throw ctl?.signal.aborted ? new ContextError(0, "timeout", "The app did not answer in time.") : new ContextError(0, "unreachable", "Can't reach the app."); }
+    finally { if (timer) clearTimeout(timer); }
     if (!r.ok) {
-      let code = "", said = `The app answered ${r.status}.`;
+      let code = "", said = `The app answered with error ${r.status}.`;
       try {
         const d = (await r.json())?.detail;
-        if (typeof d === "string") said = d;
+        if (typeof d === "string") { if (r.status < 500 && !/^(not found|internal server error)$/i.test(d)) said = d; }
         else if (d && typeof d === "object" && !Array.isArray(d)) {
           const c = d.error ?? d.code;
           code = typeof c === "string" ? c : "";
@@ -145,7 +151,11 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
     }
     return r;
   }
-  const json = async <T,>(method: string, path: string, body?: unknown): Promise<T> => (await raw(method, path, body)).json() as Promise<T>;
+  const json = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
+    const r = await raw(method, path, body);
+    try { return (await r.json()) as T; }
+    catch { throw new ContextError(r.status, "unreadable", "The app's answer could not be read."); }
+  };
   return {
     async state() {
       const [head, list] = await Promise.all([json<StateHeader>("GET", "/api/context/state"), json<EntryList>("GET", "/api/context/entries")]);

@@ -1,8 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { HttpDataClient, MockDataClient, TodayApiError } from "./data/client";
 import { DesktopError, makeDesktopApi } from "./data/desktop";
+import { makeContextApi } from "./data/context";
+import { useNotifications } from "./hooks/useNotifications";
 import { describeFailure } from "./data/failures";
 import { CHECKING_LIMIT_MS, healthView } from "./data/health";
 import { HIDDEN_POLL_MS, POLL_MS, PendingStore, STATE_BOUND_MS, fromListing } from "./data/pending";
@@ -207,5 +209,28 @@ describe("no screen stays on 'Loading…'", () => {
     expect(screen.getAllByRole("button", { name: "Try again" }).length).toBeGreaterThan(0);
     down = false; await pass(31_000);
     expect(text()).not.toMatch(/Couldn.t load|isn.t responding|What you can do:/i);
+  });
+});
+
+describe("the context screens' own transport has the same end and the same plain words", () => {
+  it("a read that never answers, and one that answers garbage", async () => {
+    const hang = ((_u: string, init: RequestInit) => new Promise((_ok, no) => init.signal!.addEventListener("abort", () => no(new Error("aborted"))))) as never;
+    const slow = makeContextApi("/", hang).declarations().catch((e) => e);
+    await vi.advanceTimersByTimeAsync(15_100);
+    expect(await slow).toMatchObject({ code: "timeout" });
+    await expect(makeContextApi("/", (async () => new Response("{not json", { status: 200 })) as never).egress()).rejects.toMatchObject({ code: "unreadable", message: "The app's answer could not be read." });
+    await expect(makeContextApi("/", (async () => new Response('{"detail":"Internal Server Error"}', { status: 500 })) as never).egress()).rejects.toThrow("The app answered with error 500.");
+  });
+});
+
+describe("the notification count cannot be put back by a late answer", () => {
+  it("an older request that answers after a newer one is dropped", async () => {
+    const waiting: ((n: number) => void)[] = [];
+    class C extends MockDataClient { getNotifications = () => new Promise<never>((r) => waiting.push((n) => r({ generated_at: 1, count: n, summary: "", pending: [], suppressed: 0, quiet_now: false, prefs: { enabled: true, quiet_start: null, quiet_end: null, tz_offset_minutes: 0 } } as never))); }
+    const { result } = renderHook(() => useNotifications(new C(), "main", 0));
+    await pass(10);
+    await act(async () => { void result.current.refresh(); await Promise.resolve(); });
+    await act(async () => { waiting[1](0); waiting[0](3); await Promise.resolve(); });
+    expect(result.current.state?.count).toBe(0);
   });
 });

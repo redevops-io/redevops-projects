@@ -380,17 +380,18 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
           <button ref={closeRef} className="x" onClick={onClose} aria-label="Close records">✕</button>
         </div>
         <div className="body">
+          <PendingNotice pending={pending} />
           {err && <div className="dash-banner bad" role="alert">{err}</div>}
           {!data && !err && <div className="placeholder" role="status">Loading records…</div>}
           {data && (
             <>
-              <p className="dsum"><b className="tnum">{data.total}</b> record{data.total === 1 ? "" : "s"}{data.truncated ? ` (showing the latest ${data.records.length})` : ""}. {data.note}</p>
+              <p className="dsum"><b className="tnum">{cannotTell(pending) ? "?" : data.total}</b> record{data.total === 1 && !cannotTell(pending) ? "" : "s"}{data.truncated ? ` (showing the latest ${data.records.length})` : ""}. {data.note}</p>
               <div className="dash-sources" role="group" aria-label="Sources of these records">{data.sources.map((s) => <SourceChip key={s.id} s={s} now={data.generated_at} />)}</div>
               <div className="dactions">
                 {data.actions.map((a) => <button key={a.label} className={`btn sm ${a.kind === "product" ? "pri" : ""}`} disabled={!!busy} title={a.detail ?? ""} onClick={() => void run(a)}>{busy === a.label ? "Working…" : a.label}</button>)}
               </div>
               <div role="status" aria-live="polite" className={msg ? "dash-notice" : "sr"}>{msg}</div>
-              {data.records.length === 0 ? <div className="dash-empty">No record is behind this number.</div> : (
+              {data.records.length === 0 ? <div className="dash-empty">{cannotTell(pending) ? "No record can be listed right now, which does not mean there is none." : "No record is behind this number."}</div> : (
                 <div className="tablewrap" tabIndex={0} role="region" aria-label="Records, scrolls sideways">
                   <table className="dtable">
                     <thead><tr><th scope="col">Record</th><th scope="col">Status</th>{cols.map((c) => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}<th scope="col">When</th><th scope="col">Source</th><th scope="col"><span className="sr">Open</span></th></tr></thead>

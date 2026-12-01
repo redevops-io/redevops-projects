@@ -12,16 +12,20 @@ export function useNotifications(client: DataClient, projectId = deployment.proj
   // null = reachable. Otherwise why not — shown as a slim banner while the last known state stays on screen.
   const [problem, setProblem] = useState<ConnectionProblem | null>(null);
   const failures = useRef(0);
+  const seq = useRef(0);                 // the newest request wins: an older answer arriving late must not put an old count back
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
   const refresh = useCallback(async () => {
+    const mine = ++seq.current;
     try {
       const n = await client.getNotifications(projectId);
+      if (mine !== seq.current) return n;
       failures.current = 0;
       if (live.current) { setState(n); setProblem(null); }
       return n;
     } catch (e) {
+      if (mine !== seq.current) return null;
       // best-effort for notifications themselves, but the failure IS the earliest signal that the runtime is gone;
       // report it only after two in a row so one dropped request doesn't flash a banner.
       failures.current += 1;
