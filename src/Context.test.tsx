@@ -726,18 +726,18 @@ describe("the Sidekick panel", () => {
     expect(document.querySelector(".sk-cites, .sk-cards, .sk-shaped")).toBeNull();
   });
 
-  it("lists the passages it quoted, folded, with how the words were made", async () => {
+  it("lists the passages it quoted, open when the app says they are the answer and folded otherwise, with how the words were made", async () => {
     await ask({ topic: "Your documents", extractive: true, citations: [
       { n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "Payment is due in 30 days." },
       { n: 2, source: "files", source_id: "f2", locator: "Terms, section 4", passage: "Late fees apply." }] });
     expect(screen.getByText("Quoted from your documents")).toBeTruthy();
     expect(screen.getByText("[1] Contract A, page 3")).toBeTruthy();
     expect(screen.getByText("[2] Terms, section 4")).toBeTruthy();
-    const folded = screen.getByText("Payment is due in 30 days.").closest("details")!;
-    expect(folded.open).toBe(false);
+    expect(screen.getByText("Payment is due in 30 days.").closest("details")!.open).toBe(true);        // the quotation is the answer: no click to read it
     cleanup();
     await ask({ grounded: true, citations: [{ n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "x" }] });
     expect(screen.getByText("Worded by the model you authorized, from your documents")).toBeTruthy();
+    expect(screen.getByText("x").closest("details")!.open).toBe(false);                                // an app that does not say it is extractive keeps the fold
   });
 
   it("applies only the step that was clicked", async () => {

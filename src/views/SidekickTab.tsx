@@ -8,7 +8,7 @@ import type { MissionTemplate, SidekickContext, SidekickReply, SourceProposal } 
 import { APP_ID } from "../data/mock";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
-import { ProvenanceBadge } from "../components/SidekickExtras";
+import { Citations, ProvenanceBadge, ReplyText, extrasOf, type ReplyExtras } from "../components/SidekickExtras";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -31,7 +31,7 @@ const RECENT = [
   "Show new Discovery findings",
 ];
 
-interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; }
+interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; extras?: ReplyExtras; }
 
 // A small pill/label style for the required-app and required-source chips (doc §16). Kept
 // inline — no new styles.css classes.
@@ -149,7 +149,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
     setPending((n) => n + 1);
     try {
       const reply = await client.askSidekick(ctx, text);
-      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions }]);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // the person is waiting for an answer: say what happened, in words that match the cause
       setMsgs((m) => [...m, { who: "sk", text: sidekickFailureWords(e) }]);
@@ -208,7 +208,8 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
-                  {m.text}
+                  <ReplyText text={m.text} appState={m.extras?.appState} now={tick} />
+                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} label={m.extras.label} />}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (

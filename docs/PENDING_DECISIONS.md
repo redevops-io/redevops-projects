@@ -148,10 +148,23 @@ UI does with what it says:
   whether it was made", never that it is done and never that it is not done. The card and the list are read again, and what the app then says
   about it is what is shown.
 
+## Sidekick answers that carry the app's own statement (agentic-os #989: a model only picks lines)
+
+A reply of the installed app no longer contains a word a model wrote. What the UI does with its parts:
+
+* **The quotation is the answer, so it is drawn open.** When the reply says `extractive`, each passage is shown in an open quotation block, under the app's own
+  label (`provenance.label`, as sent), with the heading "Lines picked from this passage" and the lines named where only some lines were picked (`excerpt`,
+  `lines`). The passage is drawn once, in the block, and nowhere else. An app that does not say `extractive` keeps the folded passage and its older phrases.
+* **The app's own sentence says when it was read.** `reply.app_state` is kept with the message. Its first sentence is shown with "read at HH:MM:SS UTC" (the
+  clock of the sentence itself). When a read of what waits made AFTER the reply was composed says another state or count, the sentence is marked
+  "out of date: ask again" (and not before: a read older than the reply only means the shared poll is behind). The text is never edited.
+* **Agent-written titles are labelled** "requested as" in the Approvals list and on the card, and a title wraps instead of drawing a second line that
+  looks like a status.
+
 ## Checks
 
 * `npm test`: `src/data/pending.test.ts` (the store and the words, each state), `src/hooks/useLiveRead.test.tsx`, `src/Pending.test.tsx`
-  (the behaviours through the real `App`, a fixture per state, axe), `src/ApprovalRecords.test.tsx` (the five cases above), `src/OpenScreens.test.tsx` (every screen mounted once and left open
+  (the behaviours through the real `App`, a fixture per state, axe), `src/ApprovalRecords.test.tsx` (the five cases above), `src/ModelClaims.test.tsx` (the three above), `src/OpenScreens.test.tsx` (every screen mounted once and left open
   while what waits changes; every screen opened while the source fails), `src/styles.pending.test.ts`.
 * The real-browser run against a real sidecar is agentic-os `packaging/acceptance/open_screens_ui.mjs`. It serves a UI build to a packaged
   sidecar with `AA_UI_DIR`, so a change can be checked before it is released and pinned.

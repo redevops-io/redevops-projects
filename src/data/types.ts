@@ -205,8 +205,15 @@ export interface ReplyProvenance {
   class: "evidence" | "model_interpretation" | "deterministic" | (string & {});
   label: string; checked?: string[]; not_checked?: string[];
 }
+/** What the app says about what waits, composed by the app after any model answered (`app_state` of a reply): the first sentence of its text. */
+export interface ReplyAppState {
+  state: string; authoritative?: boolean; count?: number | null; dismissals?: number | null; reason?: string; as_of?: number | null;
+  /** when the app read it (epoch seconds) */
+  read_at?: number; sentence?: string;
+}
 export interface SidekickReply {
   text: string;
+  app_state?: ReplyAppState;
   provenance?: ReplyProvenance;
   actions?: { label: string; kind: string; ref?: string }[];
   topic?: string;

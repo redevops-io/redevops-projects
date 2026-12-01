@@ -45,7 +45,7 @@ export function Approvals({ desktop, item, open }: { desktop: DesktopApi; item: 
   const row = (c: ApprovalCard) => (
     <div className="row wrap" key={c.ref}>
       <div className="grow">
-        <div className="t">{c.title}</div>
+        <div className="t"><span className="req">requested as </span><span className="agent-title">{c.title}</span></div>
         <div className="s">
           {c.application} · asked by {who(c)} · {c.waiting && stale ? "as last read; I cannot confirm it still waits" : c.waiting && c.requires_dismissal ? c.dismissal_reason || "it can only be dismissed" : c.waiting ? `waits until ${when(c.expires_at)}` : c.state_words}
         </div>
@@ -170,7 +170,7 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
         ? <CouldNotLoad what="this approval" meaning="so I cannot tell what it asks or whether it still waits" error={reread.error} onRetry={retry} />
         : <div className="placeholder" role="status">Loading…</div>) : (
         <>
-          <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><h1 className="h">{card.title}</h1></div>
+          <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><div className="eyebrow req">requested as (the agent's own words)</div><h1 className="h agent-title">{card.title}</h1></div>
           <p role="status"><strong>{unsure ? (pending.loaded ? "Not confirmed" : "Checking what may be done…") : card.waiting && card.requires_dismissal ? "Needs dismissal" : card.state_words}</strong></p>
           {unsure && pending.loaded && <p role="note" data-testid="detail-unconfirmed">This is what I last read. I cannot confirm that it still waits, so it cannot be approved or rejected now.</p>}
           <div className="card"><div className="bd">

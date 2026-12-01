@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { ReplyProvenance } from "../data/types";
+import type { ReplyAppState, ReplyProvenance, SidekickReply } from "../data/types";
 import type { AppliedItem, Citation, ContextApi, FollowupContext, FollowupPage, FollowupProposal, FollowupStep } from "../data/context";
+import type { PendingSnapshot } from "../data/pending";
 
 // What a Sidekick reply may carry beyond its words, in the installed app: the passages it quoted from the person's own
 // documents, and follow-up proposals. All of it is text from the app and is drawn as text.
@@ -30,21 +31,78 @@ export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance })
   );
 }
 
-export function Citations({ citations, grounded, extractive }: { citations: Citation[]; grounded?: boolean; extractive?: boolean }) {
+/** What of a reply the person is shown beyond its words, from the reply itself. */
+export interface ReplyExtras extends Pick<SidekickReply, "citations" | "grounded" | "extractive"> {
+  /** the app's own label of the kind of result (`provenance.label`): drawn above the quotations instead of a fixed phrase */
+  label?: string;
+  proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage;
+  appState?: ReplyAppState;
+}
+
+export function extrasOf(r: SidekickReply): ReplyExtras | undefined {
+  const f = r.followups;
+  const proposals = Array.isArray(f) ? f : f?.proposals;
+  const shaped = r.context ?? (f && !Array.isArray(f) ? f.context : undefined);
+  // how much was cut and what the app adds: from the follow-ups, else from the context beside them
+  const from = [f && !Array.isArray(f) ? f : undefined, shaped].filter(Boolean) as FollowupPage[];
+  const pick = <K extends keyof FollowupPage>(k: K) => from.map((x) => x[k]).find((v) => v !== undefined);
+  const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
+  const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
+  const appState = r.app_state && typeof r.app_state === "object" && typeof r.app_state.state === "string" ? r.app_state : undefined;
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !appState) return undefined;
+  const label = typeof r.provenance?.label === "string" && r.provenance.label.trim() ? r.provenance.label : undefined;
+  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, label, proposals, shaped, page: hasPage ? page : undefined, appState };
+}
+
+const linesOf = (c: Citation): string => (Array.isArray(c.lines) ? c.lines.join(", ") : c.lines === undefined ? "" : String(c.lines));
+
+/** The quotations of a reply. A reply the app says is extractive quotes the person's own documents and the quotation IS the answer, so it is drawn
+ *  open; the label is the app's (`provenance.label`), not a phrase of this screen's. The passage is drawn in the blockquote and nowhere else. */
+export function Citations({ citations, grounded, extractive, label }: { citations: Citation[]; grounded?: boolean; extractive?: boolean; label?: string }) {
   if (citations.length === 0) return null;
   return (
     <div className="sk-cites">
-      {extractive && <div className="sk-label">Quoted from your documents</div>}
-      {grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
+      {label ? <div className="sk-label">{label}</div> : extractive && <div className="sk-label">Quoted from your documents</div>}
+      {!label && grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
       <ol aria-label="Where this comes from">
         {citations.map((c) => (
           <li key={c.n}>
             <span>[{c.n}] {c.locator}</span>
-            <details><summary>Show the passage</summary><blockquote>{c.passage}</blockquote></details>
+            {c.excerpt === true && <div className="sk-excerpt"><strong>Lines picked from this passage</strong>{linesOf(c) ? <> ({linesOf(c)})</> : null}</div>}
+            <details open={extractive === true}><summary>Show the passage</summary><blockquote>{c.passage}</blockquote></details>
           </li>
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Whether what the app said when it answered still agrees with what it says now (the shared store of what waits, read every few seconds). */
+export function appStateIsOld(said: ReplyAppState, now: Pick<PendingSnapshot, "loaded" | "state" | "count" | "lastKnown"> & { readAt?: number | null }): boolean {
+  if (!now.loaded || now.state === "unreported") return false;                 // nothing newer is known: no claim
+  // only an answer that is NEWER than the reply can say the reply is old: a snapshot read before the app composed its sentence disagrees with it only by being behind
+  if (typeof said.read_at === "number" && typeof now.readAt === "number" && now.readAt / 1000 <= said.read_at) return false;
+  const nowCount = now.state === "ok" ? now.count : now.state === "stale" ? now.lastKnown : null;
+  const saidCount = typeof said.count === "number" ? said.count : null;
+  return now.state !== said.state || nowCount !== saidCount;
+}
+
+// the same clock as the app's own sentence ("From this app, at 20:30:25 UTC"): two clocks in one answer would be two statements
+const clock = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19) + " UTC";
+
+/** The words of a reply. When the reply carries the app's own statement (`app_state`), its sentence is shown first with the time the app read it, and is marked
+ *  out of date when the app now says something else; the text itself is never edited. */
+export function ReplyText({ text, appState, now }: { text: string; appState?: ReplyAppState; now?: Pick<PendingSnapshot, "loaded" | "state" | "count" | "lastKnown"> & { readAt?: number | null } }) {
+  const sentence = appState?.sentence;
+  if (!appState || !sentence || !text.startsWith(sentence)) return <>{text}</>;
+  const old = !!now && appStateIsOld(appState, now);
+  return (
+    <>
+      <span className={`sk-first${old ? " old" : ""}`} data-testid="app-sentence" data-out-of-date={old ? "true" : undefined}>{sentence}</span>
+      {typeof appState.read_at === "number" && <span className="sk-readat" data-testid="app-read-at"> read at {clock(appState.read_at)}</span>}
+      {old && <span className="sk-old" role="note" data-testid="app-out-of-date"> out of date: ask again</span>}
+      {text.slice(sentence.length)}
+    </>
   );
 }
 
