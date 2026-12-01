@@ -4,7 +4,7 @@ import type { Section } from "../components/Rail";
 import type { DeploymentInspection, DeploymentFinding, GovernedActionView, Health } from "../data/types";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
-import { inspectionChip } from "../data/provenance";
+import { inspectionAnswer, inspectionChip } from "../data/provenance";
 
 // Presentation-only tone maps. The LABEL rendered is always the projection's own string — these only
 // pick a colour. The card never re-derives severity, approval, verification or provider state.
@@ -27,8 +27,15 @@ export function Inspection({ client, ask }:
   if (err) return <section className="content"><div className="placeholder">Couldn't load the inspection — {err}</div></section>;
   if (!data) return <section className="content"><div className="placeholder">Inspecting live deployment…</div></section>;
 
-  const chip = inspectionChip(data.boundary.inspection);
-  const groups = SEV_ORDER.filter((s) => data.findings_by_severity[s]?.length);
+  const boundary = data.boundary ?? { inspection: "", remediation: "" };
+  const chip = inspectionChip(boundary.inspection);
+  const answer = inspectionAnswer(data);
+  const bySeverity = data.findings_by_severity ?? {};
+  const groups = SEV_ORDER.filter((s) => bySeverity[s]?.length);
+  const kpis = Array.isArray(data.kpis) ? data.kpis : [];
+  const proposed = Array.isArray(data.proposed_actions) ? data.proposed_actions : [];
+  const count = typeof data.finding_count === "number" ? data.finding_count : null;
+  const notChecked = answer.state === "not_checked";
 
   return (
     <section className="content">
@@ -43,13 +50,13 @@ export function Inspection({ client, ask }:
           <div className="row">
             <div className="grow">
               <div className="t">Boundary</div>
-              <div className="s">Inspection: <b>{data.boundary.inspection}</b> · Remediation: <b>{data.boundary.remediation}</b></div>
+              <div className="s">Inspection: <b>{boundary.inspection || "unknown"}</b> · Remediation: <b>{boundary.remediation || "unknown"}</b></div>
             </div>
             <Pill tone={chip.kind === "live" ? "run" : "mut"}>{chip.text}</Pill>
           </div>
-          {data.kpis.length > 0 && (
+          {kpis.length > 0 && (
             <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-              {data.kpis.map((k, i) => (
+              {kpis.map((k, i) => (
                 <span key={i} className="pill mut"><span className="dot" />{k.label}: <b style={{ marginLeft: 4 }}>{k.value}</b></span>
               ))}
             </div>
@@ -59,12 +66,20 @@ export function Inspection({ client, ask }:
 
       {/* findings grouped by the projection's own severity buckets */}
       <div className="card" style={{ marginTop: 14 }}>
-        <div className="hd"><b>Findings</b><Pill tone="mut">{data.finding_count} total</Pill></div>
+        <div className="hd"><b>Findings</b><Pill tone="mut">{notChecked ? "not checked" : count === null ? "unknown" : `${count} total`}</Pill></div>
         <div className="bd">
-          {data.finding_count === 0 && <div className="s" style={{ padding: "10px 0" }}>No findings — deployment posture is clean.</div>}
+          {/* A clean claim is made only when the inspection really ran and answered: a live read that reached the deployment
+              (or the demo's own sample snapshot, which the chip above says is a fixture). Anything else was not checked. */}
+          {notChecked && (
+            <div className="s" role="status" style={{ padding: "10px 0" }}>
+              Nothing was checked: the inspection is not available{answer.reason ? ` (${answer.reason})` : ""}.
+            </div>
+          )}
+          {!notChecked && count === null && <div className="s" style={{ padding: "10px 0" }}>The inspection did not say how many findings there were.</div>}
+          {!notChecked && count === 0 && <div className="s" style={{ padding: "10px 0" }}>No findings — deployment posture is clean.</div>}
           {groups.map((sev) => (
             <div key={sev}>
-              {data.findings_by_severity[sev].map((f: DeploymentFinding, i) => (
+              {bySeverity[sev].map((f: DeploymentFinding, i) => (
                 <div className="row" key={`${sev}-${i}`}>
                   <div className="grow">
                     <div className="t">{f.kind} <span className="s">· {f.source}</span></div>
@@ -82,11 +97,11 @@ export function Inspection({ client, ask }:
       {/* the governed remediation — approval / receipt / verification rendered verbatim */}
       {data.governed_action && <GovernedAction ga={data.governed_action} />}
 
-      {data.proposed_actions.length > 0 && (
+      {proposed.length > 0 && (
         <div className="card" style={{ marginTop: 14 }}>
           <div className="hd"><b>Proposed actions</b></div>
           <div className="bd">
-            {data.proposed_actions.map((a, i) => (
+            {proposed.map((a, i) => (
               <div className="row" key={i}>
                 <div className="grow"><div className="t">{a}</div></div>
                 {ask && <button className="btn sm" onClick={() => ask(a)}>Ask Sidekick</button>}

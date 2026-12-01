@@ -119,7 +119,7 @@ export function Discovery({ client, go }: { client: DataClient; go: (s: Section)
         </div>
       ) : null}
 
-      <div className="demoflag">Discovery is a first-class Runtime surface — cross-linked to the Workflows and Missions it affects.</div>
+      {deployment.sample ? <div className="demoflag">Discovery is a first-class Runtime surface — cross-linked to the Workflows and Missions it affects.</div> : null}
     </section>
   );
 }

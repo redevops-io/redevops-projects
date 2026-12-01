@@ -323,11 +323,15 @@ function AddSource({ client, go, onConnected }: {
 export function Sources({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const [sources, setSources] = useState<ContextSource[] | null>(null);
   const [tab, setTab] = useState<Tab>("connected");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    client.getSources(deployment.projectId).then(setSources);
+    client.getSources(deployment.projectId).then(setSources).catch(() => setFailed(true));
   }, [client]);
 
+  if (failed) {
+    return <section className="content"><div className="placeholder">Couldn't load the sources, so it is not known what is connected.</div></section>;
+  }
   if (!sources) {
     return <section className="content"><div className="placeholder">Loading…</div></section>;
   }
@@ -347,9 +351,11 @@ export function Sources({ client, go }: { client: DataClient; go: (s: Section) =
 
       {tab === "connected" ? (
         <div className="apps">
-          {sources.map((s) => (
-            <ConnectedCard key={s.source_id} s={s} onPermissions={() => setTab("permissions")} />
-          ))}
+          {sources.length === 0
+            ? <div className="placeholder" style={{ gridColumn: "1 / -1" }}>Nothing is connected yet. Open the Add source tab to connect one.</div>
+            : sources.map((s) => (
+              <ConnectedCard key={s.source_id} s={s} onPermissions={() => setTab("permissions")} />
+            ))}
         </div>
       ) : null}
 
@@ -426,7 +432,9 @@ export function Sources({ client, go }: { client: DataClient; go: (s: Section) =
         </div>
       ) : null}
 
-      <div className="demoflag">Sources define what evidence is available — Context Runtime decides how to retrieve and represent it. Example data via the mock Projects API client.</div>
+      {deployment.sample
+        ? <div className="demoflag">Sources define what evidence is available — Context Runtime decides how to retrieve and represent it. Example data via the mock Projects API client.</div>
+        : <div className="demoflag">Sources are the places Projects may read as evidence. Nothing is read from a place until you add it.</div>}
     </section>
   );
 }

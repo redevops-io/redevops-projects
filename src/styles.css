@@ -381,7 +381,13 @@ aside.drill{position:fixed;top:0;right:0;height:100vh;width:min(760px,96vw);back
 /* the installed app's screens: approvals, agents, applications */
 .facts{width:100%;border-collapse:collapse;margin:8px 0}
 .facts th,.facts td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:7px 8px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.facts th{width:30%;color:var(--muted);font-weight:600}
+.facts th{width:30%;color:var(--muted);font-weight:600;overflow-wrap:normal}   /* a label keeps its words whole; only a value may break an over-long token */
+/* a two-column list of facts on a narrow screen: label above value, so neither column is squeezed until a word breaks in the middle */
+@media(max-width:600px){
+  .facts.stack,.facts.stack tbody,.facts.stack tr,.facts.stack th,.facts.stack td{display:block;width:auto}
+  .facts.stack th{border-top:1px solid var(--line);padding:7px 0 0}
+  .facts.stack td{border-top:0;padding:2px 0 7px}
+}
 .facts thead th{width:auto}
 .technical{max-height:320px;overflow:auto;background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:10px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

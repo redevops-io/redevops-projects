@@ -28,13 +28,17 @@ function destination(kind: AttentionKind): Section | null {
 
 export function Attention({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const [items, setItems] = useState<AttentionItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
-    client.getAttention(deployment.projectId).then((a) => { if (live) setItems(a); });
+    client.getAttention(deployment.projectId)
+      .then((a) => { if (live) setItems(Array.isArray(a) ? a : null); if (live && !Array.isArray(a)) setFailed(true); })
+      .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [client]);
 
+  if (failed) return <section className="content"><div className="placeholder">Couldn't load the Attention queue, so it is not known whether anything needs you.</div></section>;
   if (!items) return <section className="content">Loading…</section>;
 
   return (
@@ -43,6 +47,8 @@ export function Attention({ client, go }: { client: DataClient; go: (s: Section)
         <div className="eyebrow">Everything the system can't or shouldn't resolve without you</div>
         <h1 className="h">Attention</h1>
       </div>
+
+      {items.length === 0 && <div className="card"><div className="bd">No items need you right now.</div></div>}
 
       {GROUPS.map((g) => {
         const group = items
@@ -75,7 +81,7 @@ export function Attention({ client, go }: { client: DataClient; go: (s: Section)
         );
       })}
 
-      <div className="demoflag">One queue, many Runtimes — each item is an AttentionItem (source_ref · kind · consequence · actions).</div>
+      {deployment.sample ? <div className="demoflag">One queue, many Runtimes — each item is an AttentionItem (source_ref · kind · consequence · actions).</div> : null}
     </section>
   );
 }

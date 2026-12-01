@@ -215,7 +215,7 @@ export function Missions({ client, ask }: { client: DataClient; go: (s: Section)
           </div>
         </div>
 
-        <div className="demoflag">Human-readable first; Runtime inspection one click deeper.</div>
+        {deployment.sample ? <div className="demoflag">Human-readable first; Runtime inspection one click deeper.</div> : null}
       </section>
     );
   }
@@ -249,7 +249,7 @@ export function Missions({ client, ask }: { client: DataClient; go: (s: Section)
         </div>
       </div>
 
-      <div className="demoflag">Human-readable first; Runtime inspection one click deeper.</div>
+      {deployment.sample ? <div className="demoflag">Human-readable first; Runtime inspection one click deeper.</div> : null}
     </section>
   );
 }

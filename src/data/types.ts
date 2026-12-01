@@ -281,6 +281,8 @@ export interface DeploymentInspection {
   target: string;
   connected: boolean;
   boundary: { inspection: string; remediation: string };
+  /** Why the inspection did not run, when the server says. */
+  reason?: string;
   kpis: { label: string; value: string; note?: string }[];
   findings: DeploymentFinding[];
   findings_by_severity: Record<string, DeploymentFinding[]>;

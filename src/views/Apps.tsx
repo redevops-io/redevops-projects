@@ -126,11 +126,15 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
   const [apps, setApps] = useState<AppCapability[] | null>(null);
   const [tab, setTab] = useState<Tab>("connected");
   const [demoStatus, setDemoStatus] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    client.getApps(deployment.projectId).then(setApps);
+    client.getApps(deployment.projectId).then(setApps).catch(() => setFailed(true));
   }, [client]);
 
+  if (failed) {
+    return <section className="content"><div className="placeholder">Couldn't load the apps, so it is not known what is connected.</div></section>;
+  }
   if (!apps) {
     return <section className="content"><div className="placeholder">Loading…</div></section>;
   }
@@ -191,14 +195,16 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
 
       {tab === "connected" ? (
         <div className="apps">
-          {connected.map((a) => <AppCard key={a.provider} a={a} onConnect={connect} onContext={() => go("sources")} />)}
+          {connected.length === 0
+            ? <div className="placeholder" style={{ gridColumn: "1 / -1" }}>Nothing is connected yet. Open the Available tab to connect an app.</div>
+            : connected.map((a) => <AppCard key={a.provider} a={a} onConnect={connect} onContext={() => go("sources")} />)}
         </div>
       ) : null}
 
       {tab === "available" ? (
         <div className="apps">
           {available.length === 0
-            ? <div className="placeholder">Every discovered app is connected.</div>
+            ? <div className="placeholder">{apps.length === 0 ? "No apps are offered on this installation yet." : "Every discovered app is connected."}</div>
             : available.map((a) => <AppCard key={a.provider} a={a} onConnect={connect} onContext={() => go("sources")} />)}
         </div>
       ) : null}
@@ -257,7 +263,7 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
         </>
       ) : null}
 
-      <div className="demoflag">Setup cards render the runtime's ProviderSetupGuide — same descriptor, any surface.</div>
+      {deployment.sample ? <div className="demoflag">Setup cards render the runtime's ProviderSetupGuide — same descriptor, any surface.</div> : null}
     </section>
   );
 }

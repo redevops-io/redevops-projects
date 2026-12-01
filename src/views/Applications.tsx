@@ -63,7 +63,7 @@ function Bring({ desktop, done }: { desktop: DesktopApi; done: (id: string) => v
       {review && (
         <div>
           <h3>{review.said.name}</h3>
-          <table className="facts" aria-label="What arrives"><tbody>{review.said.rows.map((r, i) => <tr key={i}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>
+          <table className="facts stack" aria-label="What arrives"><tbody>{review.said.rows.map((r, i) => <tr key={i}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>
           <details><summary>Full technical definition (exactly what is installed)</summary><pre className="technical" tabIndex={0}>{review.said.technical}</pre></details>
           <p><button className="btn pri" onClick={() => void install()}>Install with these records</button> <button className="btn" onClick={() => setReview(null)}>Cancel</button></p>
         </div>
