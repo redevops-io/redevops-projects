@@ -45,6 +45,8 @@ export interface OpenApp { app_id: string; version: number; installed_by: string
 export interface ImportReview { name: string; digest: string; rows: Pair[]; technical: string }
 
 export class DesktopError extends Error {
+  /** true when the app itself refused, in a sentence of its own (`{error: "refused", detail}`): nothing was done, and the sentence says why */
+  refusal = false;
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
 
@@ -93,13 +95,17 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     finally { if (timer) clearTimeout(timer); }
     if (!r.ok) {
       let said = `The app answered with error ${r.status}.`;
+      let refused = false;
       // the app's own refusal words are kept; a framework's bare "Internal Server Error" or "Not Found" is not shown to a person
       try {
         const d = (await r.json())?.detail ?? {};
         const words = typeof d === "string" ? (r.status >= 500 || /^(not found|internal server error)$/i.test(d) ? "" : d) : d.detail || d.message;
         said = words || said;
+        refused = typeof d === "object" && d !== null && d.error === "refused" && typeof d.detail === "string" && d.detail !== "";
       } catch { /* keep it */ }
-      throw new DesktopError(r.status, said);
+      const failure = new DesktopError(r.status, said);
+      failure.refusal = refused;
+      throw failure;
     }
     return r;
   }

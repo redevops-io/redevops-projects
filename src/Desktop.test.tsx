@@ -86,9 +86,10 @@ describe("the installed app's screens", () => {
 
   it("a refusal is shown in the app's own words and the card is read again", async () => {
     const approval = vi.fn(async () => card());
-    await show(fake({ approval, decide: async () => { throw new Error("it changed since you reviewed it; review it again"); } }), "#/approvals/writes:mission_a1");
+    await show(fake({ approval, decide: async () => { throw Object.assign(new DesktopError(409, "it changed since you reviewed it; review it again"), { refusal: true }); } }), "#/approvals/writes:mission_a1");
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    expect(await screen.findByText(/Not done: it changed since you reviewed it/)).toBeTruthy();
+    expect(await screen.findByText("it changed since you reviewed it; review it again")).toBeTruthy();
+    expect(screen.getByText("Not done.")).toBeTruthy();
     await waitFor(() => expect(approval).toHaveBeenCalledTimes(2));
   });
 

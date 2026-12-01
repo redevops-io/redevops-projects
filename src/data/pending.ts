@@ -30,6 +30,8 @@ export interface Reading {
   state: KnownState;
   reason: string;
   asOf: number | null;
+  /** the app's own sentence for an answer that is not authoritative (`status.cannot_tell`), shown as written; it may name a file */
+  said?: string;
   /** everything that waits (`ok`), or what last waited (`stale`); empty for every other state */
   cards: ApprovalCard[];
   recent: ApprovalCard[];
@@ -46,6 +48,7 @@ export interface PendingSnapshot {
   state: KnownState;
   reason: string;
   asOf: number | null;
+  said: string;
   cards: ApprovalCard[];
   recent: ApprovalCard[];
   problems: string[];
@@ -63,7 +66,7 @@ export interface PendingSnapshot {
 }
 
 export const NO_PENDING: PendingSnapshot = {
-  loaded: false, source: "none", state: "unreported", reason: "", asOf: null, cards: [], recent: [], problems: [],
+  loaded: false, source: "none", state: "unreported", reason: "", asOf: null, said: "", cards: [], recent: [], problems: [],
   count: null, toDecide: null, toDismiss: null, lastKnown: null, rev: 0, readAt: null,
 };
 
@@ -85,10 +88,11 @@ export function parseStatus(raw: unknown): PendingStatus | null {
 /** The ONE place that turns an answer into a reading. A list is read only out of `ok` (and, flagged as last known, out of `stale`). */
 export function readingFrom(status: PendingStatus | null, waiting: ApprovalCard[], recent: ApprovalCard[], problems: string[]): Reading {
   // An app that predates `status` answered with a list and no word about whether it could read: that list is its answer.
-  const state: KnownState = status ? status.state : "ok";
+  // An `ok` the app does not vouch for is no answer either: what it listed is shown as out of date, and with nothing listed nothing is known.
+  const state: KnownState = !status ? "ok" : status.state === "ok" && !status.authoritative ? (waiting.length ? "stale" : "unavailable") : status.state;
   const withList = state === "ok" || state === "stale";
   return {
-    state, reason: status?.reason ?? "", asOf: status?.as_of ?? null,
+    state, reason: status?.reason ?? "", asOf: status?.as_of ?? null, said: status && state !== "ok" ? status.cannot_tell : "",
     cards: withList ? waiting : [], recent: state === "ok" ? recent : [], problems,
     reportedCount: status && state === "ok" ? status.count : null, reportedDismissals: status && state === "ok" ? status.dismissals : null,
   };
@@ -130,11 +134,11 @@ export function fromReading(r: Reading, source: PendingSnapshot["source"], prev:
   const count = ok ? (haveList ? r.cards.length : r.reportedCount) : null;
   const toDismiss = ok ? (haveList ? dismissals : r.reportedDismissals ?? 0) : null;
   const next: PendingSnapshot = {
-    loaded: true, source, state: r.state, reason: r.reason, asOf: r.asOf, cards: r.cards, recent: r.recent, problems: r.problems,
+    loaded: true, source, state: r.state, reason: r.reason, asOf: r.asOf, said: r.said ?? "", cards: r.cards, recent: r.recent, problems: r.problems,
     count, toDecide: count === null || toDismiss === null ? null : count - toDismiss, toDismiss,
     lastKnown: r.state === "stale" ? r.cards.length : null, rev: prev.rev, readAt: now,
   };
-  const same = (a: PendingSnapshot, b: PendingSnapshot) => a.state === b.state && a.reason === b.reason && a.asOf === b.asOf && a.count === b.count
+  const same = (a: PendingSnapshot, b: PendingSnapshot) => a.state === b.state && a.reason === b.reason && a.asOf === b.asOf && a.said === b.said && a.count === b.count
     && a.toDismiss === b.toDismiss && a.cards.map(sig).join("|") === b.cards.map(sig).join("|") && a.recent.map(sig).join("|") === b.recent.map(sig).join("|");
   if (!same(prev, next) || !prev.loaded) next.rev = prev.rev + 1;
   return next;
@@ -316,7 +320,7 @@ export class PendingStore {
     if (prev.loaded && (prev.state === "ok" || prev.state === "stale")) {
       const cards = prev.cards.filter((c) => c.ref !== ref);
       const recent = card && !card.waiting ? [card, ...prev.recent.filter((c) => c.ref !== ref)].slice(0, 20) : prev.recent;
-      this.set(fromReading({ ...EMPTY, state: prev.state, reason: prev.reason, asOf: prev.asOf, cards, recent, problems: prev.problems }, this.source, prev, this.now()));
+      this.set(fromReading({ ...EMPTY, state: prev.state, reason: prev.reason, asOf: prev.asOf, said: prev.said, cards, recent, problems: prev.problems }, this.source, prev, this.now()));
     }
     await this.refresh();
   }

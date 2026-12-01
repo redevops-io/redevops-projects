@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApprovalCard, DesktopApi } from "../data/desktop";
 import { cannotTell } from "../data/pending";
+import { describeFailure } from "../data/failures";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
 import { PendingNotice } from "../components/PendingNotice";
@@ -14,6 +15,16 @@ import { Pill } from "../components/Pill";
 const POLL_MS = 3000;
 const when = (s: number | null) => (s ? new Date(s * 1000).toLocaleString() : "");
 const who = (c: ApprovalCard) => c.requester_label || c.requested_by;
+
+/** How a decision that did not come back as a card is reported. `refused`: the app's own sentence, as written. `not_done`: the request itself
+ *  was turned away. `unconfirmed`: nobody can say whether it was made (an internal error, no answer, an unreadable one). */
+type Outcome = { kind: "refused" | "not_done"; words: string } | { kind: "unconfirmed"; words: string };
+function outcomeOf(e: unknown): Outcome {
+  const err = e as { status?: number; refusal?: boolean; message?: string };
+  if (err.refusal) return { kind: "refused", words: err.message ?? "" };
+  if (typeof err.status === "number" && err.status >= 400 && err.status < 500) return { kind: "not_done", words: err.message ?? "" };
+  return { kind: "unconfirmed", words: describeFailure(e).cause };
+}
 
 function parseItem(item: string | null): { source: string; id: string } | null {
   const m = /^([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+)$/.exec(item ?? "");
@@ -36,11 +47,11 @@ export function Approvals({ desktop, item, open }: { desktop: DesktopApi; item: 
       <div className="grow">
         <div className="t">{c.title}</div>
         <div className="s">
-          {c.application} · asked by {who(c)} · {c.waiting && c.requires_dismissal ? c.dismissal_reason || "it can only be dismissed" : c.waiting ? `waits until ${when(c.expires_at)}` : c.state_words}
+          {c.application} · asked by {who(c)} · {c.waiting && stale ? "as last read; I cannot confirm it still waits" : c.waiting && c.requires_dismissal ? c.dismissal_reason || "it can only be dismissed" : c.waiting ? `waits until ${when(c.expires_at)}` : c.state_words}
         </div>
       </div>
-      {c.waiting && c.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
-      {c.waiting && stale && <Pill tone="mut">Last known</Pill>}
+      {c.waiting && answered && c.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
+      {c.waiting && stale && <Pill tone="warn">Out of date</Pill>}
       <button className="btn sm" onClick={() => open(`${c.source}:${c.id}`)} aria-label={`${c.waiting ? "Review" : "Open"}: ${c.title}`}>{c.waiting ? "Review" : "Open"}</button>
     </div>
   );
@@ -58,7 +69,8 @@ export function Approvals({ desktop, item, open }: { desktop: DesktopApi; item: 
           )}
           {/* an answer that leaves something out says what; a state that is not an answer has already said why above */}
           {answered && pending.problems.map((p) => <p key={p} role="alert">{p}</p>)}
-          <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Waiting for you (last known)" : "Waiting for you"}</h2></div><div className="bd">
+          {stale && <p className="s" role="status" data-testid="approvals-out-of-date"><strong>This list is out of date.</strong> Nothing in it can be approved or rejected until the app can say again what waits.</p>}
+          <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Waiting for you (out of date, last known)" : "Waiting for you"}</h2></div><div className="bd">
             {toDecide.length > 0 ? toDecide.map(row)
               : nothing ? <div className="placeholder">Nothing is waiting. Connected agents' proposals appear here.</div>
               : answered ? <div className="placeholder">No approval is waiting for a decision.</div>
@@ -66,8 +78,8 @@ export function Approvals({ desktop, item, open }: { desktop: DesktopApi; item: 
               : <div className="placeholder">{cannotTell(pending)?.headline ?? "I cannot tell what is waiting"}. Nothing is shown as waiting, and nothing is shown as clear.</div>}
           </div></div>
           {toDismiss.length > 0 && (
-            <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Needs dismissal (last known)" : "Needs dismissal"}</h2></div><div className="bd">
-              <p className="s">None of these can be approved any more. Rejecting one dismisses it.</p>
+            <div className="card"><div className="hd"><h2 className="eyebrow">{stale ? "Needs dismissal (out of date, last known)" : "Needs dismissal"}</h2></div><div className="bd">
+              {answered && <p className="s">None of these can be approved any more. Rejecting one dismisses it.</p>}
               {toDismiss.map(row)}
             </div></div>
           )}
@@ -96,7 +108,9 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
   const reread = useLiveRead<ApprovalCard>(read, pending);
   const card = reread.data;
   const retry = () => { void reread.reload(); void store?.refresh(); };
-  const [message, setMessage] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // What may be done is offered only while the app vouches for its list: a card read from a record it cannot trust offers nothing.
+  const vouched = pending.loaded && pending.state === "ok";
   const [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState(false);
   // A decision names the digest of what was shown. If the card read again names a different one, the person is told, and a tick given for
@@ -118,25 +132,31 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
 
   async function decide(decision: string) {
     if (!card) return;
-    setBusy(true); setMessage(null); setChanged(false);
+    setBusy(true); setOutcome(null); setChanged(false);
     try {
       const done = await desktop.decide(source, id, decision, card.digest, attested);
       reread.set(done);
       await store?.decided(card.ref, done);               // the badges, the lists, Today, Attention and Summary follow at once
     } catch (e) {
-      setMessage(`Not done: ${(e as Error).message}`);
+      setOutcome(outcomeOf(e));
       await reread.reload();
       void store?.refresh();
     } finally { setBusy(false); }
   }
   // a card nobody can approve any more is offered as a rejection and as nothing else, whatever it lists
-  const decisions = !card ? [] : card.requires_dismissal ? card.decisions.filter((d) => d === "reject") : card.decisions;
+  const decisions = !card || !vouched ? [] : card.requires_dismissal ? card.decisions.filter((d) => d === "reject") : card.decisions;
+  const unsure = !!card && card.waiting && !vouched;
 
   const label: Record<string, string> = { approve: "Approve", reject: "Reject", execute: "Execute" };
   return (
     <section className="content">
       <p><button className="btn sm" onClick={back}>All approvals</button></p>
-      {message && <div className="card" role="alert"><div className="bd"><p>{message}</p></div></div>}
+      {outcome && <div className="card" role="alert" data-testid="decision-outcome" data-outcome={outcome.kind}><div className="bd">
+        {outcome.kind === "unconfirmed"
+          ? <><p><strong>The decision was not confirmed.</strong> I cannot tell whether it was made. {outcome.words}</p>
+              <p className="s">What is shown here is being read again from the app. Check it before you decide again.</p></>
+          : <><p><strong>Not done.</strong></p><p data-testid="decision-words">{outcome.words}</p></>}
+      </div></div>}
       <PendingNotice pending={pending} onRetry={retry} />
       {reread.failed && !cannotTell(pending) && card && <div className="banner warn" role="status">I could not read this again just now, so what is below may be out of date. <button className="btn sm" onClick={retry}>Try again</button></div>}
       {changed && <div className="banner warn" role="alert">What is proposed here changed while it was open. Review it again before you decide.</div>}
@@ -151,7 +171,8 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
         : <div className="placeholder" role="status">Loading…</div>) : (
         <>
           <div><div className="eyebrow">{card.application} · asked by {who(card)}</div><h1 className="h">{card.title}</h1></div>
-          <p role="status"><strong>{card.waiting && card.requires_dismissal ? "Needs dismissal" : card.state_words}</strong></p>
+          <p role="status"><strong>{unsure ? (pending.loaded ? "Not confirmed" : "Checking what may be done…") : card.waiting && card.requires_dismissal ? "Needs dismissal" : card.state_words}</strong></p>
+          {unsure && pending.loaded && <p role="note" data-testid="detail-unconfirmed">This is what I last read. I cannot confirm that it still waits, so it cannot be approved or rejected now.</p>}
           <div className="card"><div className="bd">
             <Facts rows={card.changes} label="What is proposed" />
             {card.tables.map((t) => (
@@ -163,8 +184,8 @@ function Review({ desktop, source, id, back }: { desktop: DesktopApi; source: st
             {card.technical && <details><summary>Full technical definition (exactly what is approved)</summary><pre className="technical" tabIndex={0}>{card.technical}</pre></details>}
           </div></div>
           {card.outcome.length > 0 && <div className="card"><div className="hd"><h2 className="eyebrow">What happened</h2></div><div className="bd"><Facts rows={card.outcome} label="What happened" /></div></div>}
-          {card.waiting && card.requires_dismissal && <p role="note"><strong>Needs dismissal.</strong> {card.dismissal_reason || "It cannot be approved."} Rejecting it dismisses it.</p>}
-          {card.blocked && !(card.waiting && card.requires_dismissal) && <p role="note">{card.blocked}</p>}
+          {!unsure && card.waiting && card.requires_dismissal && <p role="note"><strong>Needs dismissal.</strong> {card.dismissal_reason || "It cannot be approved."} Rejecting it dismisses it.</p>}
+          {!unsure && card.blocked && !(card.waiting && card.requires_dismissal) && <p role="note">{card.blocked}</p>}
           {card.waiting && card.attestation && decisions.some((d) => d !== "reject") && (
             <label><input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} /> {card.attestation}</label>
           )}

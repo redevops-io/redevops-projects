@@ -130,10 +130,31 @@ from this repository:
 5. **Optional, to simplify the UI:** a `state` field on the `unavailable` Attention row and a `pending` object on the Today feed, so a screen need
    not read the state from a second request; `requires_dismissal` on Today items (the UI looks the card up in the store today).
 
+## When the app cannot trust an approval record
+
+The installed app (agentic-os `approval_stores`, `PendingDecisions`, `GovernedWrites.decide`) checks its approval records while it runs. What the
+UI does with what it says:
+
+* **The app's own sentence is shown as written.** `status.cannot_tell` (it names the file at fault) appears under the notice on the Approvals
+  list and detail, whatever the state: `stale`, `unavailable`, or an `ok` that does not say `authoritative: true` (read as `stale` when it lists
+  cards, `unavailable` when it lists none: an answer the app does not vouch for is no answer).
+* **A list that is not authoritative is marked out of date** ("Waiting for you (out of date, last known)", an "Out of date" mark on each card, a
+  badge of "?") and nothing in it can be approved or rejected. The app may still answer the card itself with `decisions`; the detail does not
+  offer them, nor "you can only dismiss this", nor the card's blocking note while the list is not authoritative. It says "Not confirmed" and why.
+  The buttons return by themselves when the app vouches for the list again.
+* **A refused decision** (`{error: "refused", detail}`, whatever the status, usually 503) shows the app's sentence as written, under "Not done."
+  The item stays open and listed, and nothing is counted as decided.
+* **Any other failure of a decision** (a bare 500, no answer, an answer that cannot be read) says "The decision was not confirmed. I cannot tell
+  whether it was made", never that it is done and never that it is not done. The card and the list are read again, and what the app then says
+  about it is what is shown.
+
 ## Checks
 
 * `npm test`: `src/data/pending.test.ts` (the store and the words, each state), `src/hooks/useLiveRead.test.tsx`, `src/Pending.test.tsx`
-  (the behaviours through the real `App`, a fixture per state, axe), `src/OpenScreens.test.tsx` (every screen mounted once and left open
+  (the behaviours through the real `App`, a fixture per state, axe), `src/ApprovalRecords.test.tsx` (the five cases above), `src/OpenScreens.test.tsx` (every screen mounted once and left open
   while what waits changes; every screen opened while the source fails), `src/styles.pending.test.ts`.
 * The real-browser run against a real sidecar is agentic-os `packaging/acceptance/open_screens_ui.mjs`. It serves a UI build to a packaged
   sidecar with `AA_UI_DIR`, so a change can be checked before it is released and pinned.
+* agentic-os `packaging/acceptance/approval_records_ui.mjs` runs the same cases in a real browser against a real sidecar whose approval records are
+  really damaged while the pages are open (a deleted ledger, a flipped byte in it, a request record that is no database), so the sentences and
+  statuses are the app's, not a fixture's.
