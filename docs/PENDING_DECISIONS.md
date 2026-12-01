@@ -152,22 +152,33 @@ UI does with what it says:
 
 A reply of the installed app no longer contains a word a model wrote. What the UI does with its parts:
 
-* **The quotation is the answer, so it is drawn open.** When the reply says `extractive`, each passage is shown in an open quotation block, under the app's own
-  label (`provenance.label`, as sent), with the heading "Lines picked from this passage" and the lines named where only some lines were picked (`excerpt`,
-  `lines`). The passage is drawn once, in the block, and nowhere else. An app that does not say `extractive` keeps the folded passage and its older phrases.
-* **The app's own sentence says when it was read.** `reply.app_state` is kept with the message. Its first sentence is shown with "read at HH:MM:SS UTC" (the
-  clock of the sentence itself). When a read of what waits made AFTER the reply was composed says another state or count, the sentence is marked
-  "out of date: ask again" (and not before: a read older than the reply only means the shared poll is behind). The text is never edited.
-* **Agent-written titles are labelled** "requested as" in the Approvals list and on the card, and a title wraps instead of drawing a second line that
-  looks like a status.
+* **The quotation is the answer, so it is drawn open.** When the reply says `extractive`, each passage is in an open quotation block, labelled as the app's quotation
+  of the person's files, and as picked by a model and not verified when `model_selected`. A passage of which only some lines were picked says "Lines picked from this
+  passage". The passage is drawn once, in the block, and nowhere else. A reply that does not say `extractive` keeps its folded passage. The built-in help has its own kind
+  ("Built-in help"). The Settings > Sidekick chat draws the same.
+* **The app's own sentence says when it was read.** `reply.app_state` is kept with the message and a note under it says when the app read what it says, in the clock
+  of the sentence (UTC). The note says "out of date: ask again" when a read of what waits made AFTER the reply was composed gives another state or count (a read older
+  than the reply only means the shared poll is behind). The reply's text is never edited.
+* **Agent-written titles are labelled** "requested as" in the Approvals list and on the card, and wrap instead of drawing a second line that looks like a status.
+
+## Saved notes and reminders (agentic-os #995)
+
+`feed.captures.state` is `ok`, `unsupported` (nothing is said) or `unavailable`. While the notes cannot be read or saved, Today shows one line that cannot be dismissed,
+"Reminder status unavailable — saved notes could not be read.", above the list, and its headline never says that nothing needs the person: with nothing else waiting it
+says "I cannot tell right now whether a reminder is due."; with something waiting it counts that, as the app does. A capture route answered `503 capture_unavailable`
+shows the app's own sentence inline, keeps what is on screen, and keeps the words the person typed in the box so they can retry; a note that could not be saved is never
+shown as saved ("Not saved. …"). The line stays until a save, a link or an archive works (the app may answer a list from memory, which says nothing about the file), and
+while only the feed says the notes cannot be read, Today asks again every 5 seconds. A due reminder saved before a restart is in the first Today after it.
 
 ## Checks
 
 * `npm test`: `src/data/pending.test.ts` (the store and the words, each state), `src/hooks/useLiveRead.test.tsx`, `src/Pending.test.tsx`
-  (the behaviours through the real `App`, a fixture per state, axe), `src/ApprovalRecords.test.tsx` (the five cases above), `src/ModelClaims.test.tsx` (the three above), `src/OpenScreens.test.tsx` (every screen mounted once and left open
+  (the behaviours through the real `App`, a fixture per state, axe), `src/ApprovalRecords.test.tsx` (the five cases above), `src/SidekickReplyState.test.tsx`, `src/components/SidekickQuotations.test.tsx` and `src/views/TodayCaptureStore.test.tsx` (the three above), `src/OpenScreens.test.tsx` (every screen mounted once and left open
   while what waits changes; every screen opened while the source fails), `src/styles.pending.test.ts`.
 * The real-browser run against a real sidecar is agentic-os `packaging/acceptance/open_screens_ui.mjs`. It serves a UI build to a packaged
   sidecar with `AA_UI_DIR`, so a change can be checked before it is released and pinned.
 * agentic-os `packaging/acceptance/approval_records_ui.mjs` runs the same cases in a real browser against a real sidecar whose approval records are
   really damaged while the pages are open (a deleted ledger, a flipped byte in it, a request record that is no database), so the sentences and
   statuses are the app's, not a fixture's.
+* agentic-os `packaging/acceptance/capture_ui.mjs` runs the saved-notes cases in a real browser against a real sidecar (a due reminder in the first Today after a restart, a note
+  that cannot be saved, the line, the retry), with the file of a throwaway profile really damaged and put back.

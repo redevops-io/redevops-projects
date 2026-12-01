@@ -8,7 +8,8 @@ import type { MissionTemplate, SidekickContext, SidekickReply, SourceProposal } 
 import { APP_ID } from "../data/mock";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
-import { Citations, ProvenanceBadge, ReplyText, extrasOf, type ReplyExtras } from "../components/SidekickExtras";
+import { AppStateNote, Citations, ProvenanceBadge } from "../components/SidekickExtras";
+import { extrasOf, type Msg as ReplyMsg } from "../components/Sidekick";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -31,7 +32,7 @@ const RECENT = [
   "Show new Discovery findings",
 ];
 
-interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; extras?: ReplyExtras; }
+interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; extras?: ReplyMsg["extras"]; }
 
 // A small pill/label style for the required-app and required-source chips (doc §16). Kept
 // inline — no new styles.css classes.
@@ -208,8 +209,9 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
-                  <ReplyText text={m.text} appState={m.extras?.appState} now={tick} />
-                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} label={m.extras.label} />}
+                  {m.text}
+                  {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
+                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (

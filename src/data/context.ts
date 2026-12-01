@@ -93,8 +93,11 @@ export interface FollowupProposed extends FollowupPage { proposals: FollowupProp
 export interface StepResult { step_id: string; result: "applied" | "already_applied" | "not_requested" | "needs_acknowledgement" | "blocked" | "refused" }
 export interface FollowupApplied { status: string; results: StepResult[] }
 
-/** `excerpt`: only some lines of the passage are shown (picked from it; `lines` names them, and `[...]` in `passage` marks the lines left out). */
-export interface Citation { n: number; source: string; source_id: string; locator: string; passage: string; excerpt?: boolean; lines?: string | (string | number)[] }
+export interface Citation {
+  n: number; source: string; source_id: string; locator: string; passage: string;
+  /** true: `passage` is only the lines a model picked from the passage, exactly as the file has them, with [...] where lines are skipped */
+  excerpt?: boolean; lines?: string[];
+}
 
 export class ContextError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }

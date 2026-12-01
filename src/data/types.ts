@@ -205,16 +205,14 @@ export interface ReplyProvenance {
   class: "evidence" | "model_interpretation" | "deterministic" | (string & {});
   label: string; checked?: string[]; not_checked?: string[];
 }
-/** What the app says about what waits, composed by the app after any model answered (`app_state` of a reply): the first sentence of its text. */
-export interface ReplyAppState {
-  state: string; authoritative?: boolean; count?: number | null; dismissals?: number | null; reason?: string; as_of?: number | null;
-  /** when the app read it (epoch seconds) */
-  read_at?: number; sentence?: string;
-}
+/** What the app itself said about approvals in a reply (agentic-os: agentic_os/projects/app_state.py): the same reader as the Approvals badge, read when the reply was made. */
+export interface ReplyAppState { state: string; authoritative: boolean; count: number | null; dismissals: number | null; reason?: string; read_at?: number; sentence?: string }
 export interface SidekickReply {
   text: string;
-  app_state?: ReplyAppState;
   provenance?: ReplyProvenance;
+  /** a model only chose the quoted lines (or the built-in help entry); none of its words is in `text` */
+  model_selected?: boolean;
+  app_state?: ReplyAppState;
   actions?: { label: string; kind: string; ref?: string }[];
   topic?: string;
   citations?: Citation[];
@@ -377,6 +375,9 @@ export interface TodayFeed {
   abstained: number;
   // What this deployment can do with Today. Absent on older servers: then every feature is assumed and a 501 answer switches it off.
   supports?: { capture?: boolean; detail?: boolean };
+  /** The saved notes and reminders behind Quick Capture, as a state (the pending reader's words): `ok`, `unsupported` (none here: say nothing), or `unavailable`
+   *  (they exist and cannot be read: no reminder is counted, and nothing may be said about them). Absent on older servers. */
+  captures?: { state: "ok" | "unsupported" | "unavailable" | (string & {}); authoritative?: boolean; reason?: string; cannot_tell?: string };
 }
 
 export interface TodayRecipient { id: string; label: string; address: string }

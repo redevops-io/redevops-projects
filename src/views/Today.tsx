@@ -62,6 +62,9 @@ function Stepper({ lc, failed }: { lc: TodayLifecycle; failed: boolean }) {
   );
 }
 
+/** What the person is told, in one line above the list, while the saved notes and reminders cannot be read (the owner's wording; never dismissible). */
+export const CAPTURES_UNAVAILABLE = "Reminder status unavailable — saved notes could not be read.";
+
 export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
   // What waits is the app's one pending store; the feed is the server's projection of it, read again while this screen stays open.
   const { pending, desktop, store } = usePending();
@@ -82,6 +85,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const [capBusy, setCapBusy] = useState(false);
   const [capNote, setCapNote] = useState<{ tone: Health; text: string; open?: string } | null>(null);
   const [intake, setIntake] = useState<CaptureItem[]>([]);
+  // What the app says when the saved notes cannot be read or saved (503, `capture_unavailable`): shown where the person is working, and what is on screen is kept.
+  const [capDown, setCapDown] = useState<string | null>(null);
+  // the app refused a capture route with `capture_unavailable`: the notes cannot be read or saved NOW, whatever the last feed said (the feed is read now and then)
+  const [capUnavailable, setCapUnavailable] = useState(false);
   const capRef = useRef<HTMLInputElement>(null);
   // Batch triage: reversible actions only. Approving an external send is never offered here — one exact payload at a time.
   const [selectMode, setSelectMode] = useState(false);
@@ -121,16 +128,32 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const canCapture = feed?.supports?.capture !== false && !unsupported.capture;
   const canDetail = feed?.supports?.detail !== false && !unsupported.detail;
   const is501 = (e: unknown) => (e as { status?: number } | null)?.status === 501;
+  const isCapDown = (e: unknown) => (e as { code?: string } | null)?.code === "capture_unavailable";
   const loadIntake = useCallback(async () => {
     if (!feed || !canCapture) return;
     try {
       const l = await client.listCaptures(deployment.projectId);
       // Intake holds only what has no home in Today yet: waiting on one answer, or an investigation candidate.
       // A scheduled reminder and a note linked to a case already live in Today.
-      if (live.current) setIntake(l.filter((c) => c.status === "needs_clarification" || c.routing?.kind === "investigation_candidate"));
-    } catch (e) { if (is501(e) && live.current) setUnsupported((u) => ({ ...u, capture: true })); /* intake is optional; the queue still works */ }
-  }, [client, feed, canCapture]);
+      // a list answered by the app does not say the notes can be saved again (the app may answer it from memory): only a save that works clears the line
+      if (live.current) { setIntake(l.filter((c) => c.status === "needs_clarification" || c.routing?.kind === "investigation_candidate")); if (!capUnavailable) setCapDown(null); }
+    } catch (e) {
+      if (!live.current) return;
+      if (is501(e)) setUnsupported((u) => ({ ...u, capture: true }));
+      // the list on screen stays as it was; what is said is the app's own sentence, or what could not be done
+      else { setCapDown(isCapDown(e) ? (e as Error).message : `I could not read your saved notes just now. ${describeFailure(e).cause}`); if (isCapDown(e)) setCapUnavailable(true); }
+    }
+  }, [client, feed, canCapture, capUnavailable]);
   useEffect(() => { void loadIntake(); }, [loadIntake]);
+  const noteWorks = () => { setCapUnavailable(false); setCapDown(null); };
+  // While the feed says the saved notes cannot be read, ask again every few seconds: the line goes, and the capture box returns, by itself once the app says they can (no reload).
+  const notesDown = feed?.captures?.state === "unavailable" || capDown !== null || capUnavailable;
+  const feedSaysDown = feed?.captures?.state === "unavailable";
+  useEffect(() => {
+    if (!feedSaysDown) return;
+    const t = setInterval(() => { void loadFeed(); }, 5_000);
+    return () => clearInterval(t);
+  }, [feedSaysDown, loadFeed]);
 
   const selectable = (it: TodayItem) => it.kind === "case" || it.kind === "reminder";
   const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -165,7 +188,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     try {
       const c = await client.capture(deployment.projectId, t);
       if (!live.current) return;
-      setText("");
+      setText(""); noteWorks();
       const r = c.routing;
       if (c.duplicate) setCapNote({ tone: "mut", text: "You already captured this — kept the original." });
       else if (r?.kind === "case") setCapNote({ tone: "ok", text: `Linked to “${r.title}”. It needs your attention — review it on the right. Nothing has been sent.`, open: r.item_id });
@@ -174,19 +197,22 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       else setCapNote({ tone: "warn", text: c.question?.text ?? "Saved to Intake — I need one detail from you." });
       await loadFeed(); await loadIntake();
       if (r?.kind === "case" && r.item_id) setSel(r.item_id);                  // go straight to the thing to review
-    } catch (e) { if (live.current) setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    } catch (e) {
+      // the note stays in the box and nothing says it was saved
+      if (live.current) { setCapNote({ tone: "bad", text: isCapDown(e) ? `Not saved. ${(e as Error).message}` : ((e as Error).message ?? String(e)) }); if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); void loadFeed(); } }
+    }
     finally { if (live.current) setCapBusy(false); }
   }
   async function resolveIntake(c: CaptureItem, caseId: string) {
     try {
-      const r = await client.resolveCapture(deployment.projectId, c.id, caseId);
+      const r = await client.resolveCapture(deployment.projectId, c.id, caseId); noteWorks();
       setCapNote({ tone: "ok", text: `Linked to “${r.routing?.title ?? "the case"}”. Nothing has been sent.` });
       await loadFeed(); await loadIntake();
       if (r.routing?.item_id) setSel(r.routing.item_id);
-    } catch (e) { setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    } catch (e) { if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); } else setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
   }
   async function archiveIntake(c: CaptureItem) {
-    try { await client.archiveCapture(deployment.projectId, c.id); await loadIntake(); } catch (e) { setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    try { await client.archiveCapture(deployment.projectId, c.id); noteWorks(); await loadIntake(); } catch (e) { if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); } else setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
   }
 
   const loadDetail = useCallback(async (id: string, t?: string[], ident?: string) => {
@@ -306,7 +332,13 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const instead = insteadOfNothing(pending, feedFailed);
   const unknownNow = cannotTell(pending) !== null;
   const old = feedFailed || pending.state === "stale";            // what is listed and counted was read earlier
-  const said = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
+  const said0 = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
+  // Saved notes and reminders that cannot be read are not "no reminder": the status line says so, in the owner's words, and the headline is never an all-clear.
+  const capturesDown = feed.captures?.state === "unavailable" || capUnavailable;
+  const needs = feed.counts.needs_action ?? 0;
+  const said = !capturesDown || instead?.unknown ? said0
+    : needs === 0 || /^nothing needs you/i.test(feed.headline) ? "I cannot tell right now whether a reminder is due."
+    : said0;
   const headline = feedFailed && /\d/.test(said) ? `${said} (${lastRead(feedAt)})` : said;
   /** The approval a row stands for: where it opens, and what the app's own list says about it. */
   const approvalOf = (refs: readonly string[] | undefined) => {
@@ -355,9 +387,11 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
         <div className="eyebrow">Today</div>
         <h1 className="h" aria-live="polite">{headline}</h1>
         <PendingNotice pending={pending} onRetry={retryAll} />
+        {capturesDown && <div className="banner warn" role="status" data-testid="captures-unavailable">{CAPTURES_UNAVAILABLE}</div>}
+        {capDown && <div className="banner warn" role="status" data-testid="capture-unavailable">{capDown}</div>}
         {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date ({lastRead(feedAt)}). {describeFailure(loadError).cause} I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
-        {canCapture && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
+        {(canCapture || (notesDown && text.trim() !== "")) && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
           <input id="capture-input" ref={capRef} value={text} maxLength={2000} disabled={capBusy} autoComplete="off"
             placeholder="Capture anything — a reminder, a note about a customer, something to send…"
@@ -409,7 +443,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               {batchNote.token && <> <button className="btn sm" onClick={() => void undoBatch(batchNote.token!)}>Undo</button></>}</div>
           )}
           {allItems.length > 0 && items.length === 0 && <div className="card"><div className="bd">No items match “{query.trim()}”. <button className="btn sm" onClick={() => setQuery("")}>Clear</button></div></div>}
-          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? "Nothing needs you right now." : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
+          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? (capturesDown ? "Nothing is listed here, and nothing is shown as clear: reminders cannot be checked." : "Nothing needs you right now.") : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
           {grouped.map((g) => {
             if (!g.items.length) return null;
             const isDone = g.id === "done", isDecide = g.id === "decide";
