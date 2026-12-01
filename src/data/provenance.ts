@@ -4,7 +4,7 @@
 
 export interface SourceChip { text: string; kind: "live" | "sample" | "none" | "unknown" }
 
-const head = (v: string) => v.trim().toLowerCase();
+const head = (v: string) => (typeof v === "string" ? v : "").trim().toLowerCase();
 
 /** The chip for a social-intelligence `data_source`. */
 export function socialSourceChip(dataSource: string): SourceChip {
@@ -21,5 +21,36 @@ export function inspectionChip(inspection: string): SourceChip {
   if (h === "live") return { text: "live infra · read-only", kind: "live" };
   if (/^(fixture|sample)\b/.test(h)) return { text: "fixture", kind: "sample" };
   if (/^(none|unavailable)\b/.test(h)) return { text: "not connected", kind: "none" };
-  return { text: inspection.trim(), kind: "unknown" };
+  return { text: (typeof inspection === "string" ? inspection : "").trim(), kind: "unknown" };
+}
+
+/** What a deployment inspection may be said to have established. Only `answered` allows a statement about findings, and
+ *  only a live read that reached the deployment answers; a sample snapshot is a demonstration; everything else was not checked. */
+export interface InspectionAnswer {
+  state: "answered" | "sample" | "not_checked";
+  /** Why nothing was checked, when the payload or the connection says. Empty when it does not. */
+  reason: string;
+}
+
+const BARE = /^(live|unavailable|none|unknown|stale|unreachable|not connected|n\/a)$/;
+
+function reasonFrom(raw: string): string {
+  const t = raw.trim();
+  const paren = t.match(/\(([^()]+)\)/);
+  if (paren) return paren[1].trim();
+  const dash = t.match(/^[a-z ]+?\s*(?:—|-|:)\s+(.+)$/i);
+  if (dash) return dash[1].trim();
+  return BARE.test(t.toLowerCase()) ? "" : t;
+}
+
+/** The answer a `/deployment-inspection` payload gives. Missing or malformed fields are treated as "not checked",
+ *  never as "nothing found". */
+export function inspectionAnswer(p: { boundary?: { inspection?: unknown } | null; connected?: unknown; reason?: unknown }): InspectionAnswer {
+  const raw = typeof p?.boundary?.inspection === "string" ? p.boundary.inspection : "";
+  const chip = inspectionChip(raw);
+  const given = typeof p?.reason === "string" ? p.reason.trim() : "";
+  if (chip.kind === "sample") return { state: "sample", reason: "" };
+  if (chip.kind === "live" && p?.connected === true) return { state: "answered", reason: "" };
+  const reason = given || reasonFrom(raw) || (p?.connected === false ? "the deployment is unreachable" : "");
+  return { state: "not_checked", reason };
 }

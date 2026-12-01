@@ -187,9 +187,9 @@ export function Workflows({ client }: { client: DataClient; go: (s: Section) => 
           </div>
         )}
 
-        <div className="demoflag">
+        {deployment.sample ? <div className="demoflag">
           WorkflowDefinition → Mission → Mission Plan: the logical pattern stays stable while the Runtime chooses execution.
-        </div>
+        </div> : null}
       </section>
     );
   }
@@ -223,9 +223,9 @@ export function Workflows({ client }: { client: DataClient; go: (s: Section) => 
         </div>
       </div>
 
-      <div className="demoflag">
+      {deployment.sample ? <div className="demoflag">
         WorkflowDefinition → Mission → Mission Plan: the logical pattern stays stable while the Runtime chooses execution.
-      </div>
+      </div> : null}
     </section>
   );
 }

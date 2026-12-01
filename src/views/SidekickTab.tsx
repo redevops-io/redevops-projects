@@ -260,7 +260,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
         </div>
       ) : null}
 
-      <div className="demoflag">Sidekick is the conversational control surface — LLM interprets · human confirms · Runtime compiles. Example replies via the mock Projects API client.</div>
+      {deployment.sample ? <div className="demoflag">Sidekick is the conversational control surface — LLM interprets · human confirms · Runtime compiles. Example replies via the mock Projects API client.</div> : null}
     </section>
   );
 }

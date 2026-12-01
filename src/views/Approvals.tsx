@@ -62,7 +62,7 @@ export function Approvals({ desktop, item, open, onChanged }: {
 
 function Facts({ rows, label }: { rows: { label: string; value: string }[]; label: string }) {
   return (
-    <table className="facts" aria-label={label}><tbody>
+    <table className="facts stack" aria-label={label}><tbody>
       {rows.map((r, i) => <tr key={`${r.label}-${i}`}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}
     </tbody></table>
   );
