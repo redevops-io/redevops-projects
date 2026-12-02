@@ -64,6 +64,10 @@ function Stepper({ lc, failed }: { lc: TodayLifecycle; failed: boolean }) {
 
 /** What the person is told, in one line above the list, while the saved notes and reminders cannot be read (the owner's wording; never dismissible). */
 export const CAPTURES_UNAVAILABLE = "Reminder status unavailable — saved notes could not be read.";
+/** While the app is still reading them (its own sentence is shown when it sends one). */
+export const CAPTURES_LOADING = "Reminder status loading — saved notes are being read.";
+/** How long Today asks again every 2 s while the notes are "loading", before it says what an unreadable store says. */
+export const LOADING_LIMIT_MS = 30_000;
 
 export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
   // What waits is the app's one pending store; the feed is the server's projection of it, read again while this screen stays open.
@@ -154,6 +158,21 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     const t = setInterval(() => { void loadFeed(); }, 5_000);
     return () => clearInterval(t);
   }, [feedSaysDown, loadFeed]);
+  // While the app says it is still reading the saved notes ("loading"), ask again every 2 s, for at most LOADING_LIMIT_MS; then the line says what an unreadable store says
+  // (and the slower retry above goes on). No reload is needed for the reminders to appear.
+  const feedSaysLoading = feed?.captures?.state === "loading";
+  const [loadingGaveUp, setLoadingGaveUp] = useState(false);
+  useEffect(() => {
+    if (!feedSaysLoading) { setLoadingGaveUp(false); return; }
+    const started = Date.now();
+    const t = setInterval(() => { if (Date.now() - started >= LOADING_LIMIT_MS) setLoadingGaveUp(true); void loadFeed(); }, 2_000);
+    return () => clearInterval(t);
+  }, [feedSaysLoading, loadFeed]);
+  useEffect(() => {
+    if (!loadingGaveUp) return;
+    const t = setInterval(() => { void loadFeed(); }, 5_000);
+    return () => clearInterval(t);
+  }, [loadingGaveUp, loadFeed]);
 
   const selectable = (it: TodayItem) => it.kind === "case" || it.kind === "reminder";
   const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -334,10 +353,11 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const old = feedFailed || pending.state === "stale";            // what is listed and counted was read earlier
   const said0 = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
   // Saved notes and reminders that cannot be read are not "no reminder": the status line says so, in the owner's words, and the headline is never an all-clear.
-  const capturesDown = feed.captures?.state === "unavailable" || capUnavailable;
+  const capturesLoading = feedSaysLoading && !loadingGaveUp;
+  const capturesDown = feed.captures?.state === "unavailable" || capUnavailable || (feedSaysLoading && loadingGaveUp);
   const needs = feed.counts.needs_action ?? 0;
-  const said = !capturesDown || instead?.unknown ? said0
-    : needs === 0 || /^nothing needs you/i.test(feed.headline) ? "I cannot tell right now whether a reminder is due."
+  const said = (!capturesDown && !capturesLoading) || instead?.unknown ? said0
+    : needs === 0 || /^nothing needs you/i.test(feed.headline) ? (capturesLoading ? "I cannot tell yet whether a reminder is due." : "I cannot tell right now whether a reminder is due.")
     : said0;
   const headline = feedFailed && /\d/.test(said) ? `${said} (${lastRead(feedAt)})` : said;
   /** The approval a row stands for: where it opens, and what the app's own list says about it. */
@@ -388,6 +408,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
         <h1 className="h" aria-live="polite">{headline}</h1>
         <PendingNotice pending={pending} onRetry={retryAll} />
         {capturesDown && <div className="banner warn" role="status" data-testid="captures-unavailable">{CAPTURES_UNAVAILABLE}</div>}
+        {capturesLoading && <div className="banner warn" role="status" data-testid="captures-loading">{feed.captures?.cannot_tell || CAPTURES_LOADING}</div>}
         {capDown && <div className="banner warn" role="status" data-testid="capture-unavailable">{capDown}</div>}
         {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date ({lastRead(feedAt)}). {describeFailure(loadError).cause} I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
@@ -443,7 +464,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               {batchNote.token && <> <button className="btn sm" onClick={() => void undoBatch(batchNote.token!)}>Undo</button></>}</div>
           )}
           {allItems.length > 0 && items.length === 0 && <div className="card"><div className="bd">No items match “{query.trim()}”. <button className="btn sm" onClick={() => setQuery("")}>Clear</button></div></div>}
-          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? (capturesDown ? "Nothing is listed here, and nothing is shown as clear: reminders cannot be checked." : "Nothing needs you right now.") : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
+          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? (capturesDown ? "Nothing is listed here, and nothing is shown as clear: reminders cannot be checked." : capturesLoading ? "Nothing is listed here yet, and nothing is shown as clear: reminders are still being read." : "Nothing needs you right now.") : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
           {grouped.map((g) => {
             if (!g.items.length) return null;
             const isDone = g.id === "done", isDecide = g.id === "decide";

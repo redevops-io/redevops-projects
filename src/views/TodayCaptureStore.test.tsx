@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CAPTURES_UNAVAILABLE, Today } from "./Today";
+import { CAPTURES_LOADING, CAPTURES_UNAVAILABLE, LOADING_LIMIT_MS, Today } from "./Today";
 import { MockDataClient, TodayApiError } from "../data/client";
 import type { CaptureItem, TodayFeed } from "../data/types";
 
@@ -124,5 +124,69 @@ describe("the capture client's 503", () => {
     const archive = await screen.findByRole("button", { name: /Archive/i });
     await act(async () => { fireEvent.click(archive); });
     expect(await screen.findByText(WHY)).toBeTruthy();
+  });
+});
+
+
+// "loading": another request is still reading the saved notes. It is no all-clear, and it is not final: Today asks again every 2 s, for a bounded time.
+describe("saved notes that are still being read", () => {
+  const LOADING = { state: "loading" as const, authoritative: false, reason: "saved notes are being read", cannot_tell: "Reminder status loading — saved notes are being read." };
+  class Slow extends MockDataClient {
+    reads = 0; becomesOkAfter = 2; none = true;
+    async getToday(id: string) {
+      const f = await super.getToday(id);
+      this.reads += 1;
+      const ready = this.reads > this.becomesOkAfter;
+      const base = this.none ? { ...f, headline: "Nothing needs you right now.", counts: { ...f.counts, needs_action: 0 }, items: [] } : f;
+      return { ...base, captures: ready ? { state: "ok" as const, authoritative: true } : LOADING };
+    }
+  }
+  it("the line is the app's own sentence, the headline is no all-clear, and the notes appear by themselves when they are read, with no reload", async () => {
+    vi.useFakeTimers();
+    try {
+      const c = new Slow();
+      render(<Today client={c} go={vi.fn()} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(screen.getByTestId("captures-loading").textContent).toBe(CAPTURES_LOADING);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("I cannot tell yet whether a reminder is due.");
+      expect(document.body.textContent).not.toMatch(/Nothing needs you right now/);
+      expect(document.querySelector('[data-testid="captures-loading"] button')).toBeNull();            // not dismissible
+      expect(screen.queryByTestId("captures-unavailable")).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2_100); });
+      expect(c.reads).toBeGreaterThan(1);                                                              // it asked again by itself
+      await act(async () => { await vi.advanceTimersByTimeAsync(4_100); });
+      expect(screen.queryByTestId("captures-loading")).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing needs you right now.");  // read: now it may say so
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("something else waits: it is counted as the app counts it, and the line says the reminders are not read yet", async () => {
+    vi.useFakeTimers();
+    try {
+      const c = new Slow(); c.none = false; c.becomesOkAfter = 99;
+      render(<Today client={c} go={vi.fn()} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^\d+ things? need(s)? your decision\.$/);
+      expect(screen.getByTestId("captures-loading").textContent).toBe(CAPTURES_LOADING);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("after the limit it says what an unreadable store says, and goes on asking more slowly until the notes are read", async () => {
+    vi.useFakeTimers();
+    try {
+      const c = new Slow(); c.becomesOkAfter = 9_999;
+      render(<Today client={c} go={vi.fn()} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(screen.queryByTestId("captures-unavailable")).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(LOADING_LIMIT_MS + 3_000); });
+      expect(screen.getByTestId("captures-unavailable").textContent).toBe("Reminder status unavailable — saved notes could not be read.");
+      expect(screen.queryByTestId("captures-loading")).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/nothing needs you/i);
+      const before = c.reads;
+      c.becomesOkAfter = 0;                                                                              // the notes are read at last
+      await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+      expect(c.reads).toBeGreaterThan(before);
+      expect(screen.queryByTestId("captures-unavailable")).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
 });

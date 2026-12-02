@@ -376,8 +376,9 @@ export interface TodayFeed {
   // What this deployment can do with Today. Absent on older servers: then every feature is assumed and a 501 answer switches it off.
   supports?: { capture?: boolean; detail?: boolean };
   /** The saved notes and reminders behind Quick Capture, as a state (the pending reader's words): `ok`, `unsupported` (none here: say nothing), or `unavailable`
-   *  (they exist and cannot be read: no reminder is counted, and nothing may be said about them). Absent on older servers. */
-  captures?: { state: "ok" | "unsupported" | "unavailable" | (string & {}); authoritative?: boolean; reason?: string; cannot_tell?: string };
+   *  (they exist and cannot be read: no reminder is counted, and nothing may be said about them), or `loading` (another request is still reading them: no reminder is counted
+   *  YET, and the answer is no all-clear). Absent on older servers. */
+  captures?: { state: "ok" | "unsupported" | "unavailable" | "loading" | (string & {}); authoritative?: boolean; reason?: string; cannot_tell?: string };
 }
 
 export interface TodayRecipient { id: string; label: string; address: string }

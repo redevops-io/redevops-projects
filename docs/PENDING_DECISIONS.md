@@ -170,6 +170,10 @@ shows the app's own sentence inline, keeps what is on screen, and keeps the word
 shown as saved ("Not saved. …"). The line stays until a save, a link or an archive works (the app may answer a list from memory, which says nothing about the file), and
 while only the feed says the notes cannot be read, Today asks again every 5 seconds. A due reminder saved before a restart is in the first Today after it.
 
+`captures.state` can also be `loading`: another request is still reading the notes. Today then shows the app's own sentence ("Reminder status loading — saved notes are being read.") as
+a line that cannot be dismissed, its headline is never an all-clear ("I cannot tell yet whether a reminder is due." when nothing else waits), and it asks again every 2 s, for at
+most 30 s, until the state is `ok` (no reload). After the limit it says what an unreadable store says and goes on asking every 5 s.
+
 ## Checks
 
 * `npm test`: `src/data/pending.test.ts` (the store and the words, each state), `src/hooks/useLiveRead.test.tsx`, `src/Pending.test.tsx`
