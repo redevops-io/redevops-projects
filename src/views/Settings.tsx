@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useAutoRetry } from "../hooks/useAutoRetry";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../nav";
 import type { NotificationPrefs } from "../data/types";
@@ -20,7 +22,10 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 function NotificationSettings({ client, onChanged }: { client: DataClient; onChanged?: () => void }) {
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { client.getNotifications(deployment.projectId).then((n) => setPrefs(n.prefs)).catch((e) => setErr(String(e.message ?? e))); }, [client]);
+  const [broken, setBroken] = useState<unknown>(null);
+  const load = useCallback(() => client.getNotifications(deployment.projectId).then((n) => { setPrefs(n.prefs); setBroken(null); }).catch((e: unknown) => setBroken(e)), [client]);
+  useEffect(() => { void load(); }, [load]);
+  useAutoRetry(broken !== null && !prefs, load);
   async function save(p: Partial<NotificationPrefs> & { clear_quiet?: boolean }) {
     try {
       // tz is the browser's offset EAST of UTC, so quiet hours are in the user's own clock time
@@ -28,7 +33,7 @@ function NotificationSettings({ client, onChanged }: { client: DataClient; onCha
       setErr(null); onChanged?.();
     } catch (e) { setErr((e as Error).message ?? String(e)); }
   }
-  if (err && !prefs) return <div className="row" role="alert"><div className="grow">Couldn't load notification settings. <span className="s">{err}</span></div></div>;
+  if (broken !== null && !prefs) return <CouldNotLoad what="the notification settings" meaning="so nothing is shown here, which does not mean there is nothing" error={broken} onRetry={() => void load()} />;
   if (!prefs) return <div className="row" role="status"><div className="grow s">Loading…</div></div>;
   const quiet = prefs.quiet_start != null && prefs.quiet_end != null;
   return (

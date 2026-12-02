@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import type { ActivityEvent, SourceRuntime } from "../data/types";
@@ -18,17 +21,13 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 export function Activity({ client }: { client: DataClient; go: (s: Section) => void }) {
-  const [events, setEvents] = useState<ActivityEvent[] | null>(null);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getActivity(deployment.projectId), [client]);
+  const { data: events, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<ActivityEvent[]>(readIt, tick);
   const [filter, setFilter] = useState<Filter>("all");
 
-  useEffect(() => {
-    client.getActivity(deployment.projectId).then(setEvents);
-  }, [client]);
-
   if (!events) {
-    return (
-      <section className="content"><div className="placeholder">Loading…</div></section>
-    );
+    return <section className="content">{loadFailed ? <CouldNotLoad what="the activity" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   const shown = filter === "all" ? events : events.filter((e) => e.source_runtime === filter);

@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
@@ -321,19 +324,14 @@ function AddSource({ client, go, onConnected }: {
 }
 
 export function Sources({ client, go }: { client: DataClient; go: (s: Section) => void }) {
-  const [sources, setSources] = useState<ContextSource[] | null>(null);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getSources(deployment.projectId), [client]);
+  const { data: sources, error: loadError, failed: loadFailed, reload: reloadIt, set: setIt } = useLiveRead<ContextSource[]>(readIt, tick);
+  const setSources = (next: ContextSource[] | null | ((before: ContextSource[] | null) => ContextSource[] | null)) => { const v = typeof next === "function" ? next(sources) : next; if (v) setIt(v); };
   const [tab, setTab] = useState<Tab>("connected");
-  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    client.getSources(deployment.projectId).then(setSources).catch(() => setFailed(true));
-  }, [client]);
-
-  if (failed) {
-    return <section className="content"><div className="placeholder">Couldn't load the sources, so it is not known what is connected.</div></section>;
-  }
   if (!sources) {
-    return <section className="content"><div className="placeholder">Loading…</div></section>;
+    return <section className="content">{loadFailed ? <CouldNotLoad what="the sources" meaning="so it is not known what is connected" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   return (

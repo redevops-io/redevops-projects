@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
@@ -123,20 +126,15 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
 }
 
 export function Apps({ client, go }: { client: DataClient; go: (s: Section) => void }) {
-  const [apps, setApps] = useState<AppCapability[] | null>(null);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getApps(deployment.projectId), [client]);
+  const { data: apps, error: loadError, failed: loadFailed, reload: reloadIt, set: setIt } = useLiveRead<AppCapability[]>(readIt, tick);
+  const setApps = (next: AppCapability[] | null | ((before: AppCapability[] | null) => AppCapability[] | null)) => { const v = typeof next === "function" ? next(apps) : next; if (v) setIt(v); };
   const [tab, setTab] = useState<Tab>("connected");
   const [demoStatus, setDemoStatus] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    client.getApps(deployment.projectId).then(setApps).catch(() => setFailed(true));
-  }, [client]);
-
-  if (failed) {
-    return <section className="content"><div className="placeholder">Couldn't load the apps, so it is not known what is connected.</div></section>;
-  }
   if (!apps) {
-    return <section className="content"><div className="placeholder">Loading…</div></section>;
+    return <section className="content">{loadFailed ? <CouldNotLoad what="the apps" meaning="so it is not known what is connected" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   // Flip an app to a verified-read state locally, so the demo reflects the connect action

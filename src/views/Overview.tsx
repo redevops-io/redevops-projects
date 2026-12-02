@@ -1,31 +1,64 @@
 import { Pill } from "../components/Pill";
 import type { Section } from "../components/Rail";
 import type { Health, ProjectOverview, SourceHealthState, WorkflowState } from "../data/types";
+import { askedBy, cardNamed, cannotTell, insteadOfNothing } from "../data/pending";
+import { lastRead } from "../data/when";
+import { destinationOfItem, openAt, type Go } from "../data/destinations";
+import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
 
 const WF_TONE: Record<WorkflowState, "run" | "mut"> = { active: "run", scheduled: "run", paused: "mut" };
 const SRC_TONE: Record<SourceHealthState, Health> = { healthy: "ok", degraded: "warn", stale: "warn", error: "bad" };
 
-export function Overview({ data, go }: { data: ProjectOverview; go: (s: Section) => void }) {
+// "Needs you" is the server's list, read again while this screen stays open (App). It is a number only when what waits is known: while the
+// app cannot tell, or while the list could not be read again, it is "?" and the card says why, never "0".
+function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: boolean; go: Go; retry?: () => void }) {
+  const { pending, desktop, store } = usePending();
+  const approvals = desktop !== null;
+  const rows = data.attention.filter((a) => a.kind !== "unavailable");
+  const state = data.attention.find((a) => a.kind === "unavailable");      // not a thing to decide: the server saying it cannot tell
+  const words = cannotTell(pending);
+  const unknown = words !== null || failed || state !== undefined;
+  const instead = insteadOfNothing(pending, failed);
+  const why = words ? `${words.headline}. ${words.detail}` : failed ? "I cannot tell right now what needs you: this could not be read again. I am still trying." : state ? state.title : "";
+  return (
+    <div className="card" data-testid="needs-you">
+      <div className="hd"><Pill tone="warn">Needs you</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{unknown ? "?" : rows.length}</span></div>
+      <div className="bd">
+        {unknown && (
+          <div className="banner warn" role="status">{why}{rows.length ? " What is listed below may be out of date." : ""}
+            {approvals && <> <button className="btn sm" onClick={() => go("approvals")}>Open Approvals</button></>}
+            {" "}<button className="btn sm" onClick={() => { retry?.(); void store?.refresh(); }}>Try again</button></div>
+        )}
+        {!unknown && rows.length === 0 && <div className="placeholder">{instead ? instead.text : "Nothing needs you right now."}</div>}
+        {rows.map((a) => {
+          const isApproval = a.kind === "approval";
+          const dest = destinationOfItem(a, pending.cards, approvals, "attention") ?? { section: "attention" as Section };
+          const card = isApproval ? cardNamed([a.id, ...(a.source_refs ?? [])], pending.cards) : undefined;
+          return (
+            <div className="row wrap" key={a.id}>
+              <div className="grow"><div className="t">{a.title}</div><div className="s">{a.reason}{card ? ` · asked by ${askedBy(card)}` : ""}</div></div>
+              {card?.requires_dismissal && <Pill tone="bad">Needs dismissal</Pill>}
+              {(failed || (isApproval && pending.state === "stale")) && <Pill tone="mut">Last known</Pill>}
+              <button className="btn sm pri" aria-label={isApproval ? `${a.available_actions[0] ?? "Review"}: ${a.title}` : undefined} onClick={() => openAt(go, dest)}>
+                {a.available_actions[0] ?? "Review"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function Overview({ data, failed = false, readAt = null, retry, go }: { data: ProjectOverview; failed?: boolean; readAt?: number | null; retry?: () => void; go: Go }) {
   return (
     <section className="content">
-      <div><div className="eyebrow">{data.project.name} · live</div>
+      <div><div className="eyebrow">{data.project.name} · {failed ? `may be out of date, ${lastRead(readAt)}` : "live"}</div>
         <h1 className="h">What's happening across the whole Project</h1></div>
 
       <div className="grid2">
-        <div className="card">
-          <div className="hd"><Pill tone="warn">Needs you</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{data.attention.length}</span></div>
-          <div className="bd">
-            {data.attention.map((a) => (
-              <div className="row" key={a.id}>
-                <div className="grow"><div className="t">{a.title}</div><div className="s">{a.reason}</div></div>
-                <button className="btn sm pri" onClick={() => go(a.kind === "reconnect" ? "apps" : a.kind === "discovery_review" ? "discovery" : "attention")}>
-                  {a.available_actions[0] ?? "Review"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <NeedsYou data={data} failed={failed} retry={retry} go={go} />
 
         <div className="card">
           <div className="hd"><span className="eyebrow">Active missions</span>

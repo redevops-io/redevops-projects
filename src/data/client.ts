@@ -23,6 +23,8 @@ export interface DataClient {
   getMissionDetail(projectId: string, missionId: string): Promise<MissionDetail>;
   getWorkflows(projectId: string): Promise<WorkflowSummary[]>;
   getAttention(projectId: string): Promise<AttentionItem[]>;
+  /** The deployment's cross-app "what needs me" answer. Only its `pending` object (what waits for the person, and whether that is known) is read here. */
+  getPriorities?(projectId: string): Promise<{ pending?: unknown }>;
   getDiscovery(projectId: string): Promise<DiscoveryFinding[]>;
   getApps(projectId: string): Promise<AppCapability[]>;
   getSources(projectId: string): Promise<ContextSource[]>;
@@ -86,6 +88,7 @@ export class MockDataClient implements DataClient {
   async getMissionDetail(_p: string, missionId: string) { return mock.missionDetail(missionId); }
   async getWorkflows() { return mock.WORKFLOWS; }
   async getAttention() { return mock.ATTENTION; }
+  async getPriorities() { return {}; }                    // the sample has no pending reader: it says nothing about what waits
   async getDiscovery() { return mock.DISCOVERY; }
   // Live connection set so Connect updates apps + template readiness standalone too.
   private connected = new Set<string>(["whatsapp_business", "hubspot", "slack", "stripe", "polar"]);
@@ -268,17 +271,29 @@ export const SIDEKICK_TIMEOUT_MS = 120_000;
 async function request(url: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  try { return await fetch(url, { ...init, signal: ctl.signal }); }
-  catch (e) {
+  try {
+    const r = await fetch(url, { ...init, signal: ctl.signal });
+    if (typeof r.text !== "function" || r.status === 204 || r.status === 304) return r;
+    // the body is read inside the time limit: an answer that starts and never ends must not leave a screen waiting for ever
+    const body = await r.text();
+    return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
+  } catch (e) {
     if ((e as Error)?.name === "AbortError") throw new TodayApiError(0, "timeout", "The runtime took too long to answer.");
     throw new TodayApiError(0, "network", "Can't reach the runtime.");
   } finally { clearTimeout(timer); }
 }
+/** An answer that is not what it claims to be is a failure with plain words, never the parser's own. */
+async function read<T>(r: Response): Promise<T> {
+  try { return (await r.json()) as T; }
+  catch { throw new TodayApiError(r.status, "unreadable", "The app's answer could not be read."); }
+}
 async function failure(r: Response, path: string): Promise<TodayApiError> {
-  let code = "error", msg = `Projects API ${path} → ${r.status}`;
+  let code = "error", msg = `The app answered with error ${r.status}.`;
+  void path;
   try {
     const d = (await r.json())?.detail;
-    if (typeof d === "string" && d) msg = d;
+    if (r.status >= 500 && typeof d === "string") msg = "The app had an internal error.";
+    else if (typeof d === "string" && d) msg = d;
     else if (d && typeof d === "object") { code = d.error ?? d.code ?? code; msg = d.detail ?? d.message ?? msg; }
   } catch { /* keep the generic message */ }
   return new TodayApiError(r.status, code, msg);
@@ -309,7 +324,7 @@ export class HttpDataClient implements DataClient {
   private async get<T>(path: string): Promise<T> {
     const r = await request(this.base.replace(/\/$/, "") + path, { headers: { Accept: "application/json" } });
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   listProjects() { return this.get<ProjectRef[]>("/api/projects"); }
   getOverview(id: string) { return this.get<ProjectOverview>(`/api/projects/${id}/overview`); }
@@ -317,6 +332,7 @@ export class HttpDataClient implements DataClient {
   getMissionDetail(id: string, mid: string) { return this.get<MissionDetail>(`/api/projects/${id}/missions/${mid}`); }
   getWorkflows(id: string) { return this.get<WorkflowSummary[]>(`/api/projects/${id}/workflows`); }
   getAttention(id: string) { return this.get<AttentionItem[]>(`/api/projects/${id}/attention`); }
+  getPriorities(id: string) { return this.get<{ pending?: unknown }>(`/api/projects/${id}/priorities`); }
   getDiscovery(id: string) { return this.get<DiscoveryFinding[]>(`/api/projects/${id}/discovery`); }
   getApps(id: string) { return this.get<AppCapability[]>(`/api/projects/${id}/apps`); }
   getSources(id: string) { return this.get<ContextSource[]>(`/api/projects/${id}/sources`); }
@@ -330,7 +346,7 @@ export class HttpDataClient implements DataClient {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     }, timeoutMs);
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   // Today calls carry a per-tab session id so an anonymous demo gets its own sandbox ledger server-side.
   private session = newSession();
@@ -340,7 +356,7 @@ export class HttpDataClient implements DataClient {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!r.ok) throw await failure(r, path);
-    return (await r.json()) as T;
+    return read<T>(r);
   }
   getToday(id: string) { return this.today<TodayFeed>("GET", `/api/projects/${id}/today`); }
   getTodayItem(id: string, itemId: string, o: TodayItemOptions = {}) {

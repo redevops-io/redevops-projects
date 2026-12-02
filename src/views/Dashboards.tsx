@@ -5,6 +5,9 @@ import type { Section } from "../components/Rail";
 import { classifyConnectionError, type DataClient } from "../data/client";
 import type { DashAction, DashCatalog, NotOffered, DashDrill, DashFilters, DashLayout, DashPanel, DashRow, DashSource, DashView, Dashboard, MatrixRow } from "../data/dashboards";
 import type { Health } from "../data/types";
+import { approvalItemOf, askedBy, cardNamed, cannotTell, namesApproval } from "../data/pending";
+import { usePending } from "../hooks/usePending";
+import { PendingNotice } from "../components/PendingNotice";
 
 // Dashboards — analytical projections the runtime computed over what is connected. This view decides nothing: every
 // number, status, freshness and "not known" is rendered as the runtime sent it; a click on a number lists the records
@@ -64,6 +67,9 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
   const [drill, setDrill] = useState<{ key: string; label: string } | null>(null);
   const [notice, setNotice] = useState("");
   const seq = useRef(0);
+  // "Waiting for a person" comes from the same pending state as the menu badge: what is on screen is read again when that changes.
+  const { pending, store } = usePending();
+  const [catalogTry, setCatalogTry] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -76,7 +82,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
       setId(want || c.dashboards[0]?.id || "");
     }).catch((e) => { if (live) setProblem(classifyConnectionError(e).kind === "incompatible" ? "This deployment does not provide dashboards yet. Update the runtime, then reconnect." : classifyConnectionError(e).title); });
     return () => { live = false; };
-  }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, catalogTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (initial && catalog?.dashboards.some((d) => d.id === initial)) setId(initial); }, [initial, catalog]);
 
@@ -104,6 +110,16 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
       .finally(() => { if (mine === seq.current) setLoading(false); });
   }, [client, id, filters]);
   useEffect(() => { load(); }, [load]);
+  const seenRev = useRef(pending.rev);
+  useEffect(() => { if (pending.rev !== seenRev.current) { seenRev.current = pending.rev; load(); } }, [pending.rev]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // a dashboard (or the catalogue) that could not be read is asked for again at the app's next reading, until it answers
+  const seenRead = useRef(pending.readAt);
+  useEffect(() => {
+    if (pending.readAt === seenRead.current) return;
+    seenRead.current = pending.readAt;
+    if (!problem || loading) return;
+    if (!catalog) setCatalogTry((n) => n + 1); else load();
+  }, [pending.readAt]);                                       // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { onContext?.(id ? `dashboard:${id}${drill ? `#${drill.key}` : ""}` : undefined, filters.project ?? ""); }, [id, drill, filters.project]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -155,7 +171,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
     if (v) { setFilters({ days: 30, ...v.filters }); setLayout(v.layout ?? {}); }
   }
 
-  if (problem && !catalog) return <section className="content"><h1 className="h">Dashboards</h1><div className="card"><div className="bd dash-empty">{problem}</div></div></section>;
+  if (problem && !catalog) return <section className="content"><h1 className="h">Dashboards</h1><div className="card"><div className="bd dash-empty"><span role="alert">{problem}</span><div className="s">So the dashboards cannot tell what is waiting.</div><div className="actions"><button className="btn sm" onClick={() => { setProblem(""); setCatalogTry((n) => n + 1); void store?.refresh(); }}>Try again</button></div></div></div></section>;
   if (!catalog) return <section className="content"><div className="placeholder" role="status">Loading dashboards…</div></section>;
   if (catalog.dashboards.length === 0) {
     return (
@@ -187,6 +203,8 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
           <button className="btn sm" onClick={() => load(true)} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
         </div>
       </div>
+
+      <PendingNotice pending={pending} onRetry={() => { load(); void store?.refresh(); }} />
 
       <div className="dash-tabs" role="tablist" aria-label="Dashboards">
         {catalog.dashboards.map((d) => (
@@ -238,9 +256,10 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
         </div>
       )}
       {dash?.withheld.partial && <div className="dash-banner">{dash.withheld.detail}</div>}
-      {problem && <div className="dash-banner bad" role="alert">{problem}</div>}
+      {problem && <div className="dash-banner bad"><span role="alert">{problem}</span> <button className="btn sm" onClick={() => { load(); void store?.refresh(); }}>Try again</button></div>}
       {dash?.empty && <div className="card"><div className="bd dash-empty">{dash.empty}{dash.sources.filter((s) => s.remedy).map((s) => <div key={s.id} className="s">{s.label}: {s.remedy}</div>)}</div></div>}
 
+      {dash && cannotTell(pending) && <div className="dash-banner" role="status">Any number below about what waits for a person was read earlier or cannot be confirmed: it may be out of date.</div>}
       {dash && (
         <div className="dash-grid" aria-busy={loading}>
           {panels.filter((p) => customize || !hidden.has(p.id)).map((p, i) => (
@@ -314,14 +333,19 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { pending, desktop } = usePending();
+  const opened = useRef("");
 
   useEffect(() => {
     let live = true;
-    setData(null); setErr(""); setMsg("");
+    const what = JSON.stringify([dashboard.id, at.key, filters]);
+    // another list starts empty; the same list read again (what waits changed) stays on screen until the new one arrives
+    if (opened.current !== what) { opened.current = what; setData(null); setMsg(""); }
+    setErr("");
     client.getDashboardDrill(dashboard.id, at.key, filters).then((d) => { if (live) setData(d); })
       .catch((e) => { if (live) setErr(classifyConnectionError(e).kind === "unavailable" ? "The runtime is not answering." : (e as Error).message || "These records could not be read."); });
     return () => { live = false; };
-  }, [client, dashboard.id, at.key, filters]);
+  }, [client, dashboard.id, at.key, filters, pending.rev]);
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -356,29 +380,32 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
           <button ref={closeRef} className="x" onClick={onClose} aria-label="Close records">✕</button>
         </div>
         <div className="body">
+          <PendingNotice pending={pending} />
           {err && <div className="dash-banner bad" role="alert">{err}</div>}
           {!data && !err && <div className="placeholder" role="status">Loading records…</div>}
           {data && (
             <>
-              <p className="dsum"><b className="tnum">{data.total}</b> record{data.total === 1 ? "" : "s"}{data.truncated ? ` (showing the latest ${data.records.length})` : ""}. {data.note}</p>
+              <p className="dsum"><b className="tnum">{cannotTell(pending) ? "?" : data.total}</b> record{data.total === 1 && !cannotTell(pending) ? "" : "s"}{data.truncated ? ` (showing the latest ${data.records.length})` : ""}. {data.note}</p>
               <div className="dash-sources" role="group" aria-label="Sources of these records">{data.sources.map((s) => <SourceChip key={s.id} s={s} now={data.generated_at} />)}</div>
               <div className="dactions">
                 {data.actions.map((a) => <button key={a.label} className={`btn sm ${a.kind === "product" ? "pri" : ""}`} disabled={!!busy} title={a.detail ?? ""} onClick={() => void run(a)}>{busy === a.label ? "Working…" : a.label}</button>)}
               </div>
               <div role="status" aria-live="polite" className={msg ? "dash-notice" : "sr"}>{msg}</div>
-              {data.records.length === 0 ? <div className="dash-empty">No record is behind this number.</div> : (
+              {data.records.length === 0 ? <div className="dash-empty">{cannotTell(pending) ? "No record can be listed right now, which does not mean there is none." : "No record is behind this number."}</div> : (
                 <div className="tablewrap" tabIndex={0} role="region" aria-label="Records, scrolls sideways">
                   <table className="dtable">
                     <thead><tr><th scope="col">Record</th><th scope="col">Status</th>{cols.map((c) => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}<th scope="col">When</th><th scope="col">Source</th><th scope="col"><span className="sr">Open</span></th></tr></thead>
                     <tbody>
                       {data.records.map((r) => (
                         <tr key={`${r.source}:${r.id}`}>
-                          <td>{r.title || r.id}</td>
+                          <td>{r.title || r.id}{cardNamed([r.ref], pending.cards) ? <div className="s">asked by {askedBy(cardNamed([r.ref], pending.cards)!)}</div> : null}</td>
                           <td>{r.status.replace(/_/g, " ").toLowerCase() || "—"}</td>
                           {cols.map((c) => { const v = r.fields[c]; return <td key={c}>{v === null || v === undefined || v === "" ? "—" : typeof v === "number" ? exact(v) : String(v)}</td>; })}
                           <td className="tnum">{when(r.at)}</td>
                           <td className="mono ref">{r.ref}</td>
-                          <td className="r">{safeHref(r.url) ? <a href={safeHref(r.url)} target="_blank" rel="noreferrer noopener" aria-label={`Open ${r.title || r.id} in its application`}>Open ↗</a> : null}</td>
+                          <td className="r">{desktop && namesApproval([r.ref])
+                            ? <button className="btn sm" aria-label={`Open in Approvals: ${r.title || r.id}${cardNamed([r.ref], pending.cards) ? `, asked by ${askedBy(cardNamed([r.ref], pending.cards)!)}` : ""}`} onClick={() => go("approvals", approvalItemOf([r.ref], pending.cards) ?? undefined)}>Open in Approvals</button>
+                            : safeHref(r.url) ? <a href={safeHref(r.url)} target="_blank" rel="noreferrer noopener" aria-label={`Open ${r.title || r.id} in its application`}>Open ↗</a> : null}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -13,11 +13,12 @@ const card = (over: Partial<ApprovalCard> = {}): ApprovalCard => ({
 });
 
 function fake(over: Partial<DesktopApi> = {}): DesktopApi {
+  let decided: ApprovalCard | null = null;
   return {
     features: async () => ({ approvals: true, agents: true, applications: true }),
     approvals: async () => ({ waiting: [card()], recent: [], problems: [] }),
-    approval: async () => card(),
-    decide: vi.fn(async () => card({ waiting: false, state: "executed_verified", state_words: "Done and verified", decisions: [], outcome: [{ label: "Decided by", value: "local-owner" }] })),
+    approval: async () => decided ?? card(),
+    decide: vi.fn(async () => (decided = card({ waiting: false, state: "executed_verified", state_words: "Done and verified", decisions: [], outcome: [{ label: "Decided by", value: "local-owner" }] }))),
     agents: async () => ({ agents: [], clients: ["generic"], default_days: 30, max_days: 90, grantable: [
       { grant: "projects.read", meaning: "Read projects", changes: false }, { grant: "apps.install", meaning: "Propose installing an application", changes: true }] }),
     connect: vi.fn(async () => ({ agent: { id: "agent-9", name: "N", grants: ["apps.install"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true },
@@ -85,9 +86,10 @@ describe("the installed app's screens", () => {
 
   it("a refusal is shown in the app's own words and the card is read again", async () => {
     const approval = vi.fn(async () => card());
-    await show(fake({ approval, decide: async () => { throw new Error("it changed since you reviewed it; review it again"); } }), "#/approvals/writes:mission_a1");
+    await show(fake({ approval, decide: async () => { throw Object.assign(new DesktopError(409, "it changed since you reviewed it; review it again"), { refusal: true }); } }), "#/approvals/writes:mission_a1");
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    expect(await screen.findByText(/Not done: it changed since you reviewed it/)).toBeTruthy();
+    expect(await screen.findByText("it changed since you reviewed it; review it again")).toBeTruthy();
+    expect(screen.getByText("Not done.")).toBeTruthy();
     await waitFor(() => expect(approval).toHaveBeenCalledTimes(2));
   });
 

@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { DataClient } from "../data/client";
 import type { Section } from "./Rail";
-import type { SidekickContext, SidekickReply } from "../data/types";
+import type { ReplyAppState, SidekickContext, SidekickReply } from "../data/types";
 import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
-import { Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
+import { AppStateNote, Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
+import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
-interface Msg {
+export interface Msg {
   who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
-  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage };
+  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage };
 }
 
-function extrasOf(r: SidekickReply): Msg["extras"] {
+export function extrasOf(r: SidekickReply): Msg["extras"] {
   const f = r.followups;
   const proposals = Array.isArray(f) ? f : f?.proposals;
   const shaped = r.context ?? (f && !Array.isArray(f) ? f.context : undefined);
@@ -22,8 +23,8 @@ function extrasOf(r: SidekickReply): Msg["extras"] {
   const pick = <K extends keyof FollowupPage>(k: K) => from.map((x) => x[k]).find((v) => v !== undefined);
   const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
   const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
-  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage) return undefined;
-  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, proposals, shaped, page: hasPage ? page : undefined };
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state) return undefined;
+  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined };
 }
 
 // A seed carries a suggested prompt into the panel. `send:false` pre-fills the input and
@@ -36,6 +37,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
     seed?: SidekickSeed | null; go?: (s: Section) => void;
     /** the installed app's context routes, when it offers them (follow-ups are applied through them) */
     context?: ContextApi | null; openEntry?: (id: string) => void }) {
+  const { pending: waitsNow } = usePending();            // what waits now, from the one store: an earlier answer is marked when it no longer agrees
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(0);
@@ -102,7 +104,8 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
             <div key={i} className={`msg ${m.who}`}>
               {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
               {m.text}
-              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} />}
+              {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
+              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (

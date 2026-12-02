@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
+import { lastRead } from "../data/when";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import type { DeploymentInspection, DeploymentFinding, GovernedActionView, Health } from "../data/types";
@@ -18,14 +22,14 @@ const SEV_ORDER = ["critical", "high", "medium", "low"];
 
 export function Inspection({ client, ask }:
   { client: DataClient; go: (s: Section) => void; ask?: (p: string) => void }) {
-  const [data, setData] = useState<DeploymentInspection | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    client.getDeploymentInspection(deployment.projectId).then(setData).catch((e) => setErr(String(e)));
-  }, [client]);
+  const { pending: tick } = usePending();
+  const readIt = useCallback(() => client.getDeploymentInspection(deployment.projectId), [client]);
+  const { data, error, failed, at, reload } = useLiveRead<DeploymentInspection>(readIt, tick, 60_000);
 
-  if (err) return <section className="content"><div className="placeholder">Couldn't load the inspection — {err}</div></section>;
-  if (!data) return <section className="content"><div className="placeholder">Inspecting live deployment…</div></section>;
+  // "Checking" has an end: the read is given up on after 15 seconds, and the screen then says the check is unavailable, with a retry.
+  if (!data) return <section className="content">{failed
+    ? <><div className="card"><div className="bd"><Pill tone="warn">Unavailable</Pill></div></div><CouldNotLoad what="the deployment check" meaning="so nothing is known about the deployment" error={error} onRetry={() => void reload()} /></>
+    : <div className="placeholder" role="status" data-health-state="checking">Checking the deployment… This ends within 15 seconds, with a result or with the reason there is none.</div>}</section>;
 
   const boundary = data.boundary ?? { inspection: "", remediation: "" };
   const chip = inspectionChip(boundary.inspection);
@@ -36,6 +40,7 @@ export function Inspection({ client, ask }:
   const proposed = Array.isArray(data.proposed_actions) ? data.proposed_actions : [];
   const count = typeof data.finding_count === "number" ? data.finding_count : null;
   const notChecked = answer.state === "not_checked";
+  const state = inspectionState(data, failed);
 
   return (
     <section className="content">
@@ -43,7 +48,7 @@ export function Inspection({ client, ask }:
       <div className="card">
         <div className="hd">
           <b>{data.mission}</b>
-          <Pill tone={data.connected ? "ok" : "bad"}>{data.connected ? "connected" : "unreachable"}</Pill>
+          <span data-health-state={state.state}><Pill tone={state.tone}>{state.label}</Pill></span>
           <span className="mono s" style={{ marginLeft: "auto" }}>{data.target}</span>
         </div>
         <div className="bd">
@@ -63,6 +68,8 @@ export function Inspection({ client, ask }:
           )}
         </div>
       </div>
+
+      {failed && <div className="banner warn" role="status">The check could not be repeated just now, so what is below is from before ({lastRead(at)}). <button className="btn sm" onClick={() => void reload()}>Try again</button></div>}
 
       {/* findings grouped by the projection's own severity buckets */}
       <div className="card" style={{ marginTop: 14 }}>
@@ -112,6 +119,21 @@ export function Inspection({ client, ask }:
       )}
     </section>
   );
+}
+
+/** Not checked (nothing is named for inspection), unavailable (a check that did not complete), or checked, which carries the result.
+ *  Green only for a check that really read the deployment and found nothing. */
+export function inspectionState(data: DeploymentInspection, failed: boolean): { state: "unchecked" | "unavailable" | "checked" | "example"; label: string; tone: Health } {
+  const said = data.boundary?.inspection ?? "";
+  if (failed) return { state: "unavailable", label: "Unavailable: this result is old", tone: "warn" };
+  if (/^sample/i.test(said)) return { state: "example", label: "Example data, not a check", tone: "mut" };
+  if (said === "live" && data.connected) {
+    const n = typeof data.finding_count === "number" ? data.finding_count : null;
+    if (n === null) return { state: "checked", label: "Checked: the result did not say how many findings", tone: "warn" };
+    return n === 0 ? { state: "checked", label: "Checked: no findings", tone: "ok" } : { state: "checked", label: `Checked: ${n} finding${n === 1 ? "" : "s"}`, tone: "warn" };
+  }
+  if (/^(unreachable|partial)/i.test(said) || data.target) return { state: "unavailable", label: "Unavailable: the check did not complete", tone: "warn" };
+  return { state: "unchecked", label: "Not checked", tone: "mut" };
 }
 
 function GovernedAction({ ga }: { ga: GovernedActionView }) {

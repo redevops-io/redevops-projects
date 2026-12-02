@@ -21,6 +21,9 @@ export interface ProjectRef {
   id: string;
   name: string;
   health: Health;
+  health_detail?: string;
+  /** what was checked: a runtime that predates it says only `health` (data/health.ts) */
+  health_check?: { state: "unchecked" | "checking" | "unavailable" | "checked"; result?: "ok" | "degraded" | "error" | null; detail?: string };
 }
 
 export type MissionState = "running" | "needs" | "scheduled" | "completed" | "failed";
@@ -47,7 +50,9 @@ export interface WorkflowSummary extends Provenance {
 
 export type AttentionKind =
   | "approval" | "clarification" | "reconnect" | "failed_verification"
-  | "discovery_review" | "policy_exception" | "unmatched_identity";
+  | "discovery_review" | "policy_exception" | "unmatched_identity"
+  /** a state, not a thing to decide: the deployment could not say what waits for the person (see data/pending.ts) */
+  | "unavailable";
 
 export interface AttentionItem extends Provenance {
   id: string;
@@ -58,6 +63,8 @@ export interface AttentionItem extends Provenance {
   available_actions: string[];
   priority: number;
   deadline?: string;
+  /** an approval nobody can approve any more (its agent was disconnected): reject is all there is */
+  requires_dismissal?: boolean;
 }
 
 export interface DiscoveryFinding extends Provenance {
@@ -198,9 +205,14 @@ export interface ReplyProvenance {
   class: "evidence" | "model_interpretation" | "deterministic" | (string & {});
   label: string; checked?: string[]; not_checked?: string[];
 }
+/** What the app itself said about approvals in a reply (agentic-os: agentic_os/projects/app_state.py): the same reader as the Approvals badge, read when the reply was made. */
+export interface ReplyAppState { state: string; authoritative: boolean; count: number | null; dismissals: number | null; reason?: string; read_at?: number; sentence?: string }
 export interface SidekickReply {
   text: string;
   provenance?: ReplyProvenance;
+  /** a model only chose the quoted lines (or the built-in help entry); none of its words is in `text` */
+  model_selected?: boolean;
+  app_state?: ReplyAppState;
   actions?: { label: string; kind: string; ref?: string }[];
   topic?: string;
   citations?: Citation[];
@@ -363,6 +375,10 @@ export interface TodayFeed {
   abstained: number;
   // What this deployment can do with Today. Absent on older servers: then every feature is assumed and a 501 answer switches it off.
   supports?: { capture?: boolean; detail?: boolean };
+  /** The saved notes and reminders behind Quick Capture, as a state (the pending reader's words): `ok`, `unsupported` (none here: say nothing), or `unavailable`
+   *  (they exist and cannot be read: no reminder is counted, and nothing may be said about them), or `loading` (another request is still reading them: no reminder is counted
+   *  YET, and the answer is no all-clear). Absent on older servers. */
+  captures?: { state: "ok" | "unsupported" | "unavailable" | "loading" | (string & {}); authoritative?: boolean; reason?: string; cannot_tell?: string };
 }
 
 export interface TodayRecipient { id: string; label: string; address: string }

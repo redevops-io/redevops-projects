@@ -726,7 +726,7 @@ describe("the Sidekick panel", () => {
     expect(document.querySelector(".sk-cites, .sk-cards, .sk-shaped")).toBeNull();
   });
 
-  it("lists the passages it quoted, folded, with how the words were made", async () => {
+  it("lists the passages it quoted, open as quotations, with how the words were made", async () => {
     await ask({ topic: "Your documents", extractive: true, citations: [
       { n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "Payment is due in 30 days." },
       { n: 2, source: "files", source_id: "f2", locator: "Terms, section 4", passage: "Late fees apply." }] });
@@ -734,9 +734,10 @@ describe("the Sidekick panel", () => {
     expect(screen.getByText("[1] Contract A, page 3")).toBeTruthy();
     expect(screen.getByText("[2] Terms, section 4")).toBeTruthy();
     const folded = screen.getByText("Payment is due in 30 days.").closest("details")!;
-    expect(folded.open).toBe(false);
+    expect(folded.open).toBe(true);
     cleanup();
     await ask({ grounded: true, citations: [{ n: 1, source: "files", source_id: "f1", locator: "Contract A, page 3", passage: "x" }] });
+    expect(screen.getByText("x").closest("details")!.open).toBe(false);
     expect(screen.getByText("Worded by the model you authorized, from your documents")).toBeTruthy();
   });
 

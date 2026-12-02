@@ -41,9 +41,16 @@ describe("Connections > Deployment health: what it claims", () => {
     await show(payload({ ...empty, connected: false, boundary: { inspection: "unavailable", remediation: "unavailable" } }));
     expect(screen.getByText(notChecked("the deployment is unreachable"))).toBeTruthy();
     expect(screen.queryByText(CLEAN)).toBeNull();
-    expect(screen.getByText("unreachable")).toBeTruthy();
+    expect(screen.getByText("Unavailable: the check did not complete")).toBeTruthy();
     expect(screen.getByText("not checked")).toBeTruthy();
     expect(screen.queryByText("0 total")).toBeNull();
+  });
+
+  it("nothing is named for inspection (an empty install): not checked, and never called unreachable", async () => {
+    await show(payload({ ...empty, connected: false, target: "", finding_count: null, boundary: { inspection: "unavailable", remediation: "none" } }));
+    expect(screen.getByText("Not checked")).toBeTruthy();
+    expect(screen.getByText(notChecked("no deployment is named for inspection"))).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/unreachable|simulated|checked, OK/i);
   });
 
   it("unavailable but marked connected: still nothing checked", async () => {

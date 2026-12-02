@@ -51,6 +51,7 @@ export function inspectionAnswer(p: { boundary?: { inspection?: unknown } | null
   const given = typeof p?.reason === "string" ? p.reason.trim() : "";
   if (chip.kind === "sample") return { state: "sample", reason: "" };
   if (chip.kind === "live" && p?.connected === true) return { state: "answered", reason: "" };
-  const reason = given || reasonFrom(raw) || (p?.connected === false ? "the deployment is unreachable" : "");
+  const named = (p as { target?: unknown } | null | undefined)?.target !== "";           // `""`: nothing is named for inspection
+  const reason = given || reasonFrom(raw) || (p?.connected === false ? (named ? "the deployment is unreachable" : "no deployment is named for inspection") : "");
   return { state: "not_checked", reason };
 }

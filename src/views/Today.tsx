@@ -4,6 +4,12 @@ import type { Section } from "../nav";
 import { TodayApiError, classifyConnectionError, type DataClient } from "../data/client";
 import type { BatchRequest, CaptureItem, Health, TodayDetail, TodayFeed, TodayItem, TodayLifecycle, TodayRecipient, TodayState } from "../data/types";
 import { deployment } from "../data/deployment";
+import { approvalItemOf, askedBy, cardNamed, cannotTell, insteadOfNothing, namesApproval } from "../data/pending";
+import { lastRead } from "../data/when";
+import { describeFailure } from "../data/failures";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { PendingNotice } from "../components/PendingNotice";
 
 // Today — the default landing (CONTROL_SURFACES_UX plan §3). One ranked queue of what needs a human, in
 // domain language, with the next safe action beside it. Every state, priority, approval and digest is rendered
@@ -56,10 +62,16 @@ function Stepper({ lc, failed }: { lc: TodayLifecycle; failed: boolean }) {
   );
 }
 
-export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
-  const [feed, setFeed] = useState<TodayFeed | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<unknown>(null);
+/** What the person is told, in one line above the list, while the saved notes and reminders cannot be read (the owner's wording; never dismissible). */
+export const CAPTURES_UNAVAILABLE = "Reminder status unavailable — saved notes could not be read.";
+/** While the app is still reading them (its own sentence is shown when it sends one). */
+export const CAPTURES_LOADING = "Reminder status loading — saved notes are being read.";
+/** How long Today asks again every 2 s while the notes are "loading", before it says what an unreadable store says. */
+export const LOADING_LIMIT_MS = 30_000;
+
+export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
+  // What waits is the app's one pending store; the feed is the server's projection of it, read again while this screen stays open.
+  const { pending, desktop, store } = usePending();
   const [sel, setSel] = useState<string | null>(null);
   const [detail, setDetail] = useState<TodayDetail | null>(null);
   const [targets, setTargets] = useState<string[] | undefined>(undefined);
@@ -77,6 +89,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const [capBusy, setCapBusy] = useState(false);
   const [capNote, setCapNote] = useState<{ tone: Health; text: string; open?: string } | null>(null);
   const [intake, setIntake] = useState<CaptureItem[]>([]);
+  // What the app says when the saved notes cannot be read or saved (503, `capture_unavailable`): shown where the person is working, and what is on screen is kept.
+  const [capDown, setCapDown] = useState<string | null>(null);
+  // the app refused a capture route with `capture_unavailable`: the notes cannot be read or saved NOW, whatever the last feed said (the feed is read now and then)
+  const [capUnavailable, setCapUnavailable] = useState(false);
   const capRef = useRef<HTMLInputElement>(null);
   // Batch triage: reversible actions only. Approving an external send is never offered here — one exact payload at a time.
   const [selectMode, setSelectMode] = useState(false);
@@ -87,16 +103,13 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
-  const loadFeed = useCallback(async () => {
-    try {
-      const f = await client.getToday(deployment.projectId);
-      if (!live.current) return f;
-      setFeed(f); setErr(null); setLoadError(null);
-      onCount?.(f.counts.needs_action ?? 0);
-      return f;
-    } catch (e) { if (live.current) { setErr(String((e as Error).message ?? e)); setLoadError(e); } return null; }
+  const readFeed = useCallback(async () => {
+    const f = await client.getToday(deployment.projectId);
+    onCount?.(f.counts.needs_action ?? 0);
+    return f;
   }, [client, onCount]);
-  useEffect(() => { void loadFeed(); }, [loadFeed]);
+  const { data: feed, error: loadError, failed: feedFailed, at: feedAt, reload: loadFeed } = useLiveRead<TodayFeed>(readFeed, pending);
+  const err = feedFailed ? String((loadError as Error)?.message ?? loadError) : null;
   // A runtime that is merely down comes back by itself: retry with a gentle backoff until the first load succeeds.
   useEffect(() => {
     if (feed || !err || !classifyConnectionError(loadError).retryable) return;
@@ -108,9 +121,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   // render (under load the parent's null arrived first, and the default selection below overwrote the deep link — seen as a
   // ~1-in-8 flake, reproduced and captured). The default selection must never depend on that ordering.
   const requested = useRef<string | null>(null);
+  const lookedFor = useRef<string | null>(null);     // an item the feed does not have is looked for once more, not for ever
   useEffect(() => {      // a notification opened Today on a specific item
     if (focusItem && feed?.items.some((i) => i.id === focusItem)) { requested.current = focusItem; setSel(focusItem); onFocused?.(); }
-    else if (focusItem && feed) { void loadFeed(); }
+    else if (focusItem && feed && lookedFor.current !== focusItem) { lookedFor.current = focusItem; void loadFeed(); }
   }, [focusItem, feed, onFocused, loadFeed]);
   // A deployment that only shows items from connected products has no capture and no item detail (the server answers 501). The feed says
   // so (`supports`); for a server that does not, the first 501 is remembered. Either way the control is not shown and nothing is requested.
@@ -118,16 +132,47 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const canCapture = feed?.supports?.capture !== false && !unsupported.capture;
   const canDetail = feed?.supports?.detail !== false && !unsupported.detail;
   const is501 = (e: unknown) => (e as { status?: number } | null)?.status === 501;
+  const isCapDown = (e: unknown) => (e as { code?: string } | null)?.code === "capture_unavailable";
   const loadIntake = useCallback(async () => {
     if (!feed || !canCapture) return;
     try {
       const l = await client.listCaptures(deployment.projectId);
       // Intake holds only what has no home in Today yet: waiting on one answer, or an investigation candidate.
       // A scheduled reminder and a note linked to a case already live in Today.
-      if (live.current) setIntake(l.filter((c) => c.status === "needs_clarification" || c.routing?.kind === "investigation_candidate"));
-    } catch (e) { if (is501(e) && live.current) setUnsupported((u) => ({ ...u, capture: true })); /* intake is optional; the queue still works */ }
-  }, [client, feed, canCapture]);
+      // a list answered by the app does not say the notes can be saved again (the app may answer it from memory): only a save that works clears the line
+      if (live.current) { setIntake(l.filter((c) => c.status === "needs_clarification" || c.routing?.kind === "investigation_candidate")); if (!capUnavailable) setCapDown(null); }
+    } catch (e) {
+      if (!live.current) return;
+      if (is501(e)) setUnsupported((u) => ({ ...u, capture: true }));
+      // the list on screen stays as it was; what is said is the app's own sentence, or what could not be done
+      else { setCapDown(isCapDown(e) ? (e as Error).message : `I could not read your saved notes just now. ${describeFailure(e).cause}`); if (isCapDown(e)) setCapUnavailable(true); }
+    }
+  }, [client, feed, canCapture, capUnavailable]);
   useEffect(() => { void loadIntake(); }, [loadIntake]);
+  const noteWorks = () => { setCapUnavailable(false); setCapDown(null); };
+  // While the feed says the saved notes cannot be read, ask again every few seconds: the line goes, and the capture box returns, by itself once the app says they can (no reload).
+  const notesDown = feed?.captures?.state === "unavailable" || capDown !== null || capUnavailable;
+  const feedSaysDown = feed?.captures?.state === "unavailable";
+  useEffect(() => {
+    if (!feedSaysDown) return;
+    const t = setInterval(() => { void loadFeed(); }, 5_000);
+    return () => clearInterval(t);
+  }, [feedSaysDown, loadFeed]);
+  // While the app says it is still reading the saved notes ("loading"), ask again every 2 s, for at most LOADING_LIMIT_MS; then the line says what an unreadable store says
+  // (and the slower retry above goes on). No reload is needed for the reminders to appear.
+  const feedSaysLoading = feed?.captures?.state === "loading";
+  const [loadingGaveUp, setLoadingGaveUp] = useState(false);
+  useEffect(() => {
+    if (!feedSaysLoading) { setLoadingGaveUp(false); return; }
+    const started = Date.now();
+    const t = setInterval(() => { if (Date.now() - started >= LOADING_LIMIT_MS) setLoadingGaveUp(true); void loadFeed(); }, 2_000);
+    return () => clearInterval(t);
+  }, [feedSaysLoading, loadFeed]);
+  useEffect(() => {
+    if (!loadingGaveUp) return;
+    const t = setInterval(() => { void loadFeed(); }, 5_000);
+    return () => clearInterval(t);
+  }, [loadingGaveUp, loadFeed]);
 
   const selectable = (it: TodayItem) => it.kind === "case" || it.kind === "reminder";
   const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -162,7 +207,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     try {
       const c = await client.capture(deployment.projectId, t);
       if (!live.current) return;
-      setText("");
+      setText(""); noteWorks();
       const r = c.routing;
       if (c.duplicate) setCapNote({ tone: "mut", text: "You already captured this — kept the original." });
       else if (r?.kind === "case") setCapNote({ tone: "ok", text: `Linked to “${r.title}”. It needs your attention — review it on the right. Nothing has been sent.`, open: r.item_id });
@@ -171,19 +216,22 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       else setCapNote({ tone: "warn", text: c.question?.text ?? "Saved to Intake — I need one detail from you." });
       await loadFeed(); await loadIntake();
       if (r?.kind === "case" && r.item_id) setSel(r.item_id);                  // go straight to the thing to review
-    } catch (e) { if (live.current) setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    } catch (e) {
+      // the note stays in the box and nothing says it was saved
+      if (live.current) { setCapNote({ tone: "bad", text: isCapDown(e) ? `Not saved. ${(e as Error).message}` : ((e as Error).message ?? String(e)) }); if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); void loadFeed(); } }
+    }
     finally { if (live.current) setCapBusy(false); }
   }
   async function resolveIntake(c: CaptureItem, caseId: string) {
     try {
-      const r = await client.resolveCapture(deployment.projectId, c.id, caseId);
+      const r = await client.resolveCapture(deployment.projectId, c.id, caseId); noteWorks();
       setCapNote({ tone: "ok", text: `Linked to “${r.routing?.title ?? "the case"}”. Nothing has been sent.` });
       await loadFeed(); await loadIntake();
       if (r.routing?.item_id) setSel(r.routing.item_id);
-    } catch (e) { setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    } catch (e) { if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); } else setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
   }
   async function archiveIntake(c: CaptureItem) {
-    try { await client.archiveCapture(deployment.projectId, c.id); await loadIntake(); } catch (e) { setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
+    try { await client.archiveCapture(deployment.projectId, c.id); noteWorks(); await loadIntake(); } catch (e) { if (isCapDown(e)) { setCapDown((e as Error).message); setCapUnavailable(true); } else setCapNote({ tone: "bad", text: (e as Error).message ?? String(e) }); }
   }
 
   const loadDetail = useCallback(async (id: string, t?: string[], ident?: string) => {
@@ -279,19 +327,56 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   };
   const chooseIdentity = (id: string) => { setIdentity(id); if (detail) void loadDetail(detail.id, targets, id); };
 
+  const retryAll = () => { void loadFeed(); void store?.refresh(); };
   if (err && !feed) {
     const p = classifyConnectionError(loadError);
+    const why = describeFailure(loadError);                                                       // never a transport's or a parser's own words
     return (
       <section className="content" role="alert"><h1 className="h">Today</h1>
         <div className="card"><div className="bd">
           <div className="t">{p.kind === "error" ? "Couldn't load Today" : p.title}</div>
-          <div className="s">{p.kind === "error" ? err : p.detail}</div>
-          {p.retryable && <div className="actions"><button className="btn sm" onClick={() => void loadFeed()}>Try again</button><span className="s">Retrying automatically…</span></div>}
+          <div className="s">{p.kind === "error" ? (loadError instanceof TodayApiError && loadError.code !== "error" ? err : why.cause) : p.detail}</div>
+          {p.kind !== "error" && <div className="s">What happened: {why.cause}</div>}
+          <div className="s">What you can do: {why.action}</div>
+          <div className="s">So I cannot tell whether anything needs you.</div>
+          <div className="actions"><button className="btn sm" onClick={retryAll}>Try again</button><span className="s">{p.retryable ? "Retrying automatically…" : "I will keep checking."}</span></div>
         </div></div>
       </section>
     );
   }
   if (!feed) return <section className="content"><div className="placeholder" role="status">Loading…</div></section>;
+
+  // The headline is the server's own words, except that it may not say "nothing needs you" while this app cannot tell what waits, while
+  // the feed could not be read again, or while the app's own reading already shows something waiting.
+  const instead = insteadOfNothing(pending, feedFailed);
+  const unknownNow = cannotTell(pending) !== null;
+  const old = feedFailed || pending.state === "stale";            // what is listed and counted was read earlier
+  const said0 = instead && /^nothing needs you/i.test(feed.headline) ? instead.text : feed.headline;
+  // Saved notes and reminders that cannot be read are not "no reminder": the status line says so, in the owner's words, and the headline is never an all-clear.
+  const capturesLoading = feedSaysLoading && !loadingGaveUp;
+  const capturesDown = feed.captures?.state === "unavailable" || capUnavailable || (feedSaysLoading && loadingGaveUp);
+  const needs = feed.counts.needs_action ?? 0;
+  const said = (!capturesDown && !capturesLoading) || instead?.unknown ? said0
+    : needs === 0 || /^nothing needs you/i.test(feed.headline) ? (capturesLoading ? "I cannot tell yet whether a reminder is due." : "I cannot tell right now whether a reminder is due.")
+    : said0;
+  const headline = feedFailed && /\d/.test(said) ? `${said} (${lastRead(feedAt)})` : said;
+  /** The approval a row stands for: where it opens, and what the app's own list says about it. */
+  const approvalOf = (refs: readonly string[] | undefined) => {
+    const r = refs ?? [];
+    return namesApproval(r) ? { item: approvalItemOf(r, pending.cards), card: cardNamed(r, pending.cards) } : null;
+  };
+  const openApproval = (a: NonNullable<ReturnType<typeof approvalOf>>) => (
+    <div className="sec" data-testid="today-approval">
+      <div className="eyebrow">Next step</div>
+      {a.card && <p className="s">Asked by {askedBy(a.card)}</p>}
+      <p>{a.card?.requires_dismissal
+        ? `It cannot be approved: ${a.card.dismissal_reason || "you can only dismiss it"}.`.replace(/\.\.$/, ".")
+        : "Review what is proposed and decide it in Approvals. Nothing changes until you decide."}</p>
+      <div className="actions">
+        <button className="btn pri" onClick={() => go("approvals", a.item ?? undefined)}>{a.card?.requires_dismissal ? "Open in Approvals" : "Review in Approvals"}</button>
+      </div>
+    </div>
+  );
 
   const row = (it: TodayItem) => (
     <div className="trowwrap" key={it.id}>
@@ -303,11 +388,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     <button className="trow" aria-current={sel === it.id} onClick={() => { setSel(it.id); setCapNote(null); }}>
       <span className="grow">
         <span className="t">{it.user_title}</span>
-        <span className="s">{it.state === "waiting" || it.state === "failed" || it.resurfaced ? (it.status_line || it.reason) : it.reason}</span>
+        <span className="s">{it.state === "waiting" || it.state === "failed" || it.resurfaced ? (it.status_line || it.reason) : it.reason}{approvalOf(it.source_refs)?.card ? ` · asked by ${askedBy(approvalOf(it.source_refs)!.card!)}` : ""}</span>
       </span>
       <span className="meta">
         {it.deadline != null && <span className="due">{due(it.deadline, feed.generated_at)}</span>}
-        <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>
+        {approvalOf(it.source_refs)?.card?.requires_dismissal
+          ? <Pill tone="bad">Needs dismissal</Pill>
+          : <Pill tone={it.state === "failed" ? "bad" : TIER_TONE[it.priority.tier] ?? "mut"}>{it.state === "failed" ? "Failed" : it.resurfaced ? "Follow up" : it.priority.tier === "high" ? "High" : it.priority.tier === "medium" ? "Medium" : "Low"}</Pill>}
+        {(feedFailed || (pending.state === "stale" && approvalOf(it.source_refs))) && <Pill tone="mut">Last known</Pill>}
       </span>
     </button>
     </div>
@@ -317,9 +405,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     <section className="content today">
       <div>
         <div className="eyebrow">Today</div>
-        <h1 className="h" aria-live="polite">{feed.headline}</h1>
+        <h1 className="h" aria-live="polite">{headline}</h1>
+        <PendingNotice pending={pending} onRetry={retryAll} />
+        {capturesDown && <div className="banner warn" role="status" data-testid="captures-unavailable">{CAPTURES_UNAVAILABLE}</div>}
+        {capturesLoading && <div className="banner warn" role="status" data-testid="captures-loading">{feed.captures?.cannot_tell || CAPTURES_LOADING}</div>}
+        {capDown && <div className="banner warn" role="status" data-testid="capture-unavailable">{capDown}</div>}
+        {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date ({lastRead(feedAt)}). {describeFailure(loadError).cause} I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
-        {canCapture && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
+        {(canCapture || (notesDown && text.trim() !== "")) && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
           <input id="capture-input" ref={capRef} value={text} maxLength={2000} disabled={capBusy} autoComplete="off"
             placeholder="Capture anything — a reminder, a note about a customer, something to send…"
@@ -371,14 +464,14 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               {batchNote.token && <> <button className="btn sm" onClick={() => void undoBatch(batchNote.token!)}>Undo</button></>}</div>
           )}
           {allItems.length > 0 && items.length === 0 && <div className="card"><div className="bd">No items match “{query.trim()}”. <button className="btn sm" onClick={() => setQuery("")}>Clear</button></div></div>}
-          {allItems.length === 0 && <div className="card"><div className="bd">Nothing needs you right now.</div></div>}
+          {allItems.length === 0 && <div className="card"><div className="bd">{!instead ? (capturesDown ? "Nothing is listed here, and nothing is shown as clear: reminders cannot be checked." : capturesLoading ? "Nothing is listed here yet, and nothing is shown as clear: reminders are still being read." : "Nothing needs you right now.") : instead.unknown ? `${instead.text} Nothing is shown as waiting, and nothing is shown as clear.` : instead.text}</div></div>}
           {grouped.map((g) => {
             if (!g.items.length) return null;
             const isDone = g.id === "done", isDecide = g.id === "decide";
             const visible = isDecide && budgetOn ? g.items.slice(0, BUDGET) : g.items;
             return (
               <div className="card" key={g.id}>
-                <div className="hd"><Pill tone={g.tone}>{g.title}</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{g.items.length}</span></div>
+                <div className="hd"><Pill tone={g.tone}>{g.title}</Pill><span className="eyebrow" style={{ marginLeft: "auto" }}>{g.items.length}{old ? " · last known" : ""}</span></div>
                 <div className="bd">
                   {isDone && !showDone && !q
                     ? <button className="btn sm" onClick={() => setShowDone(true)}>Show {g.items.length} finished</button>
@@ -424,8 +517,10 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               <div className="bd">
                 <div className="hd"><h2 className="dt">{it.user_title}</h2></div>
                 <div className="sec"><div className="eyebrow">Why this matters</div><p>{it.reason}</p></div>
-                <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
-                <p className="s">This item comes from a connected product. Use the buttons on the item to act on it there.</p>
+                {desktop && approvalOf(it.source_refs) ? openApproval(approvalOf(it.source_refs)!) : <>
+                  <div className="sec"><div className="eyebrow">Next step</div><p>{it.next_action.plain_language_label}</p></div>
+                  <p className="s">This item comes from a connected product. Act on it there.</p>
+                </>}
               </div>
             ) : <div className="bd placeholder" role="status">Select an item.</div>;
           })() : !detail && note ? (
@@ -479,7 +574,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
                 </div>
               ) : detail.kind === "reminder" ? (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>Do it, then mark it done.</p></div>
-              ) : (
+              ) : desktop && approvalOf(detail.source_refs) ? openApproval(approvalOf(detail.source_refs)!) : (
                 <div className="sec"><div className="eyebrow">Suggested next step</div><p>{detail.next_action.plain_language_label}</p>
                   <div className="s">This comes from a cross-app signal; resolve it where it originates.</div></div>
               )}
@@ -503,7 +598,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
                 {detail.kind === "reminder" && detail.state !== "dismissed" && (
                   <button className="btn pri" disabled={busy} onClick={() => run(() => client.dismissToday(deployment.projectId, detail.id), () => "Marked done.")}>Mark done</button>
                 )}
-                {!act && detail.kind === "signal" && <button className="btn" onClick={() => go("attention")}>Open in Attention</button>}
+                {!act && detail.kind === "signal" && !(desktop && approvalOf(detail.source_refs)) && <button className="btn" onClick={() => go("attention")}>Open in Attention</button>}
                 {selectable(detail) && detail.state !== "verified" && detail.state !== "dismissed" && (
                   <label className="snooze s">Snooze this item
                     <select aria-label="Snooze" disabled={busy} value="" onChange={(e) => { const v = Number(e.target.value); if (v) void run(() => client.snoozeToday(deployment.projectId, detail.id, v), () => "Snoozed — it will come back."); }}>

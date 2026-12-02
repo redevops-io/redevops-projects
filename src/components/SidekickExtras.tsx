@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { ReplyProvenance } from "../data/types";
+import type { ReplyAppState, ReplyProvenance } from "../data/types";
+import type { PendingSnapshot } from "../data/pending";
 import type { AppliedItem, Citation, ContextApi, FollowupContext, FollowupPage, FollowupProposal, FollowupStep } from "../data/context";
 
 // What a Sidekick reply may carry beyond its words, in the installed app: the passages it quoted from the person's own
@@ -9,12 +10,12 @@ const show = (v: unknown) => (v === true ? "Yes" : v === false ? "No" : v === nu
 
 // What kind of result a reply is. The three kinds differ in words, in shape of the badge (solid, dashed, double outline) and
 // in a small label of their own, never by colour alone. A model's reading is never drawn like the other two.
-const KIND_MARK: Record<string, string> = { evidence: "Evidence", model_interpretation: "Model's reading", deterministic: "Worked out" };
+const KIND_MARK: Record<string, string> = { evidence: "Evidence", model_interpretation: "Model's reading", deterministic: "Worked out", app_help: "Built-in help" };
 
 export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance }) {
   const label = typeof provenance.label === "string" ? provenance.label : "";
   if (!label) return null;
-  const known = provenance.class === "evidence" || provenance.class === "model_interpretation" || provenance.class === "deterministic";
+  const known = provenance.class === "evidence" || provenance.class === "model_interpretation" || provenance.class === "deterministic" || provenance.class === "app_help";
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []);
   const checked = list(provenance.checked), not = list(provenance.not_checked);
   const parts = [checked.length ? `Checked: ${checked.join(", ")}` : "", not.length ? `not checked: ${not.join(", ")}` : ""].filter(Boolean);
@@ -30,22 +31,41 @@ export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance })
   );
 }
 
-export function Citations({ citations, grounded, extractive }: { citations: Citation[]; grounded?: boolean; extractive?: boolean }) {
+/** The quotations of a reply. What is quoted from the person's files is drawn here and nowhere else (the reply's own text holds none of it), open, as a
+ *  quotation, so that a file that says "nothing is waiting" cannot be taken for the app saying it. */
+export function Citations({ citations, grounded, extractive, modelSelected }: { citations: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean }) {
   if (citations.length === 0) return null;
   return (
     <div className="sk-cites">
       {extractive && <div className="sk-label">Quoted from your documents</div>}
+      {extractive && modelSelected && <div className="sk-label">A model you authorized picked these lines (not verified)</div>}
       {grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
       <ol aria-label="Where this comes from">
         {citations.map((c) => (
           <li key={c.n}>
             <span>[{c.n}] {c.locator}</span>
-            <details><summary>Show the passage</summary><blockquote>{c.passage}</blockquote></details>
+            <details open={extractive === true}><summary>{c.excerpt ? "Lines picked from this passage" : "Show the passage"}</summary><blockquote>{c.passage}</blockquote></details>
           </li>
         ))}
       </ol>
     </div>
   );
+}
+
+/** When the app read what it says about approvals, and whether the shared store of what waits now disagrees: the reply's own words are never edited. */
+export function appStateIsOld(appState: ReplyAppState, pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null }): boolean {
+  if (!(pending.loaded && pending.state !== "unreported")) return false;
+  // only a read made AFTER the reply was composed can say the reply is old: an older snapshot disagrees with it only by being behind (the shared poll runs every few seconds)
+  if (typeof appState.read_at === "number" && typeof pending.readAt === "number" && pending.readAt / 1000 <= appState.read_at) return false;
+  return pending.state !== appState.state || (pending.state === "ok" && pending.count !== appState.count);
+}
+
+export function AppStateNote({ appState, pending }: { appState: ReplyAppState; pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null } }) {
+  // the same clock as the app's own sentence ("From this app, at 10:00:00 UTC"): two clocks in one answer would be two statements
+  const at = typeof appState.read_at === "number" ? new Date(appState.read_at * 1000).toISOString().slice(11, 19) + " UTC" : "";
+  const old = appStateIsOld(appState, pending);
+  if (!at && !old) return null;
+  return <p className={`sk-asof${old ? " sk-old" : ""}`} role="note" data-testid="app-state-note">{at ? `What the app says about approvals was read at ${at}.` : ""}{old ? " It is out of date: ask again." : ""}</p>;
 }
 
 /** a value as a person reads it: numbers with thousands separators, yes and no for booleans, nothing for a whole rule */

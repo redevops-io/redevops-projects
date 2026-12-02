@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePending } from "../hooks/usePending";
+import { useLiveRead } from "../hooks/useLiveRead";
+import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { Section } from "../components/Rail";
 import type { DataClient } from "../data/client";
 import type { MissionTemplate, SidekickContext, SidekickReply, SourceProposal } from "../data/types";
 import { APP_ID } from "../data/mock";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
-import { ProvenanceBadge } from "../components/SidekickExtras";
+import { AppStateNote, Citations, ProvenanceBadge } from "../components/SidekickExtras";
+import { extrasOf, type Msg as ReplyMsg } from "../components/Sidekick";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -28,7 +32,7 @@ const RECENT = [
   "Show new Discovery findings",
 ];
 
-interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; }
+interface Msg { who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[]; extras?: ReplyMsg["extras"]; }
 
 // A small pill/label style for the required-app and required-source chips (doc §16). Kept
 // inline — no new styles.css classes.
@@ -104,7 +108,9 @@ function TemplateCard({ t, onConnect }: { t: MissionTemplate; onConnect: (label:
 
 export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext }) {
   const [tab, setTab] = useState<Tab>("chat");
-  const [templates, setTemplates] = useState<MissionTemplate[] | null>(null);
+  const { pending: tick } = usePending();
+  const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
+  const { data: templates, error: templatesError, failed: templatesFailed, reload: reloadTemplates, set: setTemplates } = useLiveRead<MissionTemplate[]>(readTemplates, tick);
   const [msgs, setMsgs] = useState<Msg[]>([
     { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Describe an outcome — I connect the apps, verify them, and run the work under governance." },
   ]);
@@ -113,10 +119,6 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
   const stillWorking = useStillWorking(pending > 0);
   const [pendingSource, setPendingSource] = useState<SourceProposal | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    client.getTemplates(ctx.projectId).then(setTemplates);
-  }, [client, ctx.projectId]);
 
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, stillWorking]);
 
@@ -148,7 +150,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
     setPending((n) => n + 1);
     try {
       const reply = await client.askSidekick(ctx, text);
-      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions }]);
+      setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // the person is waiting for an answer: say what happened, in words that match the cause
       setMsgs((m) => [...m, { who: "sk", text: sidekickFailureWords(e) }]);
@@ -208,6 +210,8 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
                   {m.text}
+                  {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
+                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (
@@ -240,7 +244,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
 
       {tab === "templates" ? (
         !templates
-          ? <div className="placeholder">Loading…</div>
+          ? (templatesFailed ? <CouldNotLoad what="the mission templates" meaning="so nothing is shown here, which does not mean there is nothing" error={templatesError} onRetry={() => void reloadTemplates()} /> : <div className="placeholder" role="status">Loading…</div>)
           : <div>{templates.map((t) => <TemplateCard key={t.id} t={t} onConnect={connectDep} />)}</div>
       ) : null}
 
