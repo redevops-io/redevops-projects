@@ -190,6 +190,24 @@ describe("the installed app's screens", () => {
     });
   });
 
+  it("two agents whose names read the same are told apart by the label the app sends, also on Revoke (agentic-os 0.8.0rc2 D-1)", async () => {
+    const twin = (id: string): LocalAgent => ({ id, name: "Maker", label: `Maker (${id})`, grants: ["projects.read"], created_at: 1, last_used_at: null,
+      revoked_at: null, client: "generic", active: true });
+    const agents = [twin("agent-deafe503771d"), twin("agent-63188138b7da"), { ...twin("agent-1"), name: "Solo", label: "Solo" }];
+    await show(fake({ agents: async () => ({ agents, clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
+    expect(await screen.findByText(/Maker \(agent-deafe503771d\)/)).toBeTruthy();
+    expect(screen.getByText(/Maker \(agent-63188138b7da\)/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Revoke Maker (agent-deafe503771d)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Revoke Maker (agent-63188138b7da)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Revoke Solo" })).toBeTruthy();
+  });
+
+  it("an app that sends no label is shown the agent's name", async () => {
+    const old: LocalAgent = { id: "agent-2", name: "Notes agent", grants: [], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true };
+    await show(fake({ agents: async () => ({ agents: [old], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
+    expect(await screen.findByRole("button", { name: "Revoke Notes agent" })).toBeTruthy();
+  });
+
   it("an application is drawn from its definition and a person's record is sent with its types", async () => {
     const desktop = fake();
     await show(desktop, "#/applications/field-notes");

@@ -26,7 +26,8 @@ export interface ApprovalCard {
 export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard[]; problems: string[]; status?: PendingStatus }
 
 export interface Grantable { grant: string; meaning: string; changes: boolean }
-export interface LocalAgent { id: string; name: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
+// label: how every screen names the agent (its name, with its id appended when another agent's name reads the same); older apps send none
+export interface LocalAgent { id: string; name: string; label?: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
 export interface AgentListing { agents: LocalAgent[]; grantable: Grantable[]; clients: string[]; default_days: number; max_days: number }
 /** One document source this session has registered, and whether the agent may read passages of it now. */
 export interface AgentSource { source_id: string; name: string; kind: string; allowed: boolean }
