@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useAutoRetry } from "../hooks/useAutoRetry";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import { usePending } from "../hooks/usePending";
-import type { AgentListing, AgentSource, Connected, DesktopApi } from "../data/desktop";
+import type { AgentListing, AgentSource, Connected, DesktopApi, LocalAgent } from "../data/desktop";
 
 // The agents on this computer. This is the only place an agent can be given a permission that changes something: it is
 // given by the person, to one agent, for a limited time, and can be taken back at any moment.
 const CLIENT_LABEL: Record<string, string> = { generic: "Another MCP client", "gemini-cli": "Gemini CLI", "claude-desktop": "Claude Desktop", "local-model": "A local model" };
 const day = (s: number) => new Date(s * 1000).toLocaleDateString();
+// The app's label tells two agents whose names read the same apart (it appends the id); the name alone is only for an app that sends no label.
+const shown = (a: LocalAgent) => a.label || a.name;
 
 // The documents one agent may read. Nothing is readable by an agent until the person ticks it here, and the choice is kept
 // only for this session of the app; the app's own words for a refusal are shown as sent.
@@ -112,7 +114,7 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
       <div><div className="eyebrow">Each agent has its own permissions, for a limited time</div><h1 className="h">Connected agents</h1></div>
       {error && <div className="card" role="alert"><div className="bd"><p>{error}</p></div></div>}
       {made && (
-        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {made.agent.name}</h2></div><div className="bd">
+        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
           <p>Add this server to the agent's settings. It names the file that holds the token; the token itself is not shown.</p>
           <pre className="technical" tabIndex={0}>{JSON.stringify({ mcpServers: { rails: made.mcp_server } }, null, 2)}</pre>
           <p className="s">Token file: <code>{made.token_file}</code>. Its permissions end in {made.expires_in_days} days.</p>
@@ -123,18 +125,18 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
         {listing.agents.map((a) => (
           <div className="row agent-row" key={a.id}>
             <div className="grow">
-              <div className="t">{a.name} <span className={`pill ${a.active ? "ok" : "mut"}`}>{a.active ? "Connected" : "Revoked"}</span></div>
+              <div className="t">{shown(a)} <span className={`pill ${a.active ? "ok" : "mut"}`}>{a.active ? "Connected" : "Revoked"}</span></div>
               <div className="s">{CLIENT_LABEL[a.client] ?? a.client} · connected {day(a.created_at)}</div>
               <ul className="grants">{a.grants.map((g) => <li key={g}><code>{g}</code> <span className="s">{meaning.get(g) ?? ""}</span></li>)}</ul>
               {a.active && <AgentSources desktop={desktop} agent={a.id} />}
             </div>
             {a.active && (confirming === a.id ? (
-              <span role="group" aria-label={`Revoke ${a.name}?`}>
+              <span role="group" aria-label={`Revoke ${shown(a)}?`}>
                 <span className="s">Its waiting requests can then no longer be approved.</span>{" "}
                 <button className="btn sm pri" onClick={() => void revoke(a.id)}>Revoke now</button>{" "}
                 <button className="btn sm" onClick={() => setConfirming(null)}>Keep</button>
               </span>
-            ) : <button className="btn sm" onClick={() => setConfirming(a.id)} aria-label={`Revoke ${a.name}`}>Revoke</button>)}
+            ) : <button className="btn sm" onClick={() => setConfirming(a.id)} aria-label={`Revoke ${shown(a)}`}>Revoke</button>)}
           </div>
         ))}
       </div></div>
