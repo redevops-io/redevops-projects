@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // Text drawn on the accent colour (the person's own question in Sidekick, primary buttons) must meet WCAG AA (4.5:1) in light and dark.
 // Found by the installed-desktop dry run: white on the dark-mode accent was 2.11:1.
-// (vite.config.ts processes stylesheets in tests, so this is the real stylesheet; the first test below fails if it is not)
+// (vite.config.ts processes `?raw` stylesheet imports in tests, so this is the real stylesheet; the first test below fails if it is not)
 function blockTokens(start: number): Record<string, string> {
   const body = css.slice(start, css.indexOf('}', start));
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));

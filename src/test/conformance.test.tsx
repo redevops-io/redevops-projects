@@ -201,7 +201,13 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     }
     if (!good) { out.set(ref, { shows: "card" }); continue; }
     const voided = records.some((r) => own(r, "slot_ref") === ref && own(r, "resolution_version") === rv && own(r, "state") === "invalidated"
-      && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref")) && (hasOwn(r, "value") ? own(r, "value") === raw : false));
+      && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref"))
+      // a record that states no value (absent or null) is bound by its refs alone (fourth review: value-less records are accepted); one that
+      // states a value must state this one
+      && (!hasOwn(r, "value") || own(r, "value") === null || own(r, "value") === raw)
+      // and it is a record at all: a known decision for its state, a person in plain words, a UTC time not later than now
+      && ["confirm", "reject"].includes(String(own(r, "decision"))) && typeof own(r, "person") === "string" && /^[^\p{N}\p{Sc}]+$/u.test(String(own(r, "person")))
+      && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(String(own(r, "at"))) && Date.parse(String(own(r, "at"))) <= Date.now());
     out.set(ref, voided ? { shows: "card" } : { shows: "value", value: raw });
   }
   return out;
@@ -324,7 +330,9 @@ describe("mutation: a value is shown if and only if the decision permits it", ()
           const rec: O = { slot_ref: r() < 0.8 ? SLOT_REF : "x", candidate_ref: e ? String(e.ref) : "y", decision: "confirm", person: "p",
             at: "2026-12-06T00:00:00Z", state: r() < 0.5 ? "invalidated" : "active", resolution_version: r() < 0.5 ? String(d0.resolution_version) : "2".repeat(64), reason: "document_changed" };
           const rv = r();
-          if (rv < 0.5 && e && plain(e.value)) rec.value = (e.value as O).raw; else if (rv < 0.7) rec.value = "USD 1";
+          if (rv < 0.5 && e && plain(e.value)) rec.value = (e.value as O).raw; else if (rv < 0.6) rec.value = "USD 1"; else if (rv < 0.7) rec.value = null;
+          const bad = r();                                                                   // a record that is no record: never counts
+          if (bad < 0.06) rec.person = "USD 9"; else if (bad < 0.12) rec.at = "2999-01-01T00:00:00Z"; else if (bad < 0.18) rec.decision = "maybe";
           records.push(rec);
         } else if (w < 0.8) {                                                               // the quoted line
           const s = ((reply.citations as O[])[0].line_status as O[])[0].statuses as O[];

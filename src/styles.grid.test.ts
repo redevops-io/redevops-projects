@@ -3,7 +3,7 @@
 // so with a wider fallback font the whole page became wider than a 390 px window (found on Linux, 14 px). Every flexible track in the
 // stylesheet must be able to shrink: `minmax(0, 1fr)`.
 import css from './styles.css?raw';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 describe('styles.css grid tracks', () => {
   it('has no flexible track that cannot shrink', () => {
@@ -16,14 +16,9 @@ describe('styles.css grid tracks', () => {
   });
 });
 
-// Read from disk: vitest hands an empty string for a `?raw` stylesheet import, which would let these assertions pass on nothing.
+// The `?raw` import is the real stylesheet (vite.config.ts processes `?raw` stylesheet imports in tests); the length check says so.
 describe('styles.css narrow screens', () => {
-  let real = '';
-  beforeAll(async () => {
-    // @ts-expect-error node typings are not installed in this project; the module exists in the test runtime
-    const { readFileSync } = await import('node:fs');
-    real = readFileSync('src/styles.css', 'utf8')   // vitest runs from the repository root;
-  });
+  const real = css;
   it('keeps the words of a fact label whole and stacks two-column facts below 600 px', () => {
     expect(real.length).toBeGreaterThan(1000);
     expect(real).toMatch(/\.facts th\{[^}]*overflow-wrap:normal/);
