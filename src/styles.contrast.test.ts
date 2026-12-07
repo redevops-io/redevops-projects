@@ -20,13 +20,31 @@ function lum(hex: string): number {
 }
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
+const TONES = ['ok', 'warn', 'bad', 'run'];
+
 describe('text on the accent colour', () => {
   it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: --on-accent on --accent is at least 4.5:1', (_n, t) => {
     expect(t['on-accent']).toBeTruthy();
     expect(ratio(t['on-accent'], t.accent)).toBeGreaterThanOrEqual(4.5);
   });
-  it('the question bubble and primary buttons use the token, not a fixed white', () => {
+  it('the question bubble, primary buttons (and their hover) and the decorative logos use the token, not a fixed colour', () => {
     expect(css).toMatch(/\.msg\.you\{[^}]*color:var\(--on-accent\)/);
     expect(css).toMatch(/\.btn\.pri\{[^}]*color:var\(--on-accent\)/);
+    expect(css).toMatch(/\.btn\.pri:hover\{[^}]*color:var\(--on-accent\)/);
+    expect(css).toMatch(/\.brand \.logo\{[^}]*color:var\(--on-accent\)/);
+    expect(css).toMatch(/\.sk \.hd \.logo\{[^}]*color:var\(--on-accent\)/);
+    expect(css).not.toMatch(/\.btn\.pri[^{]*\{[^}]*color:#/);                 // no leftover fixed overrides
+  });
+});
+
+describe('chart segment labels on the tone colours', () => {
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: every --on-<tone> on its --<tone> is at least 4.5:1', (_n, t) => {
+    for (const tone of TONES) {
+      expect(t[`on-${tone}`], tone).toBeTruthy();
+      expect(ratio(t[`on-${tone}`], t[tone]), tone).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('each segment tone takes its token', () => {
+    for (const tone of TONES) expect(css).toMatch(new RegExp(`\\.seg\\.${tone}\\{color:var\\(--on-${tone}\\)\\}`));
   });
 });
