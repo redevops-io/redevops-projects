@@ -63,6 +63,7 @@ export const CONFIRMED = fact("in_force", { value: money("USD 15,000"),
     confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: "b".repeat(64), verifier_version: "2", documents: ["a".repeat(64)] } })],
   basis: [{ kind: "later_effective" }], chain: [] });
 
-/** in force with a disclosable partial analysis: the value is shown, with the limit beside it */
-export const DISCLOSED = fact("in_force", { ...BY_STATUS.in_force, gaps: ["model-assisted reading was unavailable for a document of this contract"],
-  analysis: { documents: [{ source_id: "reg-1", source_version: "a".repeat(64), path: "A1_Amendment.txt", reasons: ["model_unavailable"], complete: false }], reasons: [], complete: false } });
+/** the confirmation recorded on the relationship (a chain step), as runtime-contracts PR #55 is to carry it */
+export const CONFIRMED_RELATION = fact("in_force", { ...BY_STATUS.in_force,
+  chain: [{ change: ref("A1_Amendment.txt", "1#c1"), op: "set", effective_from: "2022-12-24", condition_state: "n/a", verification: "verified_human", spans: [SCOPE],
+    confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: "b".repeat(64), verifier_version: "2", documents: ["a".repeat(64)] } }] });

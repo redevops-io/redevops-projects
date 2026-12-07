@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContractFacts } from "./ContractFacts";
 import { Sidekick } from "./Sidekick";
 import { PendingProvider } from "../hooks/usePending";
-import { BADGE, RENDERING, STATUSES, factsOf } from "../data/contractFacts";
+import { BADGE, REASON_WORDS, RENDERING, STATUSES, factsOf } from "../data/contractFacts";
 import { FactConfirmationError, makeFactConfirmationApi, type CandidateCard, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
-import { BY_STATUS, CONFIRMED, DISCLOSED, PROPOSAL, SLOT_REF, context } from "../test/factFixtures";
+import { BY_STATUS, CONFIRMED, CONFIRMED_RELATION, PROPOSAL, SLOT_REF, context } from "../test/factFixtures";
 import { expectNoViolations } from "../test/axe";
 import golden from "../data/rendering.v0.3.19.json";
 
@@ -81,15 +81,15 @@ describe("each status", () => {
     expect(document.body.textContent).not.toContain("USD 9,000");
   });
 
-  it("an in-force value of a contract read with a disclosed limit is shown with the limit beside it, never without", () => {
-    draw(DISCLOSED);
-    expect(current()).toMatch(/USD 16,400/);
-    expect(document.querySelector(".fact-limit")!.textContent).toMatch(/model-assisted reading was unavailable/);
-    // the contract refuses a value on a non-disclosable partial analysis; if one arrived anyway, the screen still gives no value
-    cleanup();
-    draw({ ...DISCLOSED, analysis: { documents: [{ source_id: "reg-1", source_version: "a".repeat(64), reasons: ["timeout"], complete: false }], reasons: [], complete: false } });
-    expect(current()).toMatch(/No current value/);
-  });
+  it.each(["model_unavailable", "model_not_used", "timeout", "truncated", "unread_candidates", "model_negative", "not_processed", "unconfirmed"])(
+    "a partial analysis (%s) withholds the value, with its reason in words: there is no in-force-with-a-caveat", (reason) => {
+      draw({ ...BY_STATUS.in_force, gaps: ["a note"], analysis: { documents: [{ source_id: "reg-1", source_version: "a".repeat(64), path: "A1_Amendment.txt", reasons: [reason], complete: false }], reasons: [], complete: false } });
+      expect(current()).toMatch(/No current value/);
+      expect(screen.getByTestId("fact").querySelector(".fact-badge")!.textContent).toContain("Withheld");   // never "In force" without a value
+      expect(document.body.textContent).not.toContain("USD 16,400");
+      expect(document.body.textContent).not.toContain("USD 47,200");                  // nor any line of the withheld figure
+      expect(screen.getByTestId("fact-analysis").textContent).toContain(REASON_WORDS[reason]);
+    });
 });
 
 describe("a candidate is never in the current-value position", () => {
@@ -171,6 +171,11 @@ describe("confirming a model's proposal", () => {
   it("a confirmed figure is in force with who confirmed it and when, from the contract's own record", () => {
     draw(CONFIRMED);
     expect(current()).toBe("USD 15,000 (from A2_Amendment.txt)");
+    expect(screen.getByText("Confirmed by you on 2026-12-06 from a model proposal.")).toBeTruthy();
+  });
+
+  it("a confirmed relationship (a chain step) says who confirmed it and when", () => {
+    draw(CONFIRMED_RELATION);
     expect(screen.getByText("Confirmed by you on 2026-12-06 from a model proposal.")).toBeTruthy();
   });
 

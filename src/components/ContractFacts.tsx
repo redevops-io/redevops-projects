@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DISCLOSABLE, REASON_WORDS, UNCERTAINTY_WORDS, dateWords, personWords, recordWords, type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
+import { REASON_WORDS, UNCERTAINTY_WORDS, dateWords, personWords, recordWords, type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 
 // The contract facts of a document answer: each figure with its status, in words and a glyph (never colour alone). A figure's current
@@ -24,7 +24,7 @@ function Reasons({ fact }: { fact: FactView }) {
       {unc.length > 0 && <ul aria-label="Why no value is given">{unc.map((u) => <li key={u}>{u}</li>)}</ul>}
       {a && !a.complete && (
         <div data-testid="fact-analysis">
-          <p className="s">{a.disclosable ? "Read with a stated limit:" : "The reading of this contract is not complete:"}</p>
+          <p className="s">The reading of this contract is not complete, so no value is given:</p>
           <ul aria-label="What was not read completely">
             {a.reasons.map((r) => <li key={`f-${r}`}>{REASON_WORDS[r] ?? r}</li>)}
             {a.documents.filter((d) => d.reasons.length || d.unresolved || d.pending).map((d) => (
@@ -113,7 +113,6 @@ export function FactCard({ fact, api, records, onDecided }: { fact: FactView; ap
   const mine = records.filter((r) => r.slot_ref === fact.slotRef);
   const invalidated = mine.filter((r) => r.state === "invalidated");
   const showCandidates = fact.candidates.length > 0 && fact.status !== "incomplete";
-  const disclosed = fact.current && fact.analysis && !fact.analysis.complete && fact.analysis.reasons.concat(fact.analysis.documents.flatMap((d) => d.reasons)).every((r) => DISCLOSABLE.has(r));
   return (
     <section className={`fact fact-${fact.status}`} aria-label={`${fact.label}: ${fact.badge.words}`} data-testid="fact">
       <div className="fact-hd"><b>{fact.label}</b> <StatusBadge fact={fact} /></div>
@@ -123,7 +122,6 @@ export function FactCard({ fact, api, records, onDecided }: { fact: FactView; ap
           <dd data-testid="current-value">{fact.current ? <><b>{fact.current.value}</b>{fact.current.from ? ` (from ${fact.current.from})` : ""}</> : <span className="mut">No current value is given</span>}</dd>
         </div>
       </dl>
-      {fact.current && (fact.gaps.length > 0 || disclosed) && <p className="fact-limit" role="note">{fact.gaps.join(" ")}</p>}
       <p className="fact-meaning">{fact.meaning.charAt(0).toUpperCase() + fact.meaning.slice(1)}.</p>
       {fact.confirmedBy.map((c, i) => <p key={i} className="fact-confirmed" role="note">Confirmed by {personWords(c.person)} on {dateWords(c.at)} from a model proposal.</p>)}
       {fact.current && fact.confirmedBy.length === 0 && mine.filter((r) => r.state === "active" && r.decision === "confirm").map((r, i) => (
@@ -135,7 +133,7 @@ export function FactCard({ fact, api, records, onDecided }: { fact: FactView; ap
           {fact.chain.map((s, i) => <li key={i}>{s.value || s.op}{s.from ? ` from ${s.from}` : ""}{s.file ? ` (${s.file})` : ""}</li>)}
         </ol>
       )}
-      {fact.superseded.length > 0 && (
+      {fact.superseded.length > 0 && fact.status !== "incomplete" && (                 /* incomplete shows no line of the figure (RENDERING) */
         <ul className="fact-superseded" aria-label="Replaced statements, not the current value">
           {fact.superseded.map((s, i) => <li key={i}><span className="fact-cand-kind">Superseded</span> {s.value} in {s.file}{s.by ? `, replaced by ${s.by}` : ""}{s.from ? ` from ${s.from}` : ""}</li>)}
         </ul>

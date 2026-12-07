@@ -41,11 +41,11 @@ export const REASON_WORDS: Record<string, string> = {
   unread_candidates: "sentences that could change this were read by no rule and are not resolved",
   model_negative: "only a model's \"no change\" answer says a sentence leaves this alone, and that never suffices",
   unconfirmed: "a model-proposed change waits for a person's confirmation",
-  model_unavailable: "model-assisted reading gave no answer; the rules' reading stands",
-  model_not_used: "model-assisted reading is not used; the rules' reading stands",
+  model_unavailable: "model-assisted reading was configured and gave no answer, so sentences no rule read are not resolved",
+  model_not_used: "model-assisted reading is not configured, so sentences no rule read are not resolved",
 };
-/** The reasons the contract lets a value be shown with, the limit stated beside it (`DISCLOSABLE_REASONS`). */
-export const DISCLOSABLE = new Set(["model_unavailable", "model_not_used"]);
+// Owner policy 2026-12-06: no reason lets a value be shown. An unconfigured or unavailable model withholds the figures unread sentences
+// could change, like every other reason (runtime-contracts PR #55 drops the "in force with a stated limit" mode).
 
 /** Uncertainty kinds of runtime-contracts v0.3.19, in plain words. */
 export const UNCERTAINTY_WORDS: Record<string, string> = {
@@ -72,7 +72,8 @@ interface WEvidence {
 interface WDocAnalysis { source_id?: string; source_version?: string; path?: string; reasons?: string[]; complete?: boolean; unresolved_candidates?: number; pending_confirmations?: number; detail?: string }
 interface WFact {
   slot: { family: string; key: string; label: string }; as_of: string; status: string; value?: WValue; evidence?: WEvidence[];
-  chain?: { change: string; op: string; effective_from?: string; condition_state?: string; verification?: string }[];
+  chain?: { change: string; op: string; effective_from?: string; condition_state?: string; verification?: string;
+    confirmation?: WConfirmation }[];                              // TODO(P5): runtime-contracts PR #55 (requested: a relationship's confirmation)
   alternatives?: { refs?: string[]; basis?: string; value?: WValue; applies_from?: string }[]; uncertainty?: string[]; gaps?: string[];
   completeness?: { complete?: boolean };
   analysis?: { documents?: WDocAnalysis[]; reasons?: string[]; complete?: boolean };   // TODO(P5): runtime-contracts PR #55
@@ -94,7 +95,7 @@ export interface Candidate {
   sentence: string;
 }
 export interface DocumentReasons { file: string; reasons: string[]; unresolved: number; pending: number; detail: string }
-export interface Analysis { complete: boolean; reasons: string[]; documents: DocumentReasons[]; unresolved: number; pending: number; disclosable: boolean }
+export interface Analysis { complete: boolean; reasons: string[]; documents: DocumentReasons[]; unresolved: number; pending: number }
 export interface Confirmed { person: string; at: string }
 export interface FactView {
   slotRef: string; label: string; status: FactStatus; asOf: string;
@@ -142,21 +143,25 @@ function analysisOf(f: WFact): Analysis | null {
   const factReasons = (a.reasons ?? []).filter((r) => typeof r === "string");
   const all = Array.from(new Set([...factReasons, ...docs.flatMap((d) => d.reasons)])).sort();
   return { complete: all.length === 0, reasons: factReasons, documents: docs, unresolved: docs.reduce((n, d) => n + d.unresolved, 0),
-    pending: docs.reduce((n, d) => n + d.pending, 0), disclosable: all.every((r) => DISCLOSABLE.has(r)) };
+    pending: docs.reduce((n, d) => n + d.pending, 0) };
 }
 
 /** One fact for the screen. ``quoted``: the passages the answer quoted (to show a candidate's sentence when it was quoted). */
 export function factView(f: WFact, quoted: QuotedClause[] = []): FactView | null {
   if (!f || typeof f !== "object" || !f.slot || !isStatus(str(f.status))) return null;
-  const status = f.status as FactStatus;
+  const analysis = analysisOf(f);
+  // fail closed: a value status on a partial analysis breaks the contract's rule (owner policy: no value with a caveat); it is drawn as
+  // withheld, with its reasons, never as in force without a value
+  const status: FactStatus = RENDERING[f.status as FactStatus].may_present_value_as_current && analysis !== null && !analysis.complete
+    ? "incomplete" : f.status as FactStatus;
   const rule = RENDERING[status];
   const ev = Array.isArray(f.evidence) ? f.evidence : [];
   const byRef = new Map(ev.map((e) => [e.ref, e]));
   const fileOfRef = (ref: string) => fileOf(str(byRef.get(ref)?.span?.locator) || ref.split("#")[0].split("@")[0]);
   const controlling = ev.filter((e) => e.role === "controlling");
-  const analysis = analysisOf(f);
   // the contract's own rule decides; a value is never taken from a candidate, an alternative or a superseded item
-  const mayShow = rule.may_present_value_as_current && (analysis === null || analysis.complete || (analysis.disclosable && (f.gaps ?? []).length > 0));
+  // a value only for a status whose rule allows it, and never on a partial analysis, whatever the reason
+  const mayShow = rule.may_present_value_as_current && (analysis === null || analysis.complete);
   const current = mayShow && f.value ? { value: valueWords(f.value) || "none", from: controlling.length ? fileOf(str(controlling[controlling.length - 1].span?.locator)) : "" } : null;
   const candEv = ev.filter((e) => e.role === "candidate");
   const candidates: Candidate[] = [];
@@ -188,8 +193,13 @@ export function factView(f: WFact, quoted: QuotedClause[] = []): FactView | null
     source: firstCand?.file ?? "", reason: reasonText,
   });
   const chain = (f.chain ?? []).map((s) => ({ op: str(s.op), value: valueWords(byRef.get(s.change)?.value), from: str(s.effective_from), file: fileOfRef(s.change) }));
-  const confirmedBy = controlling.filter((e) => e.verification === "verified_human" && e.confirmation)            // TODO(P5): PR #55 field
-    .map((e) => ({ person: str(e.confirmation!.person), at: str(e.confirmation!.at) }));
+  // who confirmed what the value rests on: a controlling item's, or an applied relationship's, recorded confirmation (TODO(P5): PR #55 fields)
+  const seen = new Set<string>();
+  const confirmedBy = current ? [...controlling.filter((e) => e.verification === "verified_human").map((e) => e.confirmation),
+    ...(f.chain ?? []).filter((s) => s.verification === "verified_human").map((s) => s.confirmation)]
+    .filter((c): c is WConfirmation => !!c && typeof c === "object")
+    .map((c) => ({ person: str(c.person), at: str(c.at) }))
+    .filter((c) => { const k = `${c.person}\u0000${c.at}`; if (seen.has(k)) return false; seen.add(k); return true; }) : [];
   return { slotRef: `${f.slot.family}#slot:${f.slot.key}`, label: str(f.slot.label), status, asOf: str(f.as_of), badge: BADGE[status], meaning,
     current, chain, superseded, candidates, uncertainty, gaps: (f.gaps ?? []).filter((g) => typeof g === "string"), analysis, confirmedBy,
     awaitingConfirmation: awaitingConfirmation && status !== "in_force" && status !== "deleted" };

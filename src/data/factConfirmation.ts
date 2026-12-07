@@ -1,6 +1,9 @@
-// The installed app's routes for a person to confirm or reject a model-proposed contract figure (agentic-os
-// agentic_os/projects/facts_api.py). They need the person's own session (the local gate's shim adds it to same-origin /api/ requests);
-// the server refuses everyone else, whatever this screen shows. Offered only when /api/desktop answers `fact_confirmation: true`.
+// The installed app's routes for a person to confirm or reject a model-proposed contract figure. They need the person's own session (the
+// local gate's shim adds it to same-origin /api/ requests); the server authorizes, issues the confirmation and re-verifies it, and refuses
+// everyone else, whatever this screen shows. Offered only when /api/desktop answers `fact_confirmation: true`.
+//
+// TODO(P3a): the confirm/reject endpoint belongs to agentic-os's approvals (P3a); its shape is not published yet. The paths and bodies
+// below are this module's placeholder and the ONLY place to change when it is: the screens use FactConfirmationApi alone.
 import type { ConfirmationRecord } from "./contractFacts";
 
 /** What the person is shown before deciding: exactly what the server will bind the decision to (`digest`). */
