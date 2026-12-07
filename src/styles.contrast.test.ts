@@ -37,23 +37,27 @@ describe('text on the accent colour', () => {
   });
 });
 
-/** a fixed text colour (hex, rgb()/hsl(), or a named colour) in any rule whose selector matches ``sel`` */
-function fixedColours(sel: RegExp): string[] {
+/** a fixed text colour (hex, rgb()/hsl(), or a named colour) in any rule of ``text`` whose selector matches ``sel`` */
+function fixedColours(text: string, sel: RegExp): string[] {
   const out: string[] = [];
-  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+  for (const m of text.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     if (!sel.test(m[1])) continue;
     for (const c of m[2].matchAll(/(?:^|;)\s*color:\s*([^;]+)/g)) if (!/^var\(/.test(c[1].trim())) out.push(`${m[1].trim()} { color: ${c[1].trim()} }`);
   }
   return out;
 }
 
+const GUARDED = /\.btn\.pri|\.logo|\.msg\.you|\.nav \.badge|\.seg\b/;
+
 describe('no fixed text colour is left on the accent and tone backgrounds', () => {
   it('primary buttons, logos, the question bubble, rail count badges and chart segments use tokens only (hex, rgb() or named such as white)', () => {
-    expect(fixedColours(/\.btn\.pri|\.logo|\.msg\.you|\.nav \.badge|\.seg\b/)).toEqual([]);
+    expect(fixedColours(css, GUARDED)).toEqual([]);
   });
-  it('the check itself catches a named colour', () => {
-    const probe = '.nav .badge{color:white}'.match(/(?:^|;|\{)\s*color:\s*([^;}]+)/);
-    expect(probe && !/^var\(/.test(probe[1])).toBe(true);
+  it('the check itself catches named, hex and rgb() colours, and passes a token', () => {
+    expect(fixedColours('.nav .badge{color:white}', GUARDED)).toEqual(['.nav .badge { color: white }']);
+    expect(fixedColours('.btn.pri:hover{filter:none;color:#fff}', GUARDED)).toEqual(['.btn.pri:hover { color: #fff }']);
+    expect(fixedColours('.seg.x{color: rgb(255,255,255)}', GUARDED)).toEqual(['.seg.x { color: rgb(255,255,255) }']);
+    expect(fixedColours('.nav .badge{color:var(--on-warn)}', GUARDED)).toEqual([]);
   });
 });
 
@@ -65,6 +69,13 @@ describe('rail count badges', () => {
   it('the badges take the tokens', () => {
     expect(css).toMatch(/\.nav \.badge\{[^}]*color:var\(--on-warn\)/);
     expect(css).toMatch(/\.nav \.badge\.unknown\{[^}]*color:var\(--on-muted\)/);
+  });
+});
+
+describe('a chart segment of a tone the app does not know', () => {
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: it falls back to readable text on its own background (--ink on --panel-2)', (_n, t) => {
+    expect(css).toMatch(/\.seg\{[^}]*color:var\(--ink\)[^}]*background:var\(--panel-2\)/);
+    expect(ratio(t.ink, t['panel-2'])).toBeGreaterThanOrEqual(4.5);
   });
 });
 
