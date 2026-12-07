@@ -7,6 +7,7 @@ import generated from "./conformance/generated.json";
 import manifest from "./conformance/MANIFEST.json";
 import fixturesText from "./conformance/fixtures.json?raw";
 import generatedText from "./conformance/generated.json?raw";
+import checkText from "./conformance/check.py?raw";
 
 // The shared fact-resolution conformance pack, rendered as full answers with the reference validator's verdict attached (as agentic-os
 // attaches present()'s verdict to a reply): a figure shows a current value for exactly the facts the pack marks presentable, with exactly
@@ -34,7 +35,7 @@ function want(c: PackCase): Map<string, string> {
 
 describe("the vendored pack", () => {
   it("matches its manifest", async () => {
-    const text: Record<string, string> = { "fixtures.json": fixturesText, "generated.json": generatedText };
+    const text: Record<string, string> = { "fixtures.json": fixturesText, "generated.json": generatedText, "check.py": checkText };
     for (const [name, sha] of Object.entries((manifest as { files: Record<string, string> }).files)) {
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text[name]));
       const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
