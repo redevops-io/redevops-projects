@@ -39,18 +39,41 @@ export function sha256Hex(text: string): string {
   return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
 }
 
-/** runtime-contracts `canonical_json`: sorted keys, no spaces, NFC text, integers only (a float, NaN or anything else: null). */
+/** runtime-contracts `canonical_json`, for the inputs this screen recomputes digests over (a decision's inputs, a confirmation binding).
+ *  Sorted keys (by code point), no spaces, NFC text, members whose value is null dropped (as the server's canonicalize drops None),
+ *  integers only. It is NOT identical to `canonical_json` for every input; where they would differ, this side refuses (null), so a
+ *  digest cannot match by accident (fail closed):
+ *  - two keys that become the same after NFC: the server keeps the last, this refuses;
+ *  - a lone surrogate: the server raises, this refuses;
+ *  - a float, NaN, or an integer beyond 2^53: the server raises (floats) or keeps it (big integers), this refuses both;
+ *  - JSON numbers written as 1.0 or 1e3 arrive here as the integers 1 and 1000 (JSON.parse), where the server would raise; the screen
+ *    never reads numbers in these inputs, and the verdict is the gate either way. */
 export function canonicalJson(v: unknown, depth = 0): string | null {
   if (depth > 32) return null;
   if (v === null || typeof v === "boolean") return JSON.stringify(v);
   if (typeof v === "number") return Number.isSafeInteger(v) ? String(v) : null;
-  if (typeof v === "string") return JSON.stringify(v.normalize("NFC"));
+  if (typeof v === "string") return LONE_SURROGATE.test(v) ? null : JSON.stringify(v.normalize("NFC"));
   if (Array.isArray(v)) { const p = v.map((x) => canonicalJson(x, depth + 1)); return p.includes(null) ? null : `[${p.join(",")}]`; }
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    const keys = Object.keys(o).map((k) => [k.normalize("NFC"), k] as const).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    const keys: [string, string][] = [];
+    const seen = new Set<string>();
+    for (const k of Object.keys(o)) {
+      if (o[k] === null || o[k] === undefined) continue;                                   // canonicalize drops None members
+      if (LONE_SURROGATE.test(k)) return null;
+      const n = k.normalize("NFC");
+      if (seen.has(n)) return null;                                                         // NFC-colliding keys: refuse
+      seen.add(n); keys.push([n, k]);
+    }
+    keys.sort((x, y) => byCodePoint(x[0], y[0]));
     const p = keys.map(([n, k]) => { const c = canonicalJson(o[k], depth + 1); return c === null ? null : `${JSON.stringify(n)}:${c}`; });
     return p.includes(null) ? null : `{${p.join(",")}}`;
   }
   return null;
+}
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+function byCodePoint(a: string, b: string): number {
+  const x = Array.from(a, (c) => c.codePointAt(0)!), y = Array.from(b, (c) => c.codePointAt(0)!);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
 }

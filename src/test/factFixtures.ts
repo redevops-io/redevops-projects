@@ -3,6 +3,7 @@
 // the server's `decide(fact, inputs)` derives it (`decideFor` below), so a fixture is consistent unless a test breaks it on purpose.
 // Values are invented.
 import { canonicalJson, sha256Hex } from "../data/sha256";
+import { bindingOf } from "../data/binding";
 const ENVELOPE = "aos.resolution-response/v1", DECISION = "aos.fact-decision/v1", CONTRACT = "aos.resolution-contract/1";
 
 export const FAM = "fam:0123456789abcdef";
@@ -14,7 +15,6 @@ const model = { kind: "model", id: "qwen-local", version: "p5-relations-1" };
 export const money = (raw: string) => ({ kind: "money", currency: "USD", minor_exponent: 2, amount_minor: Number(raw.replace(/\D/g, "")) * 100, raw });
 export const SLOT_REF = `${FAM}#slot:monthly fee`;
 export const PROPOSAL = REF("A2_Amendment.txt", "p1#c1");
-export const BINDING = "b".repeat(64);
 const SNAP = "rcv1:" + "f".repeat(64);
 export const COMPLETE = { documents: [{ source_id: "reg-1", source_version: SHA, reasons: [], complete: true }], reasons: [], complete: true,
   verifier_version: "2", analysed_at: "2026-12-06T09:00:00Z" };
@@ -24,7 +24,8 @@ const partial = (path: string, reasons: string[], extra: Record<string, unknown>
 type O = Record<string, unknown>;
 export function ev(file: string, frag: string, over: O = {}) {
   return { ref: REF(file, frag), role: "context", status: "not_stated", kind: "clause", scope: SCOPE, source_id: "reg-1", source_version: SHA,
-    content_hash: "rcv1:" + "d".repeat(64), span: { locator: `${file}#c10-60`, quote_hash: "rcv1:" + "e".repeat(64) }, extractor: rule, verification: "verified_rule", ...over };
+    content_hash: "rcv1:" + "d".repeat(64), span: { locator: `${file}#c10-60`, quote_hash: "rcv1:" + "e".repeat(64) }, extractor: rule, verification: "verified_rule",
+    text: { start: 10, end: 60, text: `the clause in ${file}` }, ...over };
 }
 
 /** a v2 resolved fact */
@@ -35,6 +36,16 @@ export function fact(status: string, over: O = {}, slot = { family: FAM, key: "m
 }
 
 const VALUE = new Set(["in_force", "deleted"]);
+/** runtime-contracts `resolved.admissible`, for building consistent fixtures */
+function admissible(x: O): boolean {
+  const ex = x.extractor as O | undefined;
+  if (x.verification === "verified_rule") { if (ex?.kind !== "rule" || x.confirmation) return false; }
+  else if (x.verification === "verified_human") { if (!x.confirmation) return false; }
+  else return false;
+  if ((x.role === "superseded") !== (x.status === "superseded") || x.role === "scheduled") return false;
+  if (x.value && !(typeof (x.value as O).raw === "string" && (x.value as O).raw)) return false;
+  return !!x.text;
+}
 /** The decision of a fact, derived as the server derives it (runtime-contracts #55 `decide`). ``over`` breaks it on purpose. */
 export function decideFor(f: O, over: O = {}): O {
   const slot = f.slot as O;
@@ -54,9 +65,10 @@ export function decideFor(f: O, over: O = {}): O {
   const first = new Map<string, O>(); for (const x of evs) if (!first.has(String(x.ref))) first.set(String(x.ref), x);
   const citations = [...first.values()].map((x) => e("citation", String(x.ref), String(x.status)));
   const uniq = (l: O[]) => [...new Map(l.map((x) => [String(x.ref), x])).values()];
-  const candidates = uniq(evs.filter((x) => x.role === "candidate").map((x) => e("candidate", String(x.ref), "candidate", x.value)));
-  const history = uniq(evs.filter((x) => x.role === "superseded" || (!present && ["in_force", "deleted", "superseded"].includes(String(x.status))))
-    .map((x) => e("history", String(x.ref), "not_currently_applicable", x.value)));
+  // a candidate's or a history entry's value comes from an admissible item only (runtime-contracts #55 decide)
+  const shown = (x: O) => (admissible(x) ? x.value : undefined);
+  const candidates = uniq(evs.filter((x) => x.role === "candidate").map((x) => e("candidate", String(x.ref), "candidate", shown(x))));
+  const history = uniq(evs.filter((x) => x.role === "superseded").map((x) => e("history", String(x.ref), "not_currently_applicable", shown(x))));
   const d: O = { schema: DECISION, contract_version: CONTRACT, fact_ref: ref, as_of: f.as_of, snapshot_id: f.snapshot_id, resolution_version: rv, inputs,
     status: f.status, analysis_complete: complete, presentable_current: present, reasons: [...reasons].sort(), citations, candidates, history,
     confirmations: bindings.map((b) => e("confirmation", b, "confirmed")) };
@@ -78,7 +90,8 @@ export function verdictFrom(decisions: unknown[], withheldAll: string | null = n
 export function answer(pairs: [unknown, unknown][], extra: O = {}, env: O = {}, opts: { verdict?: false | O } = {}) {
   const decisions = pairs.map((p) => p[1]).filter((d) => d !== undefined);
   const reply: O = { text: "From your documents.", extractive: true, ...extra,
-    resolution: { schema: ENVELOPE, contract_version: CONTRACT, context: { schema: "aos.resolved-context/v2", facts: pairs.map((p) => p[0]), analysis: [] },
+    resolution: { schema: ENVELOPE, contract_version: CONTRACT, context: { schema: "aos.resolved-context/v2", as_of: "2026-12-06", snapshot_id: SNAP,
+      reader_scope: { scopes: [SCOPE] }, facts: pairs.map((p) => p[0]), analysis: [], passages: [], line_annotations: [], gaps: [] },
       decisions, ...env } };
   if (opts.verdict !== false) reply.verdict = opts.verdict ?? verdictFrom(decisions);
   return reply as O & { resolution: O & { decisions: unknown[]; context: O & { facts: unknown[] } }; citations?: unknown[] };
@@ -103,11 +116,16 @@ export const BY_STATUS: Record<string, [O, O]> = {
   not_stated: pair(fact("not_stated", { evidence: [ev("B0_MSA.txt", "p", { role: "context", status: "not_stated", kind: "passage" })] })),
 };
 
-/** a person confirmed the model's proposal: in force on the model's change, which carries the applied confirmation record */
-export const CONFIRMED: [O, O] = pair(fact("in_force", { value: money("USD 15,000"), evidence: [ev("A2_Amendment.txt", "p1#c1", { role: "controlling", status: "in_force", kind: "change",
-  value: money("USD 15,000"), extractor: model, verification: "verified_human",
-  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: BINDING, verifier_version: "2", documents: [SHA], approval_ref: "appr-1",
-    signature_ref: "sig-1" } })] }));
+/** a person confirmed the model's proposal: in force on the model's change, which carries the applied confirmation record, its binding
+ *  computed with the binding v2 recipe (data/binding.ts) */
+const confirmedItem: O & { span: { locator: string; quote_hash: string }; content_hash: string } = ev("A2_Amendment.txt", "p1#c1", { role: "controlling", status: "in_force", kind: "change", value: money("USD 15,000"), extractor: model,
+  verification: "verified_human", text: { start: 10, end: 54, text: "The recurring monthly charge is USD 15,000." } });
+const confirmedBinding = bindingOf({ slot: SLOT_REF, value: confirmedItem.value, locator: confirmedItem.span.locator, quoteHash: confirmedItem.span.quote_hash,
+  textStart: 10, textEnd: 54, contentHash: confirmedItem.content_hash, extractor: model, verifierVersion: "2", documents: [SHA] })!;
+export const BINDING = confirmedBinding;
+export const CONFIRMED: [O, O] = pair(fact("in_force", { value: money("USD 15,000"), evidence: [{ ...confirmedItem,
+  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: confirmedBinding, verifier_version: "2", documents: [SHA], approval_ref: "approvals:record-1",
+    signature_ref: "sig-1" } }] }));
 
 export { CONTRACT as CONTRACT_VERSION_LITERAL };
 export const rvOf = (p: [unknown, unknown]) => String((p[1] as O).resolution_version);

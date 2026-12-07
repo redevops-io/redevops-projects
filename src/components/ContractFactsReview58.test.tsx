@@ -162,7 +162,7 @@ describe("one view: card, evidence, records and quoted lines agree (N1, N5, N7, 
     drawAnswer(reply, { records: [rec({ state: "invalidated", reason: "document_changed" }) as never] });
     expect(current()).toBe(NO_VALUE);
     expect(document.querySelector(".fact .fact-badge")!.textContent).toContain("Withheld");
-    expect(lineTexts()[0]).toMatch(/^incomplete\|Withheld Monthly Fee: withheld; no value is given$/);
+    expect(lineTexts()[0]).toBe("incomplete|Withheld Withheld; no value is given");
     expect(opened()).toEqual([false]);
     expect(document.querySelector(".fact-invalidated")!.getAttribute("role")).toBe("status");
     expect(document.querySelector(".fact-invalidated")!.textContent).toMatch(/no longer applies: a document of this contract changed/);
@@ -186,7 +186,7 @@ describe("one view: card, evidence, records and quoted lines agree (N1, N5, N7, 
   it("N7 BLOCKER server note text is never shown; a line's words come from the view", () => {
     drawAnswer(withLine(IF));
     expect(document.body.textContent).not.toContain("SERVER NOTE");
-    expect(lineTexts()).toEqual(["in_force|In force Monthly Fee: in force as of 2026-12-06: USD 16,400"]);
+    expect(lineTexts()).toEqual(["in_force|In force In force as of 2026-12-06: USD 16,400"]);
   });
   it("N8 a clause the app added to a withheld figure, with no line status, does not open by itself", () => {
     const { value: _v, ...d } = IF[1];
@@ -224,7 +224,7 @@ describe("one view: card, evidence, records and quoted lines agree (N1, N5, N7, 
   it("lines: history is 'not currently applicable'; a ref the decision does not cite is unbound", () => {
     drawAnswer(answer([IF], { citations: [line(REF("B0_MSA.txt", "3.1#a1")), line(REF("Z.txt", "1"))] }));
     const t = lineTexts();
-    expect(t[0]).toMatch(/^history\|Not currently applicable Monthly Fee: an earlier statement/);
+    expect(t[0]).toMatch(/^history\|Not currently applicable An earlier statement \(USD 47,200\); not currently applicable$/);
     expect(t[1]).toMatch(/^unbound\|/);
   });
 });
@@ -291,17 +291,17 @@ const CARD: CandidateCard = { slot: "Monthly Fee", slot_ref: SLOT_REF, as_of: "2
   verifier: { name: "verifier" }, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] }, documents: [], digest: "c".repeat(64), can_decide: true, resolution_version: RV_UNRESOLVED };
 
 describe("confirmation flow (L2-L5, finding 10)", () => {
-  it("L2 a figure withheld only for a waiting confirmation keeps its queued proposal confirmable, never current", () => {
+  it("L2 a figure withheld only for a waiting confirmation keeps its queued proposal confirmable, never current", async () => {
     drawAnswer(answer([BY_STATUS.unresolved]), { api: { card: vi.fn(async () => CARD), decide: vi.fn(), records: vi.fn(async () => []) } as never });
     expect(current()).toBe(NO_VALUE);
-    expect(screen.getByRole("button", { name: /Review the proposal of USD 15,000/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Review to confirm or reject: the proposal for Monthly Fee/ })).toBeTruthy();
   });
   it("L3 when the card changed and the latest cannot be loaded, nothing can be decided", async () => {
     let n = 0;
     const api = { card: vi.fn(async () => { n++; if (n > 1) throw new FactConfirmationError(0, "unreachable", "Can't reach the app."); return CARD; }),
       decide: vi.fn(async () => { throw new FactConfirmationError(409, "stale", "changed"); }), records: vi.fn(async () => []) } as unknown as FactConfirmationApi;
     drawAnswer(answer([BY_STATUS.unresolved]), { api });
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not be loaded/);
     expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(true);
@@ -314,7 +314,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
     let c = 0;
     const api = { card: vi.fn(async () => (++c === 1 ? CARD : { ...CARD, resolution_version: RV2 })), decide, records: vi.fn(async () => []) } as unknown as FactConfirmationApi;
     drawAnswer(answer([BY_STATUS.unresolved]), { api });
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     await screen.findByRole("alert");
     await waitFor(() => expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(false));
@@ -324,7 +324,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
   it("finding 10 a card about another figure or candidate never enables the buttons", async () => {
     for (const bad of [{ ...CARD, slot_ref: `${FAM}#slot:other` }, { ...CARD, candidate_ref: REF("X.txt", "1") }]) {
       drawAnswer(answer([BY_STATUS.unresolved]), { api: { card: vi.fn(async () => bad), decide: vi.fn(), records: vi.fn(async () => []) } as never });
-      fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
       expect((await screen.findByRole("alert")).textContent).toMatch(/another figure/);
       expect(screen.queryByRole("button", { name: "Confirm this proposal" })).toBeNull();
       cleanup();
@@ -344,7 +344,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
       decide: vi.fn(async () => ({ slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV_UNRESOLVED })) } as unknown as FactConfirmationApi;
     drawAnswer(answer([BY_STATUS.unresolved]), { api });
     expect(screen.queryByTestId("decision-result")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     const result = await screen.findByTestId("decision-result");
     expect(result.textContent).toBe("Your confirmation is recorded.");

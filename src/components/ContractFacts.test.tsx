@@ -44,8 +44,9 @@ describe("each status, from the server's decision", () => {
     const badge = card.querySelector(".fact-badge")!;
     expect(badge.textContent).toContain(BADGE[s].words);
     expect(badge.querySelector(".fact-glyph")!.textContent).toBe(BADGE[s].glyph);
-    const words = RENDERING[s].label.split(/\{\w+\}/)[0].trim();
-    if (words) expect(card.querySelector(".fact-meaning")!.textContent!.toLowerCase()).toContain(words.toLowerCase().slice(0, 12));
+    const words = RENDERING[s].label.split(/[\s{]/)[0].trim();                       // the sentence's first word (clauses without a value are left out)
+    if (words) expect(card.querySelector(".fact-meaning")!.textContent!.toLowerCase()).toContain(words.toLowerCase());
+    expect(card.textContent).not.toMatch(/not stated\)/);
     if (s === "in_force" || s === "deleted") expect(current()).not.toBe(NO_VALUE);           // only with a decision and verdict that permit it
     else expect(current()).toBe(NO_VALUE);
     await expectNoViolations(container);
@@ -88,7 +89,8 @@ describe("a candidate is never in the current-value position", () => {
 describe("confirming a model's proposal", () => {
   it("shows the proposal as a labelled candidate with its document, and the confirmation queue", () => {
     one(BY_STATUS.unresolved);
-    expect(screen.getByTestId("fact-candidate").textContent).toMatch(/Model's proposal, not confirmed.*USD 15,000.*A2_Amendment.txt.*qwen-local/);
+    // a proposal's value is not admissible, so the decision carries none (it is shown on the review card, from the server); its sentence is shown
+    expect(screen.getByTestId("fact-candidate").textContent).toMatch(/Model's proposal, not confirmed a change in A2_Amendment.txt.*qwen-local.*The recurring monthly charge is USD 15,000\./);
     expect(screen.getByTestId("confirmation-queue").textContent).toMatch(/1 model proposal waits for a person to confirm/);
     expect(current()).toBe(NO_VALUE);
   });
@@ -105,19 +107,20 @@ describe("confirming a model's proposal", () => {
   });
   it("offers no control without the app's confirmation routes, and none for a candidate that is not a model's proposal", () => {
     one(BY_STATUS.unresolved);
-    expect(screen.queryByRole("button", { name: /Review the proposal/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review to confirm or reject/ })).toBeNull();
     cleanup();
     one(BY_STATUS.conflicted, { api: api() });
-    expect(screen.queryByRole("button", { name: /Review the proposal/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Review to confirm or reject/ })).toBeNull();
   });
-  it("each Review button names the figure and the value", () => {
+  it("each Review button names the figure and the value", async () => {
     one(BY_STATUS.unresolved, { api: api() });
-    expect(screen.getByRole("button", { name: "Review the proposal of USD 15,000 for Monthly Fee" })).toBeTruthy();
+    const b = await screen.findByRole("button", { name: "Review to confirm or reject: the proposal for Monthly Fee" });
+    expect(b.textContent).toBe("Review to confirm or reject");                     // the visible text is in the accessible name
   });
   it("shows the evidence first, then sends the decision with the card's digest, the fact ref and the card's resolution version", async () => {
     const a = api();
     const { container } = one(BY_STATUS.unresolved, { api: a });
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     const review = await screen.findByRole("group", { name: /Evidence for the model's proposal for Monthly Fee/ });
     expect(a.card).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, RV_UNRESOLVED);
     for (const t of [/The recurring monthly charge is USD 15,000\./, /A2_Amendment.txt \(in contracts\)/, /qwen-local p5-relations-1/, /deterministic verifier/]) expect(review.textContent).toMatch(t);
@@ -130,14 +133,14 @@ describe("confirming a model's proposal", () => {
   it("records a rejection", async () => {
     const a = api();
     one(BY_STATUS.unresolved, { api: a });
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Reject this proposal" }));
     await waitFor(() => expect(a.decide).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, "reject", CARD.digest, RV_UNRESOLVED));
     expect(await screen.findByText(/Rejected by you on 2026-12-06/)).toBeTruthy();
   });
   it("says plainly when the server refuses the person, and nothing is recorded", async () => {
     one(BY_STATUS.unresolved, { api: api({ decide: vi.fn(async () => { throw new FactConfirmationError(403, "refused", "You cannot confirm figures here."); }) }) });
-    fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/You cannot confirm figures here/);
     expect(screen.queryByText(/Confirmed by/)).toBeNull();
@@ -175,7 +178,7 @@ describe("in a Sidekick answer", () => {
       seed={{ text: "what is the monthly fee?", send: true, nonce: 1 }} facts={api()} /></PendingProvider>);
     await screen.findByRole("group", { name: "Contract figures in this answer" });
     expect(current()).toMatch(/USD 16,400/);
-    expect(lineTexts()).toEqual(["in_force|In force Line 1.1: Monthly Fee: in force as of 2026-12-06: USD 16,400"]);
+    expect(lineTexts()).toEqual(["in_force|In force In force as of 2026-12-06: USD 16,400"]);
     expect(document.body.textContent).not.toContain("SERVER NOTE");
     await expectNoViolations(container.querySelector(".sk-facts")!);
   });

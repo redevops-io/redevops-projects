@@ -36,7 +36,8 @@ export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance })
 function lineRows(c: Citation) {
   const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "object" && x !== null && !Array.isArray(x)) as Record<string, unknown>[] : []);
   const str = (v: unknown) => (typeof v === "string" ? v : "");
-  return arr((c as { line_status?: unknown }).line_status).flatMap((l) => arr(l.statuses).map((s) => ({ line: str(l.line), slot: str(s.slot),
+  // only the binding fields are read; the row's line number, slot name and note are server strings and are never drawn
+  return arr((c as { line_status?: unknown }).line_status).flatMap((l) => arr(l.statuses).map((s) => ({
     ref: str(s.ref), fact_ref: str(s.fact_ref), resolution_version: str(s.resolution_version) })));
 }
 
@@ -59,7 +60,7 @@ export function Citations({ citations, grounded, extractive, modelSelected, fact
       {grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
       <ol aria-label="Where this comes from">
         {list.map((c, i) => {
-          const rows = lineRows(c).map((r) => ({ line: r.line, ...lineFor(r, views) }));
+          const rows = lineRows(c).map((r) => lineFor(r, views));
           // a clause the app added to a document answer opens by itself only when every line of it is bound to a figure that is current
           const notCurrent = rows.some((r) => !VALUE_LINE.has(r.status)) || (documentAnswer && c.added_by_app === true && rows.length === 0);
           const open = !notCurrent && (extractive === true || c.added_by_app === true);
@@ -72,7 +73,7 @@ export function Citations({ citations, grounded, extractive, modelSelected, fact
                 <ul className="sk-linestatus" aria-label="Status of the quoted lines">
                   {rows.map((r, j) => (
                     <li key={j} data-status={r.status}><span className={`fact-badge fact-${r.status}`}>{Object.prototype.hasOwnProperty.call(LINE_BADGE, r.status) ? LINE_BADGE[r.status] : "Unbound"}</span>{" "}
-                      {r.line ? `Line ${r.line}: ` : ""}{r.text}</li>
+                      {r.text}</li>
                   ))}
                 </ul>
               )}
@@ -87,7 +88,7 @@ export function Citations({ citations, grounded, extractive, modelSelected, fact
 const VALUE_LINE = new Set(["in_force", "deleted"]);
 const LINE_BADGE: Record<string, string> = { in_force: "In force", deleted: "Deleted", superseded: "Superseded", conditional: "Conditional",
   conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked", unreadable: "Could not be read", unbound: "Unbound",
-  history: "Not currently applicable", context: "Context" };
+  history: "Not currently applicable", context: "Context", candidate: "Candidate" };
 
 /** When the app read what it says about approvals, and whether the shared store of what waits now disagrees: the reply's own words are never edited. */
 export function appStateIsOld(appState: ReplyAppState, pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null }): boolean {

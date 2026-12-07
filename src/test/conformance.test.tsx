@@ -3,30 +3,38 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BY_STATUS, CONFIRMED, REF, SLOT_REF, answer, verdictFrom } from "./factFixtures";
 import { drawAnswer } from "./answerHelpers";
 
-// Cross-consumer conformance (owner directive 2026-12-06): every case is rendered as a full answer (figures + quoted lines, records
-// applied). The GATE is the server's verdict (runtime-contracts `present()`, attached to the reply by agentic-os): the JSON schema and
-// client checks never replace the Python validator. A figure shows a value IF AND ONLY IF the verdict says presentable for its fact and
-// resolution version AND the client's own checks (defence in depth; the independent oracle below mirrors them) agree.
+// Cross-consumer conformance (owner directive 2026-12-06). Every case is rendered as a whole answer (figures + quoted lines, records applied).
+// The GATE is the server's verdict (runtime-contracts `present()`, attached by agentic-os): without a verdict that validates a decision, only
+// its withheld card is drawn; a value only where the verdict says presentable AND the client's own checks (defence in depth) agree.
 //
-// The oracle below is written from the FactDecision shape (2026-12-06) and runtime-contracts #55 `check_decision` /
-// `presentable_value(decision, fact)`, and imports nothing from the adapter (no constants, no helpers).
+// The oracle is written from the FactDecision shape (2026-12-06) and runtime-contracts #55 at f13ee4fb (`check_decision`, `admissible`,
+// `binding_of`, `present()`), and imports nothing from the adapter: its sha256 is node:crypto's, its canonical JSON its own.
 //
-// 1. The shared fixture pack: `src/test/conformance/pack.ts` (`loadCases(json)`) arrives in a PR stacked on this one. Cases have
-//    the shape { name, reply, records?, expect?: { facts: { <fact_ref>: { presentable, value? } } } }; when present it is loaded below.
-// 2. Seeded mutations of envelopes, decisions, entries, context facts, records and quoted lines.
+// 1. The shared pack (#61, `src/test/conformance/pack.ts`): each case with the pack's own reference verdict (`case.verdict`; what is shown
+//    must equal what the validator permits, exactly), and with the verdict stripped (every card is the withheld card).
+// 2. Seeded mutations of envelopes, decisions, entries, context facts, records, quoted lines AND the verdict itself, asserting both directions.
 afterEach(cleanup);
 
 type O = Record<string, unknown>;
 const own = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null && !Array.isArray(o) && Object.prototype.hasOwnProperty.call(o, k) ? (o as O)[k] : undefined);
+const hasOwn = (o: unknown, k: string) => typeof o === "object" && o !== null && Object.prototype.hasOwnProperty.call(o, k);
 const plain = (v: unknown): v is O => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
-function key(v: unknown, d = 0): string | null {                                   // canonical JSON, depth-bounded
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+/** canonical JSON per runtime-contracts canonicalize: sorted keys (code point), NFC, None members dropped, integers only; null = refuse */
+function key(v: unknown, d = 0): string | null {
   if (d > 32) return null;
   if (v === null || typeof v === "boolean") return JSON.stringify(v);
   if (typeof v === "string") return JSON.stringify(v.normalize("NFC"));
   if (typeof v === "number") return Number.isSafeInteger(v) ? String(v) : null;
   if (Array.isArray(v)) { const p = v.map((x) => key(x, d + 1)); return p.includes(null) ? null : `[${p.join(",")}]`; }
-  if (plain(v)) { const p = Object.keys(v).sort().map((k) => { const x = key(v[k], d + 1); return x === null ? null : JSON.stringify(k) + ":" + x; }); return p.includes(null) ? null : `{${p.join(",")}}`; }
+  if (plain(v)) {
+    const ks = Object.keys(v).filter((k) => v[k] !== null && v[k] !== undefined).map((k) => [k.normalize("NFC"), k] as const);
+    if (new Set(ks.map((x) => x[0])).size !== ks.length) return null;
+    ks.sort((a, b) => { const x = [...a[0]].map((c) => c.codePointAt(0)!), y = [...b[0]].map((c) => c.codePointAt(0)!); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i]; return x.length - y.length; });
+    const p = ks.map(([n, k]) => { const x = key(v[k], d + 1); return x === null ? null : JSON.stringify(n) + ":" + x; });
+    return p.includes(null) ? null : `{${p.join(",")}}`;
+  }
   return null;
 }
 // @ts-ignore  (no Node typings in this project; Vitest runs in Node: an implementation independent of the screen's)
@@ -35,64 +43,80 @@ const sha256 = (t: string): string => createHash("sha256").update(t, "utf8").dig
 const DEC_KEYS = ["schema", "contract_version", "fact_ref", "as_of", "snapshot_id", "resolution_version", "inputs", "status", "analysis_complete", "presentable_current",
   "reasons", "citations", "candidates", "history", "confirmations", "value"];
 const ENT_KEYS = ["fact_ref", "resolution_version", "kind", "ref", "label", "value"];
+const CTX_KEYS = ["analysis", "as_of", "facts", "gaps", "line_annotations", "passages", "reader_scope", "schema", "snapshot_id"];
 const STATUS = ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"];
+const FAILURES = ["malformed", "contradictory_status", "unsupported_version", "confirmation_mismatch", "stale_confirmation", "duplicate_slot"];
+const KIND_LABELS: Record<string, string[]> = { citation: STATUS, candidate: ["candidate"], history: ["not_currently_applicable"], confirmation: ["confirmed"] };
+const fold = (k: string) => k.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC").replace(/["'‘’“”]/g, "").split(/\s+/).filter(Boolean).join(" ");
+const docOk = (x: unknown) => plain(x) && own(x, "complete") === true && Array.isArray(own(x, "reasons")) && (own(x, "reasons") as unknown[]).length === 0;
+function admissible(e: O): boolean {
+  const v = own(e, "verification"), x = own(e, "extractor");
+  if (v === "verified_rule") { if (own(x, "kind") !== "rule" || hasOwn(e, "confirmation")) return false; }
+  else if (v === "verified_human") { if (!plain(own(e, "confirmation"))) return false; }
+  else return false;
+  if ((own(e, "role") === "superseded") !== (own(e, "status") === "superseded") || own(e, "role") === "scheduled") return false;
+  if (hasOwn(e, "value") && !text(own(own(e, "value"), "raw")).trim()) return false;
+  const t = own(e, "text");
+  return plain(t) && Number.isSafeInteger(own(t, "start")) && Number.isSafeInteger(own(t, "end")) && typeof own(t, "text") === "string" && (own(t, "start") as number) <= (own(t, "end") as number);
+}
 
-/** The value a figure may show, per the shape doc and check_decision, or null. */
-function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: unknown } = {}): Map<string, string> {
-  const out = new Map<string, string>();
-  const verdict = own(reply, "verdict");
-  if (!plain(verdict) || own(verdict, "withheld_all") !== null || !plain(own(verdict, "facts"))) return out;
-  if (Object.prototype.hasOwnProperty.call(reply as object, "resolved_context")) return out;
-  const env = own(reply, "resolution");
-  if (own(env, "schema") !== "aos.resolution-response/v1" || own(env, "contract_version") !== "aos.resolution-contract/1") return out;
+type Want = { shows: "value" | "open" | "card"; value?: string };
+/** For every decision: "value" (the figure the screen may show), "open" (a validated decision whose parts may be drawn), or "card" (the
+ *  withheld card only). Facts the oracle does not list are withheld cards too. */
+function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: unknown } = {}): Map<string, Want> {
+  const out = new Map<string, Want>();
+  const env = own(reply, "resolution"), verdict = own(reply, "verdict");
+  if (!plain(env) || hasOwn(reply, "resolved_context") || own(env, "schema") !== "aos.resolution-response/v1" || own(env, "contract_version") !== "aos.resolution-contract/1"
+      || Object.keys(env).some((k) => !["schema", "contract_version", "context", "decisions"].includes(k))) return out;
   const ctx = own(env, "context"), decs = list(own(env, "decisions"));
-  if (!plain(env) || Object.keys(env).some((k) => !["schema", "contract_version", "context", "decisions"].includes(k))) return out;
-  if (!plain(ctx) || !decs || own(ctx, "schema") !== "aos.resolved-context/v2" || !Array.isArray(own(ctx, "analysis")) || (own(ctx, "analysis") as unknown[]).some((x) => !plain(x))) return out;
+  if (!plain(ctx) || !decs || own(ctx, "schema") !== "aos.resolved-context/v2" || !Array.isArray(own(ctx, "analysis")) || (own(ctx, "analysis") as unknown[]).some((x) => !plain(x))
+      || Object.keys(ctx).length !== CTX_KEYS.length || CTX_KEYS.some((k) => !hasOwn(ctx, k))) return out;
+  if (plain(verdict) && (!hasOwn(verdict, "withheld_all") || own(verdict, "withheld_all") !== null)) return out;
   const ctxDocs = own(ctx, "analysis") as O[];
-  const facts = list(own(ctx, "facts")) ?? [];
-  const norm = (k: string) => k.normalize("NFC").toLowerCase().replace(/["'\u2018\u2019\u201c\u201d]/g, "").split(/\s+/).filter(Boolean).join(" ");
-  const slotOf = (f: unknown) => `${own(own(f, "slot"), "family")}#slot:${norm(String(own(own(f, "slot"), "key")))}`;
+  const facts = (list(own(ctx, "facts")) ?? []).filter(plain) as O[];
+  const slotOf = (f: unknown) => { const sl = own(f, "slot"); return text(own(sl, "family")) && text(own(sl, "key")) ? `${own(sl, "family")}#slot:${fold(text(own(sl, "key")))}` : ""; };
   for (const d of decs) {
     if (!plain(d)) continue;
     const ref = own(d, "fact_ref"), rv = own(d, "resolution_version");
     if (typeof ref !== "string" || !ref || typeof rv !== "string" || !/^[0-9a-f]{64}$/.test(rv)) continue;
+    // the gate
+    const vfacts = own(verdict, "facts");
+    const vf = plain(verdict) && plain(vfacts) && hasOwn(vfacts, ref) ? (vfacts as O)[ref] : undefined;
+    if (!plain(vf) || own(vf, "resolution_version") !== rv || typeof own(vf, "presentable") !== "boolean" || !Array.isArray(own(vf, "reasons"))) continue;
+    if ((own(vf, "reasons") as unknown[]).some((x) => typeof x === "string" && FAILURES.includes(x))) continue;
+    if (own(vf, "presentable") === true && own(d, "presentable_current") !== true) continue;
     if (own(d, "schema") !== "aos.fact-decision/v1" || own(d, "contract_version") !== "aos.resolution-contract/1") continue;
     if (decs.filter((x) => own(x, "fact_ref") === ref).length !== 1) continue;
-    const fs = facts.filter((f) => plain(f) && plain(own(f, "slot")) && typeof own(own(f, "slot"), "family") === "string" && typeof own(own(f, "slot"), "key") === "string" && slotOf(f) === ref);
+    const fs = facts.filter((f) => slotOf(f) === ref);
     if (fs.length !== 1) continue;
-    const f = fs[0] as O;
-    const st = own(d, "status");
-    const lists = ["reasons", "citations", "candidates", "history", "confirmations"].map((k) => list(own(d, k)));
-    if (typeof st !== "string" || !STATUS.includes(st) || lists.includes(null) || !plain(own(d, "inputs"))) continue;
-    if (own(d, "presentable_current") !== true || own(d, "analysis_complete") !== true || !["in_force", "deleted"].includes(st)) continue;
-    if (own(d, "as_of") !== own(f, "as_of") || own(d, "snapshot_id") !== own(f, "snapshot_id") || own(f, "status") !== st) continue;
-    // the server's verdict for this figure and version
-    const vf = own(own(verdict, "facts"), ref);
-    if (own(vf, "presentable") !== true || own(vf, "resolution_version") !== rv) continue;
-    // members: no extras on the decision or its entries; inputs canonical; the version derives from them; a v2 fact
+    const f = fs[0];
+    if (own(f, "as_of") !== own(ctx, "as_of") || own(f, "snapshot_id") !== own(ctx, "snapshot_id") || key(own(f, "reader_scope")) !== key(own(ctx, "reader_scope"))) continue;
     if (Object.keys(d).some((k) => !DEC_KEYS.includes(k))) continue;
-    if (["citations", "candidates", "history", "confirmations"].some((k) => (own(d, k) as unknown[]).some((e) => plain(e) && Object.keys(e).some((x) => !ENT_KEYS.includes(x))))) continue;
-    const inp = own(d, "inputs") as O;
+    if (["citations", "candidates", "history", "confirmations"].some((k) => (list(own(d, k)) ?? []).some((e) => plain(e) && Object.keys(e).some((x) => !ENT_KEYS.includes(x))))) continue;
+    const inp = own(d, "inputs");
     const sortedUnique = (v: unknown) => Array.isArray(v) && v.every((x, i) => typeof x === "string" && (i === 0 || String(v[i - 1]) < x));
-    if (Object.keys(inp).length !== 5 || !sortedUnique(own(inp, "documents")) || !sortedUnique(own(inp, "confirmations"))
+    if (!plain(inp) || Object.keys(inp).length !== 5 || !sortedUnique(own(inp, "documents")) || !sortedUnique(own(inp, "confirmations"))
       || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof own(inp, k) !== "string")) continue;
     if (opts.verifier_version !== undefined && own(inp, "verifier_version") !== opts.verifier_version) continue;
     const body = key({ contract_version: own(d, "contract_version"), fact_ref: ref, as_of: own(d, "as_of"), snapshot_id: own(d, "snapshot_id"), inputs: inp });
     if (body === null || sha256(body) !== rv) continue;
     if (own(f, "schema") !== "aos.resolved-fact/v2") continue;
-    const a = own(f, "analysis");
-    const docs = list(own(a, "documents"));
-    const aComplete = plain(a) && own(a, "complete") === true && Array.isArray(own(a, "reasons")) && (own(a, "reasons") as unknown[]).length === 0 && !!docs && docs.length > 0
-      && docs.every((x) => plain(x) && own(x, "complete") === true && Array.isArray(own(x, "reasons")) && (own(x, "reasons") as unknown[]).length === 0);
-    if (!aComplete) continue;
-    const unc = own(f, "uncertainty");
-    if (Array.isArray(unc) && unc.length) continue;
-    if ((lists[0] as unknown[]).length) continue;                                           // reasons: none for a presentable figure
-    const fv = own(f, "value"), raw = own(fv, "raw");
-    if (!plain(fv) || typeof raw !== "string" || !raw.trim() || key(own(d, "value")) === null || key(own(d, "value")) !== key(fv)) continue;
+    const st = own(d, "status");
+    const lists = ["reasons", "citations", "candidates", "history", "confirmations"].map((k) => list(own(d, k)));
+    if (typeof st !== "string" || !STATUS.includes(st) || lists.includes(null) || typeof own(d, "analysis_complete") !== "boolean" || typeof own(d, "presentable_current") !== "boolean") continue;
+    if ((["in_force", "deleted"].includes(st) && own(d, "analysis_complete") === true) !== own(d, "presentable_current")) continue;
+    // check_decision
+    if (own(d, "as_of") !== own(f, "as_of") || own(d, "snapshot_id") !== own(f, "snapshot_id") || own(f, "status") !== st) continue;
+    const a = own(f, "analysis"), docs = list(own(a, "documents"));
+    const aComplete = plain(a) && own(a, "complete") === true && Array.isArray(own(a, "reasons")) && (own(a, "reasons") as unknown[]).length === 0 && !!docs && docs.length > 0 && docs.every(docOk);
+    if (own(d, "analysis_complete") !== aComplete) continue;
+    if (own(d, "presentable_current") === true) { if (!plain(own(d, "value")) || key(own(d, "value")) === null || key(own(d, "value")) !== key(own(f, "value"))) continue; }
+    else if (hasOwn(d, "value")) continue;
+    const derived = new Set<string>((list(own(f, "uncertainty")) ?? []).filter((x): x is string => typeof x === "string"));
+    if (!plain(a)) derived.add("no_analysis"); else { (list(own(a, "reasons")) ?? []).forEach((r) => typeof r === "string" && derived.add(r)); (docs ?? []).forEach((x) => (list(own(x, "reasons")) ?? []).forEach((r) => typeof r === "string" && derived.add(r))); }
+    const reasons = lists[0] as unknown[];
+    if (reasons.some((x) => typeof x !== "string") || (reasons as string[]).join("|") !== [...derived].sort().join("|")) continue;
     const ev = (list(own(f, "evidence")) ?? []).filter(plain) as O[];
-    // an entry is bound when it names this figure, this version, its kind, a ref, and a label of the fixed vocabulary for its kind (#55 ENTRY_LABELS)
-    const KIND_LABELS: Record<string, string[]> = { citation: STATUS, candidate: ["candidate"], history: ["not_currently_applicable"], confirmation: ["confirmed"] };
     const bound = (e: unknown, kind: string) => plain(e) && own(e, "fact_ref") === ref && own(e, "resolution_version") === rv && own(e, "kind") === kind
       && typeof own(e, "ref") === "string" && own(e, "ref") !== "" && KIND_LABELS[kind].includes(String(own(e, "label")));
     let ok = true;
@@ -100,85 +124,100 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     for (const [i, kind] of [[2, "candidate"], [3, "history"]] as const) for (const c of (lists[i] as unknown[]).filter((e) => bound(e, kind))) {
       const items = ev.filter((x) => own(x, "ref") === own(c, "ref"));
       const ck = key(own(c, "value") ?? null);
-      if (!items.length || ck === null || !items.some((x) => key(own(x, "value") ?? null) === ck)) ok = false;
-      if (kind === "history" && (own(c, "label") !== "not_currently_applicable" || items.some((x) => own(x, "role") === "controlling"))) ok = false;
+      if (!items.length || ck === null || !items.some((x) => key((admissible(x) ? own(x, "value") : null) ?? null) === ck)) ok = false;
+      if (kind === "history" && !items.some((x) => own(x, "role") === "superseded")) ok = false;
+      if (kind === "candidate" && !items.some((x) => own(x, "role") === "candidate")) ok = false;
     }
-    const inputs = own(d, "inputs");
-    const inConf = (list(own(inputs, "confirmations")) ?? []).filter((x) => typeof x === "string") as string[];
+    if (["in_force", "deleted"].includes(st) && ((lists[2] as unknown[]).some((e) => bound(e, "candidate")) || ev.some((x) => own(x, "role") === "candidate"))) ok = false;
+    const inConf = own(inp, "confirmations") as string[];
     const bindings = new Set(ev.map((x) => own(own(x, "confirmation"), "binding")).filter((b) => typeof b === "string") as string[]);
-    if (bindings.size !== new Set(inConf).size || [...bindings].some((b) => !inConf.includes(b))) ok = false;
-    const inDocs = new Set((list(own(inputs, "documents")) ?? []).filter((x) => typeof x === "string") as string[]);
-    if (ev.some((x) => !inDocs.has(String(own(x, "source_version")))) || (docs ?? []).some((x) => !inDocs.has(String(own(x, "source_version"))))) ok = false;
-    if (own(inputs, "verifier_version") !== own(a, "verifier_version")) ok = false;
+    if (bindings.size !== inConf.length || [...bindings].some((b) => !inConf.includes(b))) ok = false;
+    const inDocs = own(inp, "documents") as string[];
+    if (ev.some((x) => !inDocs.includes(String(own(x, "source_version"))))) ok = false;
+    if (plain(a) && (own(inp, "verifier_version") !== own(a, "verifier_version") || (docs ?? []).filter(plain).some((x) => !inDocs.includes(String(own(x, "source_version")))))) ok = false;
+    if (!ok) continue;
+    out.set(ref, { shows: "open" });
+    if (own(d, "presentable_current") !== true || own(vf, "presentable") !== true) continue;
+    const factDocs = new Set([...ev, ...((docs ?? []).filter(plain) as O[])].map((x) => `${own(x, "source_id")}|${own(x, "source_version")}`));
+    if (ctxDocs.some((x) => !docOk(x) && factDocs.has(`${own(x, "source_id")}|${own(x, "source_version")}`))) { out.set(ref, { shows: "card" }); continue; }
+    const raw = text(own(own(f, "value"), "raw"));
     const ctrl = ev.filter((x) => own(x, "role") === "controlling");
-    if (!ctrl.length) ok = false;
-    for (const x of ctrl) if (own(own(x, "extractor"), "kind") === "model") {
-      const c = own(x, "confirmation");
-      if (own(x, "verification") !== "verified_human" || !plain(c) || !inConf.includes(String(own(c, "binding"))) || typeof own(c, "person") !== "string" || !own(c, "person")
-        || typeof own(c, "at") !== "string" || !own(c, "at") || typeof own(c, "signature_ref") !== "string" || !own(c, "signature_ref")) ok = false;
+    if (reasons.length || !raw.trim() || !ctrl.length) { out.set(ref, { shows: "card" }); continue; }
+    let good = true;
+    for (const x of ctrl) {
+      if (!admissible(x)) good = false;
+      if (own(own(x, "extractor"), "kind") !== "model") continue;
+      const c = own(x, "confirmation"), sp = own(x, "span"), t = own(x, "text"), ex = own(x, "extractor");
+      const cdocs = [...new Set((list(own(c, "documents")) ?? []).filter((y) => typeof y === "string") as string[])].sort();
+      if (own(x, "verification") !== "verified_human" || !plain(c) || !inConf.includes(String(own(c, "binding"))) || !text(own(c, "person")) || !text(own(c, "at"))
+        || !text(own(c, "signature_ref")) || !text(own(c, "approval_ref")) || cdocs.join("|") !== inDocs.join("|")) { good = false; continue; }
+      const b = key({ recipe: "aos.confirmation-binding/v2", slot: ref, value: own(x, "value") ?? null, span: { locator: own(sp, "locator"), quote_hash: own(sp, "quote_hash") },
+        text: plain(t) ? { start: own(t, "start"), end: own(t, "end") } : null, content_hash: own(x, "content_hash"),
+        extractor: { kind: own(ex, "kind"), id: own(ex, "id"), version: own(ex, "version") }, verifier_version: own(c, "verifier_version"), documents: cdocs });
+      if (b === null || sha256(b) !== own(c, "binding")) good = false;
     }
-    const factDocs = new Set([...ev.map((x) => `${own(x, "source_id")}|${own(x, "source_version")}`), ...(docs ?? []).map((x) => `${own(x, "source_id")}|${own(x, "source_version")}`)]);
-    if (ctxDocs.some((x) => !(own(x, "complete") === true && Array.isArray(own(x, "reasons")) && (own(x, "reasons") as unknown[]).length === 0)
-      && factDocs.has(`${own(x, "source_id")}|${own(x, "source_version")}`))) ok = false;
-    if (records.some((r) => own(r, "slot_ref") === ref && own(r, "state") === "invalidated" && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref")))) ok = false;
-    if (ok) out.set(ref, raw);
+    if (!good) { out.set(ref, { shows: "card" }); continue; }
+    const voided = records.some((r) => own(r, "slot_ref") === ref && own(r, "resolution_version") === rv && own(r, "state") === "invalidated"
+      && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref")) && (hasOwn(r, "value") ? own(r, "value") === raw : false));
+    out.set(ref, voided ? { shows: "card" } : { shows: "value", value: raw });
   }
   return out;
 }
 
-/** Render, then compare what is shown with what the oracle permits, both ways; and check every quoted line's real label and words. */
+/** Render, then compare with the oracle both ways: values shown IFF permitted; a card whose decision is not validated is the withheld
+ *  card only (no candidate, history, evidence list or status sentence); every quoted line's real label and words. */
 function check(reply: O, records: unknown[] = [], opts: { verifier_version?: unknown } = {}) {
   const r = drawAnswer(reply, { records: records as never, verifierVersion: typeof opts.verifier_version === "string" ? opts.verifier_version : undefined });
   const want = oracle(reply, records, opts);
   const got = new Map<string, string>();
   for (const s of Array.from(r.container.querySelectorAll<HTMLElement>("[data-testid=fact]"))) {
+    const ref = s.dataset.factRef ?? "";
     const b = s.querySelector("[data-testid=current-value] b");
-    if (b) { expect(got.has(s.dataset.factRef ?? "")).toBe(false); got.set(s.dataset.factRef ?? "", b.textContent ?? ""); }
+    if (b) { expect(got.has(ref)).toBe(false); got.set(ref, b.textContent ?? ""); }
+    if ((want.get(ref)?.shows ?? "card") === "card") assertWithheldCard(s);
   }
-  expect([...got.entries()].sort()).toEqual([...want.entries()].sort());          // shown IFF permitted, and the permitted value
+  const values = [...want.entries()].filter(([, w]) => w.shows === "value").map(([k, w]) => [k, w.value ?? ""]);
+  expect([...got.entries()].sort()).toEqual(values.sort());                         // shown IFF permitted, and the permitted value
   for (const li of Array.from(r.container.querySelectorAll(".sk-linestatus li"))) {
     const status = li.getAttribute("data-status") ?? "";
-    const text = li.textContent ?? "";
-    expect(text).not.toContain("SERVER NOTE");
+    const t = li.textContent ?? "";
+    expect(t).not.toContain("SERVER NOTE");
+    expect(t).not.toContain("SLOT FROM SERVER");
     if (status === "in_force" || status === "deleted") {
-      expect([...want.values()].some((x) => text.endsWith(`: ${x}`))).toBe(true);  // a value line only for a permitted figure, with its value
-      expect(text).toMatch(/^(In force|Deleted) /);
+      expect(values.some(([, v]) => t.endsWith(`: ${v}`))).toBe(true);
+      expect(t).toMatch(/^(In force|Deleted) (In force|Deleted) as of /);
     } else {
-      expect(text).not.toMatch(/^In force|^Deleted/);
-      expect(text).not.toContain(" as of ");                                       // only a current line states "as of"
+      expect(t).not.toContain(" as of ");
+      expect(["incomplete", "unbound", "unreadable", "history", "candidate", "superseded", "conditional", "conflicted", "unresolved", "not_stated", "context"]).toContain(status);
     }
   }
   r.unmount();
-  return [want, got] as const;
+  return [values, got] as const;
+}
+function assertWithheldCard(s: HTMLElement) {
+  expect(s.querySelector("[data-testid=current-value] b")).toBeNull();
+  expect(s.querySelector(".fact-badge")!.textContent).toMatch(/Withheld|Could not be read/);
+  for (const sel of ["[data-testid=fact-candidate]", ".fact-earlier", ".fact-evidence", ".fact-confirmed", ".fact-unbound"]) expect(s.querySelector(sel)).toBeNull();
 }
 
 // ── 1. the shared pack ─────────────────────────────────────────────────────────────────────────────────────────────────────
-type Case = { name: string; category: string; reply: O; options?: O; records?: unknown[]; expect: { withheld_all: string | null; facts: Record<string, { presentable: boolean; value?: string }> } };
+type Case = { name: string; category: string; reply: O; options?: O; records?: unknown[]; verdict: O | null;
+  expect: { withheld_all: string | null; facts: Record<string, { presentable: boolean; value?: string }> } };
 const packModules = import.meta.glob("./conformance/pack.ts", { eager: true }) as Record<string, { loadCases?: (j?: unknown) => Case[] }>;
 const packJson = import.meta.glob("./conformance/*.json", { eager: true, import: "default" }) as Record<string, unknown>;
 const cases: Case[] = Object.values(packModules).flatMap((m) => (m.loadCases ? Object.values(packJson).flatMap((j) => m.loadCases!(j)) : []));
-/** The reference validator's verdict for a case: what runtime-contracts `present()` gave when the pack was exported (its `expected`), bound to
- *  each decision's resolution version. TODO(conformance agent): export the verdicts themselves, so this is a copy, not a reconstruction. */
-function referenceVerdict(c: Case): O {
-  const decs = (list(own(own(c.reply, "resolution"), "decisions")) ?? []).filter(plain) as O[];
-  const facts: O = {};
-  for (const [ref, e] of Object.entries(c.expect.facts)) {
-    const d = decs.find((x) => own(x, "fact_ref") === ref);
-    facts[ref] = { presentable: e.presentable === true, reasons: [], resolution_version: d ? own(d, "resolution_version") : "" };
-  }
-  return { withheld_all: c.expect.withheld_all, facts };
-}
 describe("the shared conformance fixture pack", () => {
   it("is loaded when present (it arrives in a PR stacked on this one)", () => expect(Array.isArray(cases)).toBe(true));
   const rows: [string, Case | null][] = cases.length ? cases.map((c) => [c.name, c]) : [["(none yet)", null]];
-  it.each(rows)("%s, with the reference verdict: what is shown is exactly what the validator permits", (_n, c) => {
+  it.each(rows)("%s, with the pack's reference verdict: what is shown is exactly what the validator permits", (_n, c) => {
     if (!c) return;
-    const reply = { ...c.reply, verdict: referenceVerdict(c) };
+    expect(c.verdict).not.toBeNull();
+    const reply = { ...c.reply, verdict: c.verdict };
     const [, got] = check(reply, c.records ?? [], c.options ?? {});
     const want = Object.entries(c.expect.facts).filter(([, e]) => e.presentable).map(([ref, e]) => [ref, e.value ?? ""]);
     expect([...got.entries()].sort()).toEqual(want.sort());
   });
-  it.each(rows)("%s, with the verdict stripped: nothing is shown", (_n, c) => {
+  it.each(rows)("%s, with the verdict stripped: every card is the withheld card", (_n, c) => {
     if (!c) return;
     const { verdict: _v, ...reply } = c.reply as O;
     const [, got] = check(reply, c.records ?? [], c.options ?? {});
@@ -209,6 +248,16 @@ describe("mutation: a value is shown if and only if the decision permits it", ()
         line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status: "in_force", note: "SERVER NOTE", ref: lineRef, fact_ref: SLOT_REF, resolution_version: String(d0.resolution_version) }] }] }] }) as O;
       reply.verdict = clone(verdictFrom([d0]));                                         // the server validated the answer before it was tampered with
       if (r() < 0.1) delete reply.verdict;                                               // or no verdict reached the screen
+      else if (r() < 0.15) {                                                             // or the verdict itself was tampered with
+        const v = reply.verdict as O;
+        const vf = ((v.facts as O)[SLOT_REF] ?? {}) as O;
+        const which = Math.floor(r() * 5);
+        if (which === 0) set(v, "withheld_all", pick(r, JUNK));
+        else if (which === 1) set(vf, "presentable", pick(r, JUNK));
+        else if (which === 2) set(vf, "resolution_version", pick(r, JUNK));
+        else if (which === 3) set(vf, "reasons", pick(r, [["malformed"], ["contradictory_status"], ["stale_confirmation"], ["conflicting_changes"], "x", []]));
+        else set(v, "facts", pick(r, JUNK));
+      }
       const env = reply.resolution as O;
       const records: unknown[] = [];
       for (let m = 0, n = 1 + Math.floor(r() * 3); m < n; m++) {
@@ -228,16 +277,20 @@ describe("mutation: a value is shown if and only if the decision permits it", ()
             set(f.evidence[0] as O, pick(r, ["role", "status", "extractor", "verification", "confirmation", "value", "source_version", "ref"]), pick(r, JUNK));
           else set(f, k, pick(r, JUNK));
         } else if (w < 0.7) {                                                               // a record
-          records.push({ slot_ref: r() < 0.8 ? SLOT_REF : "x", candidate_ref: evs.length ? String(pick(r, evs).ref) : "y", decision: "confirm", person: "p",
-            at: "2026-12-06T00:00:00Z", state: r() < 0.5 ? "invalidated" : "active", resolution_version: r() < 0.5 ? String(d0.resolution_version) : "2".repeat(64), reason: "document_changed" });
+          const e = evs.length ? pick(r, evs) : undefined;
+          const rec: O = { slot_ref: r() < 0.8 ? SLOT_REF : "x", candidate_ref: e ? String(e.ref) : "y", decision: "confirm", person: "p",
+            at: "2026-12-06T00:00:00Z", state: r() < 0.5 ? "invalidated" : "active", resolution_version: r() < 0.5 ? String(d0.resolution_version) : "2".repeat(64), reason: "document_changed" };
+          const rv = r();
+          if (rv < 0.5 && e && plain(e.value)) rec.value = (e.value as O).raw; else if (rv < 0.7) rec.value = "USD 1";
+          records.push(rec);
         } else if (w < 0.8) {                                                               // the quoted line
           const s = ((reply.citations as O[])[0].line_status as O[])[0].statuses as O[];
-          set(s[0], pick(r, ["ref", "fact_ref", "resolution_version", "status"]), pick(r, JUNK));
+          set(s[0], pick(r, ["ref", "fact_ref", "resolution_version", "status", "slot"]), pick(r, [...JUNK, "SLOT FROM SERVER"]));
         } else if (w < 0.88 && Array.isArray(env.decisions) && d) (env.decisions as unknown[]).push(clone(d));
         else if (w < 0.95) set(env, pick(r, ["schema", "contract_version", "decisions", "context"]), pick(r, JUNK));
         else if (plain(env.context)) set(env.context as O, "analysis", pick(r, JUNK));
       }
-      if (check(reply, records)[0].size) permitted++; else withheldCount++;
+      if (check(reply, records)[0].length) permitted++; else withheldCount++;
     }
     expect(permitted).toBeGreaterThan(100);                                                 // both directions are exercised
     expect(withheldCount).toBeGreaterThan(100);

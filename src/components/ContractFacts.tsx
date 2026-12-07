@@ -144,7 +144,7 @@ function CandidateRow({ fact, cand, api, onDecided }: { fact: FactView; cand: Ca
       </div>
       {cand.sentence && <blockquote className="fact-sentence">{cand.sentence}</blockquote>}
       {cand.model && api && !open && (
-        <button className="btn sm" aria-label={`Review the proposal of ${cand.value || "a change"} for ${fact.label}`} onClick={() => setOpen(true)}>Review to confirm or reject</button>)}
+        <button className="btn sm" aria-label={`Review to confirm or reject: the proposal ${cand.value ? `of ${cand.value} ` : ""}for ${fact.label}`} onClick={() => setOpen(true)}>Review to confirm or reject</button>)}
       {cand.model && api && open && <Review fact={fact} cand={cand} api={api} onDone={(r) => { setOpen(false); onDecided(r); }} />}
     </li>
   );
@@ -216,19 +216,35 @@ export function ContractFacts({ facts, api, onDecided }: { facts: FactView[]; ap
 /** The records of one answer (read once) and the views with them applied: what both the figures and the quoted lines render from. */
 export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, given?: ConfirmationRecord[], verifierVersion?: string) {
   const base = useMemo(() => { try { return factsOf(reply, { verifierVersion }); } catch { return []; } }, [reply, verifierVersion]);
-  const [records, setRecords] = useState<ConfirmationRecord[]>(given ?? []);
+  // the records this answer's figures depend on: "ready" when given or read, "loading" until then, "failed" when they could not be read
+  const needed = !given && !!api && base.length > 0;
+  const [state, setState] = useState<{ reply: unknown; status: "loading" | "ready" | "failed"; records: ConfirmationRecord[] }>(
+    { reply, status: needed ? "loading" : "ready", records: given ?? [] });
   const [problem, setProblem] = useState<string | null>(null);
-  const key = base.map((f) => f.slotRef).join("\u0000");
-  useEffect(() => {
-    if (given || !api || base.length === 0) return;
+  useEffect(() => {                                               // read again for every new reply, whatever its figures
+    if (!needed) { setState({ reply, status: "ready", records: given ?? [] }); return; }
     let live = true;
-    api.records([...new Set(base.map((f) => f.slotRef).filter(Boolean))])
-      .then((r) => { if (live) { setRecords(Array.isArray(r) ? r : []); setProblem(null); } })
-      .catch((e) => { if (live) setProblem(`What was confirmed earlier could not be read: ${(e as Error).message}`); });
+    setState({ reply, status: "loading", records: [] });
+    api!.records([...new Set(base.map((f) => f.slotRef).filter(Boolean))])
+      .then((r) => { if (live) { setState({ reply, status: "ready", records: Array.isArray(r) ? r : [] }); setProblem(null); } })
+      .catch((e) => { if (live) { setState({ reply, status: "failed", records: [] }); setProblem(`What was confirmed earlier could not be read: ${(e as Error).message}`); } });
     return () => { live = false; };
-  }, [key, api]); // eslint-disable-line react-hooks/exhaustive-deps
-  const views = useMemo(() => base.map((v) => { try { return applyRecords(v, records); } catch { return v; } }), [base, records]);
-  return { views, problem, add: (r: ConfirmationRecord) => setRecords((x) => [r, ...x]) };
+  }, [reply, api, needed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // until the records of THIS reply are read, nothing that depends on them is drawn: every figure is withheld; if they cannot be read, too
+  const status = state.reply === reply ? state.status : needed ? "loading" : "ready";
+  const views = useMemo(() => base.map((v) => {
+    if (status !== "ready") return pendingRecords(v, status === "failed");
+    try { return applyRecords(v, given ?? state.records); } catch { return pendingRecords(v, true); }
+  }), [base, state, status, given]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { views, problem, add: (r: ConfirmationRecord) => setState((x) => ({ ...x, records: [r, ...x.records] })) };
+}
+
+/** A figure while its records are being read (or could not be): withheld, nothing that depends on them drawn. */
+function pendingRecords(v: FactView, failed: boolean): FactView {
+  if (v.unreadable) return v;
+  const why = failed ? "what was confirmed earlier could not be read" : "the app is still reading what was confirmed earlier";
+  return { ...v, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], records: [], candidates: [], superseded: [], cited: [], unbound: [], analysis: null,
+    withheldBecause: [why], meaning: `withheld: ${why}`, awaitingConfirmation: false, lines: {} };
 }
 
 /** A document answer's figures, from a reply, for screens that show them alone (tests, the screenshot harness). */
