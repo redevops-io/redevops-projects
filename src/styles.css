@@ -321,8 +321,9 @@ button.hbar:hover{background:var(--panel-2)}
 .stacked{display:flex;flex-direction:column;gap:9px}
 .srow .l{font-size:13px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .segs{display:flex;gap:2px;height:26px}
-.seg{flex-basis:0;min-width:24px;border:0;padding:0;border-radius:4px;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--panel-2)}
+.seg{flex-basis:0;min-width:24px;border:0;padding:0;border-radius:4px;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--panel-2);outline:1px solid var(--muted);outline-offset:-1px}
 .seg.ok{color:var(--on-ok)} .seg.warn{color:var(--on-warn)} .seg.bad{color:var(--on-bad)} .seg.run{color:var(--on-run)}
+.seg.ok,.seg.warn,.seg.bad,.seg.run,.seg.mut{outline:none}
 .seg.mut{color:var(--ink-2)}
 button.seg:hover{filter:brightness(1.08)}
 .tablewrap{overflow-x:auto;max-width:100%;position:relative}  /* relative: a visually-hidden label inside a scrolled table must not widen the page */

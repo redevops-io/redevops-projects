@@ -77,6 +77,11 @@ describe('a chart segment of a tone the app does not know', () => {
     expect(css).toMatch(/\.seg\{[^}]*color:var\(--ink\)[^}]*background:var\(--panel-2\)/);
     expect(ratio(t.ink, t['panel-2'])).toBeGreaterThanOrEqual(4.5);
   });
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: its shape is outlined at 3:1 or more against the card and its own fill (WCAG 1.4.11)', (_n, t) => {
+    expect(css).toMatch(/\.seg\{[^}]*outline:1px solid var\(--muted\)/);
+    expect(ratio(t.muted, t.panel)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.muted, t['panel-2'])).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('chart segment labels on the tone colours', () => {
