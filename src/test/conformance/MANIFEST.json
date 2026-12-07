@@ -1,9 +1,9 @@
 {
-  "contract_head": "deba019c82ef624dd016fc5c7d8df572577843ce",
+  "contract_head": "dcb177b88eaa20438b8b8f1067e369e0ee4b5077",
   "files": {
     "check.py": "676f93d285bb90216abb0baa276671b52d5ea8206418fa9d95b6449d4ab3417e",
-    "fixtures.json": "509dd6b861c207a5a2cc993234fcaee9aeab932c8ef65af4a555a833d6775072",
-    "generated.json": "ce3be51f964ca992e7efcad106d208cc5a6da47d7c22f08100e9a54b4bd50381"
+    "fixtures.json": "efab894f3e9b128b7b264fdca1a110a611de2a8320dba975f9450d8798e97ce4",
+    "generated.json": "120fc3f34a976acda4106139e21462b421da4e8dad17711cbea17bb48e307537"
   },
   "pack": "aos.conformance.fixture-pack/v1",
   "schema": "aos.conformance.manifest/v1"

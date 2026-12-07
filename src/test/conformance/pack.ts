@@ -12,6 +12,8 @@
 // where value is the figure's display text (the value wire's raw), compared exactly, and verdict is the reference validator's own verdict
 // (runtime-contracts present(), as agentic-os attaches it to a reply), also attached to reply.verdict.
 
+import { slotKey } from "../../data/contractFacts";
+
 type O = Record<string, unknown>;
 type Op = { op: "replace" | "remove" | "add"; path: (string | number)[]; value?: unknown };
 export type PackCase = {
@@ -60,8 +62,7 @@ export function applyPatch(base: unknown, ops: Op[]): unknown {
 /** The fact ref of a slot wire, as runtime-contracts computes it (NFC, case-folded, quotes dropped, spaces collapsed). */
 export function slotRef(slot: unknown): string | null {
   if (!isObj(slot) || typeof slot.family !== "string" || typeof slot.key !== "string") return null;
-  const key = slot.key.normalize("NFC").toLowerCase().replace(/["'‘’“”]/g, "").split(/\s+/).filter(Boolean).join(" ");
-  return `${slot.family}#slot:${key}`;
+  return `${slot.family}#slot:${slotKey(slot.key)}`;           // case-folded as runtime-contracts folds ("Straße" = "strasse")
 }
 
 /** Every case of a pack JSON (any other JSON, such as MANIFEST.json, gives no case). */
