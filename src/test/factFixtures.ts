@@ -58,7 +58,7 @@ export function decideFor(f: O, over: O = {}): O {
   if (!a) reasons.add("no_analysis"); else { ((a.reasons as string[]) ?? []).forEach((r) => reasons.add(r)); ((a.documents as O[]) ?? []).forEach((d) => ((d.reasons as string[]) ?? []).forEach((r) => reasons.add(r))); }
   const bindings = [...new Set(evs.map((x) => (x.confirmation as O | undefined)?.binding).filter((b): b is string => typeof b === "string"))].sort();
   const docs = [...new Set([...evs.map((x) => String(x.source_version)), ...((a?.documents as O[]) ?? []).map((d) => String(d.source_version)), SHA])].sort();
-  const inputs = { documents: docs, extractor_version: "1", linker_version: "1", verifier_version: a ? String(a.verifier_version) : "2", confirmations: bindings };
+  const inputs = { documents: docs, extractor_version: "qb", linker_version: "qb", verifier_version: a ? String(a.verifier_version) : "2", confirmations: bindings };
   // resolution_version: sha256 of the canonical JSON of {contract_version, fact_ref, as_of, snapshot_id, inputs}, as the server computes it
   const rv = sha256Hex(canonicalJson({ contract_version: CONTRACT, fact_ref: ref, as_of: f.as_of, snapshot_id: f.snapshot_id, inputs })!);
   const e = (kind: string, r: string, label: string, value?: unknown) => ({ fact_ref: ref, resolution_version: rv, kind, ref: r, label, ...(value !== undefined ? { value } : {}) });

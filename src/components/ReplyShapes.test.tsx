@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnswerFacts, DocumentAnswer } from "./ContractFacts";
 import { extrasOf } from "./Sidekick";
 import { decidedAtWords, factsOf, readableRecords } from "../data/contractFacts";
+import { canonicalJson } from "../data/sha256";
 import { makeFactConfirmationApi, type FactConfirmationApi } from "../data/factConfirmation";
 import manifest from "../test/reply_shapes/MANIFEST.json";
 import replyFx from "../test/reply_shapes/sidekick_reply.json";
@@ -80,16 +81,36 @@ describe("the shapes, member by member", () => {
   });
 });
 
-// The golden replies were decided by agentic-os's runtime-contracts pin (#55 at 45522fe1). Two rules of #55 since then (which this client
+// The golden replies were decided by agentic-os's runtime-contracts pin (#55 at 45522fe1). Three rules of #55 since then (which this client
 // mirrors) are not met by them, so the client withholds the figure. These tests say exactly that; when agentic-os re-exports with the
 // current #55, the first one fails, and the second becomes the plain "the real reply shows its figure" test.
+/** resolved.digit_free (#55 4045852): "q" is written "qq", each digit d "q" + "abcdefghij"[d] */
+const digitFree = (t: string) => [...t].map((ch) => (ch === "q" ? "qq" : /[0-9]/.test(ch) ? `q${"abcdefghij"[Number(ch)]}` : ch)).join("");
+const rvOf = (d: O) => createHash("sha256").update(canonicalJson({ contract_version: d.contract_version, fact_ref: d.fact_ref, as_of: d.as_of, snapshot_id: d.snapshot_id,
+  inputs: d.inputs })!, "utf8").digest("hex") as string;
+/** every resolution version of the golden replies, and the one the same decision has once its versions are spelled digit-free */
+const RV_NOW = new Map<string, string>();
+for (const r of [replyFx, searchFx, exportFx]) for (const d of clone(r.resolution.decisions) as O[]) {
+  const inputs = d.inputs as O;
+  for (const k of ["extractor_version", "linker_version"]) inputs[k] = digitFree(String(inputs[k]));
+  RV_NOW.set(String(d.resolution_version), rvOf(d));
+}
+/** the same answer under its current resolution version (in the reply, its verdict and lines, and in the card, decision and records) */
+const sameReadingNow = <T,>(x: T): T => { let t = JSON.stringify(x); for (const [a, b] of RV_NOW) t = t.split(a).join(b); return JSON.parse(t); };
 const RULES_SINCE_PIN = {
   /** a candidate's value comes only from an admissible item (#55 decision.py: an unverified item is cited without its value) */
   candidateValueOnlyWhenAdmissible: (r: O) => { for (const d of (r.resolution as { decisions: O[] }).decisions) for (const c of d.candidates as O[]) if (d.presentable_current !== true) delete c.value; },
   /** evidence locators are strict free text (#55 f13ee4fb): no number characters */
   digitFreeLocators: (r: O) => { for (const f of ((r.resolution as O).context as { facts: { evidence: { span: { locator: string } }[] }[] }).facts) for (const e of f.evidence) e.span.locator = e.span.locator.replace(/[0-9]/g, "").replace(/#c-$/, "#clause"); },
+  /** extractor and linker versions are digit-free (#55 4045852, N4); the resolution version is over them, so it is the new one */
+  digitFreeVersions: (r: O) => { for (const d of (r.resolution as { decisions: O[] }).decisions) { const i = d.inputs as O; for (const k of ["extractor_version", "linker_version"]) i[k] = digitFree(String(i[k])); } },
 };
-const underCurrentRules = (r: unknown) => { const c = clone(r) as O; RULES_SINCE_PIN.candidateValueOnlyWhenAdmissible(c); RULES_SINCE_PIN.digitFreeLocators(c); return c; };
+const underCurrentRules = (r: unknown) => {
+  const c = clone(r) as O;
+  RULES_SINCE_PIN.candidateValueOnlyWhenAdmissible(c); RULES_SINCE_PIN.digitFreeLocators(c); RULES_SINCE_PIN.digitFreeVersions(c);
+  return sameReadingNow(c);
+};
+const cardNow = sameReadingNow(cardFx);
 
 describe("the real Sidekick reply", () => {
   it("as exported at the pinned commit: its figure is withheld as unreadable (it does not meet the current #55 rules); nothing offered", async () => {
@@ -114,6 +135,16 @@ describe("the real Sidekick reply", () => {
     // the server's own sentences (contract_facts, citation notes) are never drawn
     expect(document.body.textContent).not.toMatch(/a candidate, not a current value/);
   });
+  it("each of the three rules alone keeps it withheld: with the versions as exported (digits), the figure could not be read", () => {
+    const twoRules = clone(replyFx) as O;
+    RULES_SINCE_PIN.candidateValueOnlyWhenAdmissible(twoRules); RULES_SINCE_PIN.digitFreeLocators(twoRules);
+    expect(String(((twoRules.resolution as { decisions: O[] }).decisions[0].inputs as O).extractor_version)).toMatch(/[0-9]/);
+    const [v] = factsOf(twoRules);
+    expect(v.unreadable).toBe(true);
+    expect(v.withheldBecause.join(" ")).toMatch(/malformed/);
+    expect(digitFree("context-runtime 0.6.0")).toBe("context-runtime qa.qg.qa");
+    expect(digitFree("qwen q1")).toBe("qqwen qqqb");
+  });
   it("an agent search of the same answer gives the same views; its `facts` sentences are never drawn", () => {
     expect(JSON.stringify(factsOf(underCurrentRules(searchFx)))).toBe(JSON.stringify(factsOf(underCurrentRules(replyFx))));
     render(<AnswerFacts reply={underCurrentRules(searchFx)} />);
@@ -134,7 +165,7 @@ describe("the card, decision and records flows against the exact shapes", () => 
       const body = init?.body ? JSON.parse(String(init.body)) as O : undefined;
       calls.push({ url, body });
       const u = new URL(url, "http://app");
-      const out = u.pathname === "/api/knowledge/fact-candidate" ? cardFx : u.pathname === "/api/knowledge/fact-candidate/decision" ? concrete(decisionFx)
+      const out = u.pathname === "/api/knowledge/fact-candidate" ? cardNow : u.pathname === "/api/knowledge/fact-candidate/decision" ? sameReadingNow(concrete(decisionFx))
         : u.pathname === "/api/knowledge/fact-confirmations" ? { records: [] } : null;
       return new Response(JSON.stringify(out), { status: out ? 200 : 404 });
     });
@@ -147,20 +178,20 @@ describe("the card, decision and records flows against the exact shapes", () => 
     expect((await screen.findByTestId("review-sentence")).textContent).toBe(cardFx.sentence);
     const card = new URL(calls.find((c) => c.url.startsWith("/api/knowledge/fact-candidate?"))!.url, "http://app").searchParams;
     expect(Object.fromEntries(card)).toEqual({ project: "main", slot: cardFx.slot_ref, candidate: cardFx.candidate_ref, fact_ref: cardFx.fact_ref,
-      resolution_version: cardFx.resolution_version });
+      resolution_version: cardNow.resolution_version });
     const confirm = screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(false);
     fireEvent.click(confirm);
     await screen.findByTestId("decision-result");
     const post = calls.find((c) => c.url === "/api/knowledge/fact-candidate/decision")!.body;
     expect(post).toEqual({ project: "main", slot: cardFx.slot_ref, candidate: cardFx.candidate_ref, decision: "confirm", digest: cardFx.digest,
-      fact_ref: cardFx.fact_ref, resolution_version: cardFx.resolution_version, as_of: cardFx.as_of });
+      fact_ref: cardFx.fact_ref, resolution_version: cardNow.resolution_version, as_of: cardFx.as_of });
     // the golden record (concrete id and time) is drawn as the confirmation of this proposal; Review is not offered again
     await waitFor(() => expect(document.body.textContent).toMatch(/Confirmed by you on 2026-12-06 from a model proposal\. Ask again/));
     expect(screen.queryAllByRole("button", { name: /Review to confirm or reject/ })).toHaveLength(0);
   });
   it("a golden record carries the CURRENT version: it is not bound to the older answer it was decided on, and says its decided-at version", async () => {
-    const rs = concrete(recordsFx.records);
+    const rs = sameReadingNow(concrete(recordsFx.records));
     expect(readableRecords(rs)).toHaveLength(1);
     expect(decidedAtWords(rs[0] as never)).toBe(`Decided at an earlier reading of the documents (version ${rs[0].decided_at_resolution_version.slice(0, 12)}); bound to this reading now.`);
     render(<AnswerFacts reply={underCurrentRules(replyFx)} api={{ card: vi.fn(), decide: vi.fn(), records: vi.fn(async () => rs) } as never} />);

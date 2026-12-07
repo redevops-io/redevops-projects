@@ -367,7 +367,10 @@ function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string,
   const inputs = get(d, "inputs");
   if (!isObj(inputs) || Object.keys(inputs).length !== INPUT_KEYS.length || INPUT_KEYS.some((k) => !has(inputs, k))
       || !canonicalList(get(inputs, "documents")) || !canonicalList(get(inputs, "confirmations"))
-      || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof get(inputs, k) !== "string"))
+      || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof get(inputs, k) !== "string")
+      // #55 4045852 (N4): the extractor and linker versions are shown like free text, so they carry no figure (a producer spells digits
+      // with resolved.digit_free)
+      || ["extractor_version", "linker_version"].some((k) => freeTextProblem(get(inputs, k))))
     return unreadable(key, label, ref, "malformed", rv);
   if (opts.verifierVersion !== undefined && get(inputs, "verifier_version") !== opts.verifierVersion) return withheld(key, label, ref, "unsupported_version", rv);
   const body = canonicalJson({ contract_version: get(d, "contract_version"), fact_ref: ref, as_of: get(d, "as_of"), snapshot_id: get(d, "snapshot_id"), inputs });

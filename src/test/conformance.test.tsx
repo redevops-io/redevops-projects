@@ -120,7 +120,9 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     const inp = own(d, "inputs");
     const sortedUnique = (v: unknown) => Array.isArray(v) && v.every((x, i) => typeof x === "string" && (i === 0 || String(v[i - 1]) < x));
     if (!plain(inp) || Object.keys(inp).length !== 5 || !sortedUnique(own(inp, "documents")) || !sortedUnique(own(inp, "confirmations"))
-      || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof own(inp, k) !== "string")) continue;
+      || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof own(inp, k) !== "string")
+      // #55 4045852 N4: extractor and linker versions hold no digit, currency sign, number word or currency (free text)
+      || ["extractor_version", "linker_version"].some((k) => figureIn(own(inp, k)))) continue;
     if (opts.verifier_version !== undefined && own(inp, "verifier_version") !== opts.verifier_version) continue;
     const body = key({ contract_version: own(d, "contract_version"), fact_ref: ref, as_of: own(d, "as_of"), snapshot_id: own(d, "snapshot_id"), inputs: inp });
     if (body === null || sha256(body) !== rv) continue;
