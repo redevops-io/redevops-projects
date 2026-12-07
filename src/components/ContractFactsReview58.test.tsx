@@ -156,6 +156,26 @@ describe("M1/L1/M4: nothing on the wire crashes the answer (probes P10, P11, P13
   });
 });
 
+describe("runtime-contracts #55 rules mirrored as second-line checks", () => {
+  it("a history entry not labelled not_currently_applicable refuses the decision", () => {
+    const d = IF[1] as { history: Record<string, unknown>[] };
+    expect(one([IF[0], { ...IF[1], history: d.history.map((h) => ({ ...h, label: "in_force" })) }])).toBe(NO_VALUE);
+  });
+  it("a citation whose label is not its evidence item's status refuses the decision", () => {
+    const d = IF[1] as { citations: Record<string, unknown>[] };
+    expect(one([IF[0], { ...IF[1], citations: d.citations.map((c) => ({ ...c, label: "superseded" })) }])).toBe(NO_VALUE);
+    expect(one([IF[0], { ...IF[1], citations: d.citations.map((c) => ({ ...c, label: "current!" })) }])).toBe(NO_VALUE);
+  });
+  it("an entry bound to another fact or version (a confirmation, a citation) is unbound and does not withhold the figure", () => {
+    const d = IF[1] as { citations: Record<string, unknown>[] };
+    const stray = { fact_ref: `${FAM}#slot:other`, resolution_version: RV, kind: "confirmation", ref: "c".repeat(64), label: "confirmation" };
+    const strayCite = { ...d.citations[0], resolution_version: "2".repeat(64) };
+    expect(one([IF[0], { ...IF[1], confirmations: [stray], citations: [...d.citations, strayCite] }])).toBe(VALUE);
+    render(<ContractFacts facts={factsOf(answer([[IF[0], { ...IF[1], confirmations: [stray] }]]))} api={null} />);
+    expect(screen.getByRole("list", { name: "Entries not bound to this figure" }).textContent).toMatch(/Unbound confirmation/);
+  });
+});
+
 describe("binding: every entry belongs to its decision", () => {
   it("a candidate or history entry naming another fact or version is shown as unbound, never as current", () => {
     const [f, d] = BY_STATUS.conditional;
@@ -188,8 +208,9 @@ describe("M2/M3: confirmation records belong to what they confirmed (probes P14,
 });
 
 describe("H2: quoted lines come from the decision their fact ref and version point to (probe P16), in the full answer", () => {
-  const line = (status: string, factRef = SLOT_REF, rv = RV) => ({ n: 1, source: "c", source_id: "s", locator: "A1_Amendment.txt:1", passage: "Monthly fee is USD 16,400.",
-    added_by_app: true, line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status, note: "Monthly Fee: in force as of 2026-12-06: USD 16,400", fact_ref: factRef, resolution_version: rv }] }] });
+  const A1 = REF("A1_Amendment.txt", "1#c1");
+  const line = (status: string, factRef = SLOT_REF, rv = RV, ref = A1) => ({ n: 1, source: "c", source_id: "s", locator: "A1_Amendment.txt:1", passage: "Monthly fee is USD 16,400.",
+    added_by_app: true, line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status, note: "Monthly Fee: in force as of 2026-12-06: USD 16,400", ref, fact_ref: factRef, resolution_version: rv }] }] });
   const lines = () => screen.getByRole("list", { name: "Status of the quoted lines" }).textContent ?? "";
   const opened = () => document.querySelector(".sk-cites details")!.hasAttribute("open");
   it("P16 a withheld figure's line is withheld, not in force, and its passage is not opened by itself", () => {
@@ -214,6 +235,18 @@ describe("H2: quoted lines come from the decision their fact ref and version poi
       expect(opened()).toBe(false);
       cleanup();
     }
+  });
+  it("a line's label comes from the decision's entry, never from the line itself: history, uncited refs, a label the line claims", () => {
+    const fs = factsOf(answer([IF]));
+    render(<Citations citations={[line("in_force", SLOT_REF, RV, REF("B0_MSA.txt", "3.1#a1")) as never]} facts={fs} extractive />);
+    expect(lines()).toMatch(/Not currently applicable/);
+    expect(lines()).not.toMatch(/In force/);
+    cleanup();
+    render(<Citations citations={[line("in_force", SLOT_REF, RV, REF("Z.txt", "1")) as never]} facts={fs} extractive />);
+    expect(lines()).toMatch(/Unbound/);
+    cleanup();
+    render(<Citations citations={[line("superseded") as never]} facts={fs} extractive />);           // the line says superseded, the decision cites it in force
+    expect(lines()).toMatch(/In force.*as the checked decision says/);
   });
   it("the full Sidekick answer: card and citations agree that a figure without a decision is withheld", async () => {
     const reply = answer([[IF[0], undefined]], { citations: [line("in_force")] });

@@ -516,3 +516,4 @@ a.chiplink{display:inline-block;text-decoration:none}
 .fact-badge.fact-unreadable{color:var(--text,inherit);border-style:solid;border-width:1.5px}
 .fact-result:empty{margin:0}
 .fact-badge.fact-unbound{color:var(--muted);border-style:dotted}
+.fact-badge.fact-history{color:var(--muted);border-style:dashed}

@@ -55,6 +55,7 @@ function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const JUNK: unknown[] = [null, 0, 1, true, false, "", "x", "in_force", [], {}, ["truncated"], { raw: "USD 1" }, "2".repeat(64), RV, SLOT_REF,
   "aos.resolution-contract/2", DECISION_SCHEMA, CONTRACT_VERSION, undefined];
+const ENTRY_LISTS = ["citations", "candidates", "history", "confirmations"];
 const DECISION_KEYS = ["schema", "contract_version", "fact_ref", "resolution_version", "status", "analysis_complete", "presentable_current", "reasons",
   "citations", "candidates", "history", "confirmations", "value", "inputs"];
 
@@ -69,7 +70,11 @@ function permits(env: Obj, d: unknown, all: unknown[], facts: unknown[]): boolea
     || facts.filter((f) => isObj(f) && isObj(f.slot) && `${(f.slot as Obj).family}#slot:${(f.slot as Obj).key}` === ref).length !== 1;
   return d.schema === DECISION_SCHEMA && d.contract_version === CONTRACT_VERSION && typeof ref === "string" && !!ref && typeof d.resolution_version === "string"
     && /^[0-9a-f]{64}$/.test(d.resolution_version) && (d.status === "in_force" || d.status === "deleted") && d.analysis_complete === true
-    && d.presentable_current === true && isObj(d.value) && okList && (d.reasons as unknown[]).length === 0 && !dups;
+    && d.presentable_current === true && isObj(d.value) && okList && (d.reasons as unknown[]).length === 0 && !dups
+    // #55 at 45522fe1: bound history entries are "not_currently_applicable"; a bound citation's label is a status
+    && (d.history as unknown[]).every((h) => !isObj(h) || h.fact_ref !== ref || h.resolution_version !== d.resolution_version || h.label === "not_currently_applicable")
+    && (d.citations as unknown[]).every((c) => !isObj(c) || c.fact_ref !== ref || c.resolution_version !== d.resolution_version
+      || ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"].includes(String(c.label)));
 }
 
 describe("mutation: no mutated answer shows a value its decision does not permit", () => {
@@ -91,6 +96,14 @@ describe("mutation: no mutated answer shows a value its decision does not permit
           const k = DECISION_KEYS[Math.floor(r() * DECISION_KEYS.length)];
           const v = JUNK[Math.floor(r() * JUNK.length)];
           if (v === undefined) delete d[k]; else d[k] = clone(v);
+        } else if (where < 0.75) {
+          if (!isObj(d0)) continue;                                                   // an entry of a list: unbind it, relabel it, break it
+          const list = (d0 as Obj)[ENTRY_LISTS[Math.floor(r() * ENTRY_LISTS.length)]];
+          if (!Array.isArray(list) || !list.length) continue;
+          const e = list[Math.floor(r() * list.length)];
+          if (!isObj(e)) continue;
+          const k = ["fact_ref", "resolution_version", "label", "kind", "ref"][Math.floor(r() * 5)];
+          e[k] = clone(JUNK[Math.floor(r() * (JUNK.length - 1))]);
         } else if (where < 0.8) {
           if (Array.isArray(env.decisions) && d0 !== undefined) (env.decisions as unknown[]).push(clone(d0));      // duplicate decision
         } else if (where < 0.9) {

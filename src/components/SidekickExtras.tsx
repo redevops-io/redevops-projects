@@ -37,7 +37,7 @@ function lineRows(c: Citation) {
   const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "object" && x !== null) as Record<string, unknown>[] : []);
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   return arr(c.line_status).flatMap((l) => arr(l.statuses).map((s) => ({ line: str(l.line), slot: str(s.slot), status: str(s.status), note: str(s.note),
-    fact_ref: str(s.fact_ref), resolution_version: str(s.resolution_version) })));
+    ref: str(s.ref), fact_ref: str(s.fact_ref), resolution_version: str(s.resolution_version) })));
 }
 
 /** Each quoted line's status as the screen draws it: from the decision its fact ref and version point to (data/contractFacts.ts). */
@@ -48,7 +48,10 @@ function shownRows(c: Citation, facts: FactView[]) {
     const note = !d.overridden ? r.note
       : d.status === "unbound" ? `${label}: not bound to a checked figure of this answer; not the current value`
       : d.status === "unreadable" ? `${label}: could not be read; no value is given`
-      : d.status === "incomplete" ? `${label}: withheld; no value is given` : `${label}: ${(LINE_BADGE[d.status] ?? d.status).toLowerCase()}; not the current value`;
+      : d.status === "incomplete" ? `${label}: withheld; no value is given`
+      : d.status === "history" ? `${label}: an earlier statement; not currently applicable`
+      : RENDERING_VALUE.has(d.status) ? `${label}: ${(LINE_BADGE[d.status] ?? d.status).toLowerCase()}, as the checked decision says`
+      : `${label}: ${(LINE_BADGE[d.status] ?? d.status).toLowerCase()}; not the current value`;
     return { line: r.line, status: d.status, note };
   });
 }
@@ -92,7 +95,8 @@ export function Citations({ citations, grounded, extractive, modelSelected, fact
 }
 
 const LINE_BADGE: Record<string, string> = { in_force: "In force", deleted: "Deleted", superseded: "Superseded", conditional: "Conditional",
-  conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked", unreadable: "Could not be read", unbound: "Unbound" };
+  conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked", unreadable: "Could not be read", unbound: "Unbound", history: "Not currently applicable" };
+const RENDERING_VALUE = new Set(["in_force", "deleted"]);
 
 /** When the app read what it says about approvals, and whether the shared store of what waits now disagrees: the reply's own words are never edited. */
 export function appStateIsOld(appState: ReplyAppState, pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null }): boolean {

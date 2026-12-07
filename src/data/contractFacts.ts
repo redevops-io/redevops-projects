@@ -213,10 +213,11 @@ export function readDecision(raw: unknown, fact: Obj | null, quoted: QuotedClaus
   if (d.presentable_current === true && reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
   // confirmations listed by the decision are exactly its inputs' confirmations
   const inputs = obj(d.inputs);
+  // (entries bound to another fact or version are unbound: shown as such, never withholding the figure, never counted)
   const conf = entries(d.confirmations, ref, rv, "confirmation");
   const inputConf = strs(inputs.confirmations).slice().sort();
   const listed = conf.bound.map((e) => str(e.ref)).sort();
-  if (conf.unbound.length || listed.join("\u0000") !== inputConf.join("\u0000")) return unreadable(key, label, ref, "confirmation_mismatch", rv);
+  if (listed.join("\u0000") !== inputConf.join("\u0000")) return unreadable(key, label, ref, "confirmation_mismatch", rv);
 
   const ev = objs(obj(fact).evidence);
   const evOf = (r: string) => ev.find((e) => e.ref === r);
@@ -228,6 +229,11 @@ export function readDecision(raw: unknown, fact: Obj | null, quoted: QuotedClaus
   const cand = entries(d.candidates, ref, rv, "candidate");
   const hist = entries(d.history, ref, rv, "history");
   const cit = entries(d.citations, ref, rv, "citation");
+  // second line (runtime-contracts #55 at 45522fe1): history is always "not currently applicable"; a citation's label is its
+  // evidence item's status
+  if (hist.bound.some((h) => h.label !== "not_currently_applicable")) return unreadable(key, label, ref, "contradictory_status", rv);
+  if (cit.bound.some((c) => { const e = evOf(str(c.ref)); return !isStatus(str(c.label)) || (e !== undefined && e.status !== c.label); }))
+    return unreadable(key, label, ref, "contradictory_status", rv);
   const candidates: Candidate[] = cand.bound.map((c) => {
     const e = obj(evOf(str(c.ref)));
     const x = obj(e.extractor);
@@ -256,7 +262,7 @@ export function readDecision(raw: unknown, fact: Obj | null, quoted: QuotedClaus
   const queuedOnly = reasons.length > 0 && reasons.every((r) => r === "unconfirmed" || r === "proposed_only");
   return { key, slotRef: ref, resolutionVersion: rv, label: label || "A contract figure", status: shown, asOf: str(d.as_of), badge: BADGE[shown], meaning, current,
     basisRefs: current ? cited.map((c) => c.ref) : [], cited, superseded: history,
-    candidates: shown === "incomplete" && !queuedOnly ? [] : candidates, unbound: [...cand.unbound, ...hist.unbound, ...cit.unbound],
+    candidates: shown === "incomplete" && !queuedOnly ? [] : candidates, unbound: [...cand.unbound, ...hist.unbound, ...cit.unbound, ...conf.unbound],
     reasons, analysis, withheldBecause: shown === "incomplete" ? why : [], confirmedBy,
     awaitingConfirmation: !current && candidates.some((c) => c.model), unreadable: false };
 }
@@ -337,20 +343,28 @@ export function factsOf(reply: unknown): FactView[] {
   return out;
 }
 
-export type LineShown = FactStatus | "unreadable" | "unbound";
+export type LineShown = FactStatus | "unreadable" | "unbound" | "history";
 
-/** The status a quoted line is drawn with: from the decision its fact ref and resolution version point to; otherwise unbound. A line
- *  never shows a value status unless its decision shows a value. */
-export function lineStatus(row: { status: string; fact_ref?: string; resolution_version?: string }, facts: FactView[]): { status: LineShown; overridden: boolean } {
+/** The label a quoted line is drawn with, taken ONLY from the decision entries its fact ref and resolution version point to (never from
+ *  the context's line annotations or the line's own label): the citation entry's label for that ref, "not currently applicable" for a
+ *  history entry, and unbound for anything else. A value label is shown only when the decision shows a value. */
+export function lineStatus(row: { status?: string; ref?: string; fact_ref?: string; resolution_version?: string }, facts: FactView[]): { status: LineShown; overridden: boolean } {
   const fs = Array.isArray(facts) ? facts : [];
-  const wire = isStatus(str(row.status)) ? (row.status as FactStatus) : null;
   const fact = fs.find((f) => f.slotRef && f.slotRef === row.fact_ref);
   if (!fact || !row.resolution_version || row.resolution_version !== fact.resolutionVersion) return { status: "unbound", overridden: true };
   if (fact.unreadable) return { status: "unreadable", overridden: true };
-  if (!fact.current) return { status: fact.status, overridden: wire !== fact.status };
-  if (wire === "superseded") return { status: "superseded", overridden: false };
-  if (wire === fact.status) return { status: wire, overridden: false };
-  return { status: "not_stated", overridden: true };
+  if (fact.status === "incomplete") return { status: "incomplete", overridden: true };
+  const r = str(row.ref);
+  if (r && fact.superseded.some((h) => h.ref === r)) return { status: "history", overridden: true };
+  const entry = r ? fact.cited.find((c) => c.ref === r) : undefined;
+  if (!entry || !isStatus(entry.label)) {
+    // a candidate line of a withheld figure keeps the figure's status; anything else this decision does not cite is unbound
+    if (r && fact.candidates.some((c) => c.ref === r)) return { status: fact.status, overridden: true };
+    return { status: "unbound", overridden: true };
+  }
+  const label = entry.label as FactStatus;
+  if (RENDERING[label].may_present_value_as_current && !fact.current) return { status: fact.status, overridden: true };
+  return { status: label, overridden: label !== row.status };
 }
 
 export function recordWords(r: ConfirmationRecord): string {
