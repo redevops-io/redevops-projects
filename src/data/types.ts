@@ -220,7 +220,9 @@ export interface SidekickReply {
   extractive?: boolean;
   followups?: FollowupProposed | FollowupProposal[];
   context?: FollowupContext;
-  /** a document answer's contract facts: the runtime-contracts ResolvedContext (read only through data/contractFacts.ts) */
+  /** a document answer's contract figures: the aos.resolution-response/v1 envelope (validated decisions; read only through
+   *  data/contractFacts.ts). TODO(P3a): the field name. A reply with only `resolved_context` has no decision: its figures are withheld. */
+  resolution?: unknown;
   resolved_context?: unknown;
 }
 

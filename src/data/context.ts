@@ -98,7 +98,7 @@ export interface Citation {
   /** true: `passage` is only the lines a model picked from the passage, exactly as the file has them, with [...] where lines are skipped */
   excerpt?: boolean; lines?: string[];
   /** the contract-fact status of each quoted line that states a figure (agentic-os facts_render); "" names the whole added clause */
-  line_status?: { line: string; statuses: { slot: string; status: string; note: string }[] }[];
+  line_status?: { line: string; statuses: { slot: string; status: string; note: string; fact_ref?: string; resolution_version?: string }[] }[];
   /** the app added this clause because it decides a figure the quoted lines state (it was not among the closest passages or a model's choice) */
   added_by_app?: boolean; why?: string;
 }

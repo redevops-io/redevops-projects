@@ -5,6 +5,7 @@ import type { ReplyAppState, SidekickContext, SidekickReply } from "../data/type
 import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
 import { AppStateNote, Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
 import { ContractFacts } from "./ContractFacts";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { factsOf, type FactView } from "../data/contractFacts";
 import type { FactConfirmationApi } from "../data/factConfirmation";
 import { usePending } from "../hooks/usePending";
@@ -106,6 +107,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
           <button className="x" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="ctxchip">Project <b>{deployment.projectName}</b> · Section <b>{ctx.section}</b>{objectLine}</div>
+        <ErrorBoundary resetKey={String(msgs.length)}>
         <div className="body" ref={bodyRef}>
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.who}`}>
@@ -113,7 +115,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
               {m.text}
               {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
               {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
-              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
+              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} facts={m.extras.facts} />}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (
@@ -131,6 +133,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
           ))}
           <div role="status" aria-live="polite">{stillWorking && <div className="msg sk">{STILL_WORKING}</div>}</div>
         </div>
+        </ErrorBoundary>
         <div className="foot">
           <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") send(input); }}

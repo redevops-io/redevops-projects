@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReplyAppState, ReplyProvenance } from "../data/types";
 import type { PendingSnapshot } from "../data/pending";
+import { lineStatus, type FactView } from "../data/contractFacts";
 import type { AppliedItem, Citation, ContextApi, FollowupContext, FollowupPage, FollowupProposal, FollowupStep } from "../data/context";
 
 // What a Sidekick reply may carry beyond its words, in the installed app: the passages it quoted from the person's own
@@ -31,45 +32,67 @@ export function ProvenanceBadge({ provenance }: { provenance: ReplyProvenance })
   );
 }
 
+/** The rows of a citation's line statuses, read defensively (the server's shape is not trusted). */
+function lineRows(c: Citation) {
+  const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "object" && x !== null) as Record<string, unknown>[] : []);
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  return arr(c.line_status).flatMap((l) => arr(l.statuses).map((s) => ({ line: str(l.line), slot: str(s.slot), status: str(s.status), note: str(s.note),
+    fact_ref: str(s.fact_ref), resolution_version: str(s.resolution_version) })));
+}
+
+/** Each quoted line's status as the screen draws it: from the decision its fact ref and version point to (data/contractFacts.ts). */
+function shownRows(c: Citation, facts: FactView[]) {
+  return lineRows(c).map((r) => {
+    const d = lineStatus(r, facts);
+    const label = r.slot || "A figure";
+    const note = !d.overridden ? r.note
+      : d.status === "unbound" ? `${label}: not bound to a checked figure of this answer; not the current value`
+      : d.status === "unreadable" ? `${label}: could not be read; no value is given`
+      : d.status === "incomplete" ? `${label}: withheld; no value is given` : `${label}: ${(LINE_BADGE[d.status] ?? d.status).toLowerCase()}; not the current value`;
+    return { line: r.line, status: d.status, note };
+  });
+}
+
 /** The quotations of a reply. What is quoted from the person's files is drawn here and nowhere else (the reply's own text holds none of it), open, as a
- *  quotation, so that a file that says "nothing is waiting" cannot be taken for the app saying it. */
-export function Citations({ citations, grounded, extractive, modelSelected }: { citations: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean }) {
-  if (citations.length === 0) return null;
+ *  quotation, so that a file that says "nothing is waiting" cannot be taken for the app saying it. A quotation of a figure that is withheld here is
+ *  never opened by itself, and its lines are marked withheld. */
+export function Citations({ citations, grounded, extractive, modelSelected, facts }: { citations: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean;
+  /** the figures of the same answer, as the screen decided them */ facts?: FactView[] }) {
+  const list = Array.isArray(citations) ? citations.filter((c) => typeof c === "object" && c !== null) : [];
+  if (list.length === 0) return null;
+  const fs = Array.isArray(facts) ? facts : [];
   return (
     <div className="sk-cites">
       {extractive && <div className="sk-label">Quoted from your documents</div>}
       {extractive && modelSelected && <div className="sk-label">A model you authorized picked these lines (not verified)</div>}
       {grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
       <ol aria-label="Where this comes from">
-        {citations.map((c) => (
-          <li key={c.n ?? c.locator}>
-            <span>{c.n !== undefined ? `[${c.n}] ` : ""}{c.locator}</span>
-            {c.added_by_app && <span className="sk-added" data-testid="added-by-app"> Added by the app: the clause that decides a figure these lines state</span>}
-            <details open={extractive === true || c.added_by_app === true}><summary>{c.excerpt ? "Lines picked from this passage" : "Show the passage"}</summary><blockquote>{c.passage}</blockquote></details>
-            <LineStatus c={c} />
-          </li>
-        ))}
+        {list.map((c, i) => {
+          const rows = shownRows(c, fs);
+          const withheld = rows.some((r) => r.status === "incomplete" || r.status === "unreadable" || r.status === "unbound");
+          return (
+            <li key={`${i}:${c.locator}`} data-withheld={withheld || undefined}>
+              <span>{typeof c.n === "number" ? `[${c.n}] ` : ""}{String(c.locator ?? "")}</span>
+              {c.added_by_app === true && <span className="sk-added" data-testid="added-by-app"> Added by the app: the clause that decides a figure these lines state</span>}
+              <details open={!withheld && (extractive === true || c.added_by_app === true)}><summary>{withheld ? "Not a checked current figure: show the passage anyway" : c.excerpt ? "Lines picked from this passage" : "Show the passage"}</summary><blockquote>{String(c.passage ?? "")}</blockquote></details>
+              {rows.length > 0 && (
+                <ul className="sk-linestatus" aria-label="Status of the quoted lines">
+                  {rows.map((r, j) => (
+                    <li key={j} data-status={r.status}><span className={`fact-badge fact-${r.status}`}>{LINE_BADGE[r.status] ?? r.status}</span>{" "}
+                      {r.line ? `Line ${r.line}: ` : ""}{r.note}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
 }
 
 const LINE_BADGE: Record<string, string> = { in_force: "In force", deleted: "Deleted", superseded: "Superseded", conditional: "Conditional",
-  conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked" };
-
-/** What the app says about each quoted line that states a contract figure: the status in words, never colour alone. */
-function LineStatus({ c }: { c: Citation }) {
-  const rows = (c.line_status ?? []).flatMap((l) => (l.statuses ?? []).map((s) => ({ line: l.line, ...s })));
-  if (rows.length === 0) return null;
-  return (
-    <ul className="sk-linestatus" aria-label="Status of the quoted lines">
-      {rows.map((r, i) => (
-        <li key={i} data-status={r.status}><span className={`fact-badge fact-${r.status}`}>{LINE_BADGE[r.status] ?? r.status}</span>{" "}
-          {r.line ? `Line ${r.line}: ` : ""}{r.note}</li>
-      ))}
-    </ul>
-  );
-}
+  conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked", unreadable: "Could not be read", unbound: "Unbound" };
 
 /** When the app read what it says about approvals, and whether the shared store of what waits now disagrees: the reply's own words are never edited. */
 export function appStateIsOld(appState: ReplyAppState, pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null }): boolean {

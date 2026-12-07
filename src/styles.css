@@ -513,3 +513,6 @@ a.chiplink{display:inline-block;text-decoration:none}
 .fact-review dl div{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:6px;margin:3px 0} .fact-review dt{color:var(--muted);font-size:12px} .fact-review dd{margin:0}
 .fact-review blockquote{margin:0}
 .sk-added{font-size:11.5px;font-weight:600}
+.fact-badge.fact-unreadable{color:var(--text,inherit);border-style:solid;border-width:1.5px}
+.fact-result:empty{margin:0}
+.fact-badge.fact-unbound{color:var(--muted);border-style:dotted}

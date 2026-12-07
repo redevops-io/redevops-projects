@@ -20,23 +20,30 @@ export class FactConfirmationError extends Error {
 }
 
 export interface FactConfirmationApi {
-  card(slotRef: string, candidateRef: string): Promise<CandidateCard>;
-  decide(slotRef: string, candidateRef: string, decision: "confirm" | "reject", digest: string): Promise<ConfirmationRecord>;
+  /** the card for one candidate of the decision (fact ref + resolution version) the person is looking at */
+  card(factRef: string, candidateRef: string, resolutionVersion: string): Promise<CandidateCard>;
+  /** a decision about that card; a resolution_version that is no longer current is refused as stale */
+  decide(factRef: string, candidateRef: string, decision: "confirm" | "reject", digest: string, resolutionVersion: string): Promise<ConfirmationRecord>;
   records(slotRefs: string[]): Promise<ConfirmationRecord[]>;
 }
 
 const READ_LIMIT_MS = 15_000;
+/** a decision that never answers must end too; the server's record (read back) says whether it was taken */
+const DECIDE_LIMIT_MS = 30_000;
 
 export function makeFactConfirmationApi(base: string, project = "main", doFetch: typeof fetch = (...a) => fetch(...a)): FactConfirmationApi {
   const root = base.replace(/\/$/, "");
   async function call<T>(path: string, body?: unknown): Promise<T> {
     let r: Response;
-    const ctl = body === undefined ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), READ_LIMIT_MS) : null;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), body === undefined ? READ_LIMIT_MS : DECIDE_LIMIT_MS);
     try {
-      r = await doFetch(`${root}${path}`, body === undefined ? { signal: ctl!.signal } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    } catch { throw ctl?.signal.aborted ? new FactConfirmationError(0, "timeout", "The app did not answer in time.") : new FactConfirmationError(0, "unreachable", "Can't reach the app."); }
-    finally { if (timer) clearTimeout(timer); }
+      r = await doFetch(`${root}${path}`, body === undefined ? { signal: ctl.signal } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    } catch {
+      throw ctl.signal.aborted ? new FactConfirmationError(0, "timeout", body === undefined ? "The app did not answer in time."
+        : "The app did not answer in time. Whether your decision was recorded is shown when the figure is read again.") : new FactConfirmationError(0, "unreachable", "Can't reach the app.");
+    }
+    finally { clearTimeout(timer); }
     if (!r.ok) {
       let code = "", said = `The app answered with error ${r.status}.`;
       try {
@@ -50,9 +57,10 @@ export function makeFactConfirmationApi(base: string, project = "main", doFetch:
   }
   const q = (o: Record<string, string>) => new URLSearchParams({ project, ...o }).toString();
   return {
-    card: (slotRef, candidateRef) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ slot: slotRef, candidate: candidateRef })}`),
-    async decide(slotRef, candidateRef, decision, digest) {
-      return (await call<{ record: ConfirmationRecord }>("/api/knowledge/fact-candidate/decision", { project, slot: slotRef, candidate: candidateRef, decision, digest })).record;
+    card: (factRef, candidateRef, resolutionVersion) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ fact_ref: factRef, candidate: candidateRef, resolution_version: resolutionVersion })}`),
+    async decide(factRef, candidateRef, decision, digest, resolutionVersion) {
+      return (await call<{ record: ConfirmationRecord }>("/api/knowledge/fact-candidate/decision",
+        { project, fact_ref: factRef, resolution_version: resolutionVersion, candidate: candidateRef, decision, digest })).record;
     },
     async records(slotRefs) {
       if (slotRefs.length === 0) return [];

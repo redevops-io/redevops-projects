@@ -214,7 +214,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
                   {m.text}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
                   {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
-                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
+                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} facts={m.extras.facts} />}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (
