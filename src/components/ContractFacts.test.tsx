@@ -158,7 +158,8 @@ describe("the client", () => {
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => { calls.push([url, init]); return new Response(JSON.stringify({ record: { state: "active" } }), { status: 200 }); });
     await makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV_UNRESOLVED);
     const body = JSON.parse(String(calls[0][1]!.body));
-    expect(Object.keys(body).sort()).toEqual(["candidate", "decision", "digest", "fact_ref", "project", "resolution_version"]);
+    expect(Object.keys(body).sort()).toEqual(["candidate", "decision", "digest", "fact_ref", "project", "resolution_version", "slot"]);
+    expect(body).toMatchObject({ slot: SLOT_REF, fact_ref: SLOT_REF, candidate: PROPOSAL, resolution_version: RV_UNRESOLVED });
   });
   it("turns a server refusal into words, with the status kept", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ detail: { error: "session_required", detail: "open the app from its window" } }), { status: 401 }));

@@ -96,7 +96,7 @@ describe("M2 G3: records are bound by fact ref, resolution version, candidate re
     expect(body()).not.toMatch(/mallory|999,999/);
     onlyWithheldCard();
   });
-  it("with a verdict: a record with another value, another version, or a value where the decision has none is not drawn", async () => {
+  it("with a verdict: a record of another version is not drawn; where the decision gives the candidate no value, no record's value is drawn", async () => {
     const p = BY_STATUS.unresolved as Pair;
     const rv = p[1].resolution_version;
     const recs = [
@@ -106,7 +106,8 @@ describe("M2 G3: records are bound by fact ref, resolution version, candidate re
     ];
     render(<AnswerFacts reply={answer([p])} api={apiOf(recs)} />);
     await screen.findByText(/trent/);
-    expect(body()).not.toMatch(/mallory|999,999|eve/);
+    expect(body()).not.toMatch(/999,999|eve/);                                        // the other version's record, and any value from a record
+    expect(body()).toContain("Rejected by mallory");                                 // bound by fact ref, version and candidate: its person is said
   });
   it("G3b an invalidated record of a CANDIDATE never sits beside a current value", async () => {
     render(<AnswerFacts reply={answer([CONFIRMED])} api={apiOf([{ slot_ref: SLOT_REF, candidate_ref: REF("A9_Draft.txt", "1#c1"), decision: "confirm", person: "local-owner",
@@ -300,5 +301,50 @@ describe("runtime-contracts #55 deba019c, mirrored as defence in depth", () => {
     expect(shown(del)).toMatch(/no fee/);
     const noWording: Pair = (() => { const f = { ...del[0], evidence: [{ ...(del[0].evidence as O[])[0], text: { start: 10, end: 60, text: "The Monthly Fee is as follows." } }] }; return [f, decideFor(f)] as Pair; })();
     expect(shown(noWording)).toBe(NO_VALUE);
+  });
+});
+
+describe("agentic-os #1070 shapes: records and the decision flow", () => {
+  const p = BY_STATUS.unresolved as Pair;
+  const rv = String(p[1].resolution_version);
+  const rec = (o: O) => ({ id: "fc-x", slot_ref: SLOT_REF, fact_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T10:00:00Z",
+    state: "active", value: "USD 15,000", resolution_version: rv, approval_ref: "fact-approval-ghij", ...o });
+  it("a rejected record is said as a rejection; the proposal's value comes from no record (the decision gives none)", async () => {
+    render(<AnswerFacts reply={answer([p])} api={apiOf([rec({ decision: "reject", state: "rejected", value: "USD 999,999" })])} />);
+    expect((await screen.findByText(/Rejected by you on 2026-12-06/)).textContent).toMatch(/the proposed figure is not taken/);
+    expect(body()).not.toContain("999,999");
+  });
+  it("each invalidation reason is said in words", async () => {
+    for (const [reason, words] of [["binding_changed", "what it was given for changed"], ["candidate_gone", "the proposal is no longer there"], ["verifier_changed", "the verifier changed"]]) {
+      const r = render(<AnswerFacts reply={answer([p])} api={apiOf([rec({ state: "invalidated", reason })])} />);
+      expect((await screen.findByText(/no longer applies/)).textContent).toContain(words);
+      r.unmount();
+    }
+  });
+  it("a record for another fact ref is not this figure's", async () => {
+    const api = apiOf([rec({ fact_ref: `${FAM}#slot:other`, person: "mallory" })]);
+    render(<AnswerFacts reply={answer([p])} api={api} />);
+    await waitFor(() => expect(api.records).toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
+    expect(body()).not.toContain("mallory");
+  });
+  it("409 already_decided: said, and nothing more can be decided on this card", async () => {
+    const { FactConfirmationError } = await import("../data/factConfirmation");
+    const card = { slot: "Monthly Fee", slot_ref: SLOT_REF, fact_ref: SLOT_REF, resolution_version: rv, as_of: "2026-12-06", candidate_ref: PROPOSAL, value: "USD 15,000", file: "A2_Amendment.txt",
+      source: "c", sentence: "s", effective_from: "", model: {}, verification: "proposed", verifier: {}, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] },
+      documents: [], digest: "d", can_decide: true };
+    const api = { card: vi.fn(async () => card), records: vi.fn(async () => []), decide: vi.fn(async () => { throw new FactConfirmationError(409, "already_decided", "Someone already decided."); }) };
+    render(<AnswerFacts reply={answer([p])} api={api as never} />);
+    (await screen.findByRole("button", { name: /Review to confirm or reject/ })).click();
+    (await screen.findByRole("button", { name: "Confirm this proposal" })).click();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/already decided/);
+    expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("a card for another fact ref is refused before anything can be decided", async () => {
+    const card = { slot_ref: SLOT_REF, fact_ref: `${FAM}#slot:other`, resolution_version: rv, candidate_ref: PROPOSAL, digest: "d", can_decide: true, checks: {}, model: {}, verifier: {} };
+    render(<AnswerFacts reply={answer([p])} api={{ card: vi.fn(async () => card), records: vi.fn(async () => []), decide: vi.fn() } as never} />);
+    (await screen.findByRole("button", { name: /Review to confirm or reject/ })).click();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/another figure/);
+    expect(screen.queryByRole("button", { name: "Confirm this proposal" })).toBeNull();
   });
 });

@@ -83,7 +83,7 @@ function Review({ fact, cand, api, onDone }: { fact: FactView; cand: Candidate; 
     try {
       const c = await api.card(fact.slotRef, cand.ref, rv);
       // the card must be about this figure and this candidate; its resolution version is the one a decision is bound to
-      if (!c || c.slot_ref !== fact.slotRef || c.candidate_ref !== cand.ref) { setCard(null); setBlocked(true); setProblem("The app sent the evidence of another figure; nothing can be decided on it."); return; }
+      if (!c || c.slot_ref !== fact.slotRef || (c.fact_ref !== undefined && c.fact_ref !== fact.slotRef) || c.candidate_ref !== cand.ref) { setCard(null); setBlocked(true); setProblem("The app sent the evidence of another figure; nothing can be decided on it."); return; }
       const next = typeof c.resolution_version === "string" && HEX64.test(c.resolution_version) ? c.resolution_version : rv;
       setRv(next); setCard(c); setBlocked(false);
     } catch (e) { setBlocked(true); setProblem(`${keep ? "This changed since you looked at it, and the latest could not be loaded. " : ""}${(e as Error).message}`); }
@@ -96,6 +96,7 @@ function Review({ fact, cand, api, onDone }: { fact: FactView; cand: Candidate; 
     catch (e) {
       const err = e as { status?: number; code?: string; message: string };
       if (err.status === 409 && err.code === "stale") { setBlocked(true); setProblem("This changed since you looked at it. The latest is shown; look again before deciding."); await load(true); }
+      else if (err.status === 409 && err.code === "already_decided") { setBlocked(true); setProblem("Someone already decided on this proposal. Ask again to see the figure as it stands."); }
       else setProblem(err.message);
     } finally { setBusy(false); }
   }
@@ -168,7 +169,7 @@ export function FactCard({ fact, api, onDecided }: { fact: FactView; api: FactCo
       <p className="fact-meaning">{fact.meaning.charAt(0).toUpperCase() + fact.meaning.slice(1)}.</p>
       {fact.confirmedBy.map((c, i) => <p key={`c${i}`} className="fact-confirmed" role="note">Confirmed by {personWords(c.person)} on {dateWords(c.at)} from a model proposal.</p>)}
       {recs.filter((r) => r.state === "invalidated").map((r, i) => <p key={`x${i}`} className="fact-invalidated" role="status">{recordWords(r)}</p>)}
-      {!fact.current && recs.filter((r) => r.state === "active").map((r, i) => <p key={`r${i}`} className="s" role="note">{recordWords(r)}{r.decision === "confirm" ? " Ask again to see the figure checked with this confirmation." : ""}</p>)}
+      {!fact.current && recs.filter((r) => r.state === "active" || r.state === "rejected").map((r, i) => <p key={`r${i}`} className="s" role="note">{recordWords(r)}{r.decision === "confirm" ? " Ask again to see the figure checked with this confirmation." : ""}</p>)}
       {said && <p ref={result} tabIndex={-1} role="status" className="s fact-result" data-testid="decision-result">{said}</p>}
       {fact.cited.length > 0 && fact.status !== "incomplete" && (
         <ul className="fact-evidence" aria-label="Evidence of this figure">

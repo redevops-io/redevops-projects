@@ -124,7 +124,7 @@ const confirmedItem: O & { span: { locator: string; quote_hash: string }; conten
 const confirmedBinding = bindingOf({ slot: { family: FAM, key: "monthly fee", label: "Monthly Fee" }, item: confirmedItem, relation: null, verifierVersion: "2", documents: [SHA] })!;
 export const BINDING = confirmedBinding;
 export const CONFIRMED: [O, O] = pair(fact("in_force", { value: money("USD 15,000"), evidence: [{ ...confirmedItem,
-  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: confirmedBinding, verifier_version: "2", documents: [SHA], approval_ref: "approvals:record-alpha",
+  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: confirmedBinding, verifier_version: "2", documents: [SHA], approval_ref: "fact-approval-ghijk",
     signature_ref: "sig-1" } }] }));
 
 export { CONTRACT as CONTRACT_VERSION_LITERAL };

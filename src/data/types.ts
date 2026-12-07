@@ -221,8 +221,10 @@ export interface SidekickReply {
   followups?: FollowupProposed | FollowupProposal[];
   context?: FollowupContext;
   /** a document answer's contract figures: the aos.resolution-response/v1 envelope (validated decisions; read only through
-   *  data/contractFacts.ts). TODO(P3a): the field name. A reply with only `resolved_context` has no decision: its figures are withheld. */
+   *  data/contractFacts.ts), and the server's verdict on each figure. A reply with only `resolved_context` has no decision: its figures are withheld. */
   resolution?: unknown;
+  /** the server's verdict (runtime-contracts present()): {withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}} */
+  verdict?: unknown;
   resolved_context?: unknown;
 }
 

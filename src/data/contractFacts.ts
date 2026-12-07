@@ -121,10 +121,10 @@ export const CLASS_WORDS: Record<string, string> = {
 };
 export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCERTAINTY_WORDS, r) ?? lookup(CLASS_WORDS, r) ?? "a reason this app does not know";
 
-/** A recorded decision about a model's proposal, as the confirmation endpoint returns it (TODO(P3a): its final record). */
+/** A recorded decision about a model's proposal, as agentic-os returns it (#1070 `RECORD_FIELDS`); state active | rejected | invalidated. */
 export interface ConfirmationRecord {
   slot_ref: string; candidate_ref: string; decision: "confirm" | "reject"; person: string; at: string; state: "active" | "invalidated" | string;
-  reason?: string; value?: string; file?: string; resolution_version?: string;
+  reason?: string; value?: string; file?: string; resolution_version?: string; fact_ref?: string; id?: string;
 }
 
 // ── the view model ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -492,9 +492,14 @@ export function applyRecords(view: FactView, given: unknown): FactView {
   // the record's value must be the value this decision gives the item (none when the decision gives none), so no value is ever taken
   // from a record
   const val = (r: ConfirmationRecord) => (has(r as unknown as object, "value") ? (typeof r.value === "string" ? r.value : null) : "");
-  const bound = rs.filter((r) => get(r, "slot_ref") === view.slotRef && get(r, "resolution_version") === view.resolutionVersion && val(r) !== null && (
-    (candVal.has(str(r.candidate_ref)) && candVal.get(str(r.candidate_ref)) === val(r))
-    || (view.current !== null && view.basisRefs.includes(str(r.candidate_ref)) && val(r) === view.current.value)));
+  const factOf = (r: ConfirmationRecord) => (has(r as unknown as object, "fact_ref") ? get(r, "fact_ref") : get(r, "slot_ref"));
+  const bound = rs.filter((r) => factOf(r) === view.slotRef && get(r, "slot_ref") === view.slotRef && get(r, "resolution_version") === view.resolutionVersion
+    && val(r) !== null && ["active", "rejected", "invalidated"].includes(str(r.state)) && (
+      // a candidate's record: its value must be the decision's value for it; when the decision gives none (a proposal's value is not
+      // admissible), the record's value is never drawn
+      (candVal.has(str(r.candidate_ref)) && (candVal.get(str(r.candidate_ref)) === val(r) || candVal.get(str(r.candidate_ref)) === ""))
+      || (view.current !== null && view.basisRefs.includes(str(r.candidate_ref)) && val(r) === view.current.value)))
+    .map((r) => (candVal.get(str(r.candidate_ref)) === "" ? { ...r, value: undefined } : r));
   if (view.current && bound.some((r) => r.state === "invalidated" && view.basisRefs.includes(str(r.candidate_ref)))) {
     const why = reasonWords("stale_confirmation");
     const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why],
@@ -515,15 +520,14 @@ export function quotedClauses(citations: unknown): QuotedClause[] {
     slots: objs(get(c, "line_status")).flatMap((l) => objs(get(l, "statuses")).map((s) => str(get(s, "slot")).toLowerCase())) }));
 }
 
-/** The `aos.resolution-response/v1` envelope of a reply. TODO(P3a): the reply field that carries it. */
+/** The `aos.resolution-response/v1` envelope of a reply (`reply.resolution`; knowledge.search carries the same field). */
 export function envelopeOf(reply: unknown): unknown { return get(reply, "resolution"); }
 
 
 /** The exact member set of an `aos.resolved-context/v2` context (runtime-contracts #55 f13ee4fb). */
 const CONTEXT_KEYS = ["analysis", "as_of", "facts", "gaps", "line_annotations", "passages", "reader_scope", "schema", "snapshot_id"];
 
-/** The server's verdict attached to a reply (`{withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}}`). TODO(P3a): the
- *  reply field that carries it. */
+/** The server's verdict attached to a reply (`reply.verdict`: {withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}}). */
 export function verdictOf(reply: unknown): unknown { return get(reply, "verdict"); }
 
 /** runtime-contracts `normalize_key`: NFC, Unicode case folding, quotes dropped, whitespace collapsed. JavaScript has no casefold; upper- then
@@ -618,9 +622,10 @@ export function recordWords(r: ConfirmationRecord): string {
   const who = personWords(r.person), when = dateWords(r.at);
   const what = str(r.value) || "the proposed figure";
   if (r.state === "invalidated") {
-    const why = r.reason === "document_changed" ? "a document of this contract changed" : r.reason === "verifier_changed" ? "the verifier changed" : "its inputs changed";
+    const why = r.reason === "document_changed" ? "a document of this contract changed" : r.reason === "verifier_changed" ? "the verifier changed"
+      : r.reason === "binding_changed" ? "what it was given for changed" : r.reason === "candidate_gone" ? "the proposal is no longer there" : "its inputs changed";
     return `The confirmation of ${what} by ${who} on ${when} no longer applies: ${why}. The figure is withheld again, with its candidate.`;
   }
-  if (r.decision === "reject") return `Rejected by ${who} on ${when}: ${what} is not taken as a change of this figure.`;
+  if (r.state === "rejected" || r.decision === "reject") return `Rejected by ${who} on ${when}: ${what} is not taken as a change of this figure.`;
   return `Confirmed by ${who} on ${when} from a model proposal.`;
 }
