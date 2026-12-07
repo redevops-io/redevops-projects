@@ -1,0 +1,14 @@
+{
+  "source": "redevops-io/agentic-os",
+  "commit": "f790e3678ddc2bf3b6be04f895bd164ee6004a1c",
+  "path": "tests/fixtures/reply_shapes/",
+  "note": "golden replies generated from the real routes; volatile values replaced with \"<volatile>\". Re-vendor by copying the files at a newer commit and updating this manifest.",
+  "sha256": {
+    "agent_search.json": "c8d7c0c33178178d5bcb21ec532abe741956c9b722e61d25ad4dfbb3f1504080",
+    "card.json": "541061384519684d02af30cadcbbf689e483506d6b1d3728bbe60aff65a24f71",
+    "decision.json": "04760b46a36c3702e8f5b484f2217672ab41eb634d7f897a3128ae58e682161c",
+    "export.json": "313ecfcb157943db7e277e47f6bd0d4c8952c0ec3eb5e1e9d7e1496a684cbeed",
+    "records.json": "eab420c3ae6f998477c4e9fe956eac058efd133f0bbe83a65a612cac685b75d2",
+    "sidekick_reply.json": "99d50f2dc126ed5d565a264a5a21110882c94e7e3a835432961dec4a8f1e972b"
+  }
+}

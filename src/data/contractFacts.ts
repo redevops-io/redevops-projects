@@ -124,7 +124,9 @@ export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCE
 /** A recorded decision about a model's proposal, as agentic-os returns it (#1070 `RECORD_FIELDS`); state active | rejected | invalidated. */
 export interface ConfirmationRecord {
   slot_ref: string; candidate_ref: string; decision: "confirm" | "reject"; person: string; at: string; state: "active" | "invalidated" | string;
-  reason?: string; value?: string; file?: string; resolution_version?: string; fact_ref?: string; id?: string;
+  reason?: string; value?: string | null; file?: string; resolution_version?: string; fact_ref?: string; id?: string;
+  /** the resolution version the decision was taken at (history); `resolution_version` is the current one the record is bound to */
+  decided_at_resolution_version?: string;
 }
 
 // ── the view model ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -487,19 +489,18 @@ const STATUS_WORD: Record<string, string> = { superseded: "superseded", conditio
  *  invalidated record of a candidate of a current figure says nothing beside the current value. */
 export function applyRecords(view: FactView, given: unknown): FactView {
   if (view.unreadable || (view.status === "incomplete" && !view.candidates.length)) return { ...view, records: [] };
-  const rs = objs(given) as unknown as ConfirmationRecord[];
+  const rs = readableRecords(given);
   const candVal = new Map(view.candidates.map((c) => [c.ref, c.value]));
   // the record's value must be the value this decision gives the item (none when the decision gives none), so no value is ever taken
-  // from a record
-  const val = (r: ConfirmationRecord) => (has(r as unknown as object, "value") ? (typeof r.value === "string" ? r.value : null) : "");
+  // from a record; a record that states no value (absent or null) is bound by its refs alone and shows its person, never a value
+  const val = (r: ConfirmationRecord) => (has(r as unknown as object, "value") && r.value !== null ? r.value : "");
   const factOf = (r: ConfirmationRecord) => (has(r as unknown as object, "fact_ref") ? get(r, "fact_ref") : get(r, "slot_ref"));
-  const bound = rs.filter((r) => factOf(r) === view.slotRef && get(r, "slot_ref") === view.slotRef && get(r, "resolution_version") === view.resolutionVersion
-    && val(r) !== null && ["active", "rejected", "invalidated"].includes(str(r.state)) && (
+  const bound = rs.filter((r) => factOf(r) === view.slotRef && get(r, "slot_ref") === view.slotRef && get(r, "resolution_version") === view.resolutionVersion && (
       // a candidate's record: its value must be the decision's value for it; when the decision gives none (a proposal's value is not
       // admissible), the record's value is never drawn
-      (candVal.has(str(r.candidate_ref)) && (candVal.get(str(r.candidate_ref)) === val(r) || candVal.get(str(r.candidate_ref)) === ""))
-      || (view.current !== null && view.basisRefs.includes(str(r.candidate_ref)) && val(r) === view.current.value)))
-    .map((r) => (candVal.get(str(r.candidate_ref)) === "" ? { ...r, value: undefined } : r));
+      (candVal.has(str(r.candidate_ref)) && (val(r) === "" || candVal.get(str(r.candidate_ref)) === val(r) || candVal.get(str(r.candidate_ref)) === ""))
+      || (view.current !== null && view.basisRefs.includes(str(r.candidate_ref)) && (val(r) === "" || val(r) === view.current.value))))
+    .map((r) => (candVal.get(str(r.candidate_ref)) === "" || val(r) === "" ? { ...r, value: undefined } : r));
   if (view.current && bound.some((r) => r.state === "invalidated" && view.basisRefs.includes(str(r.candidate_ref)))) {
     const why = reasonWords("stale_confirmation");
     const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why],
@@ -510,6 +511,40 @@ export function applyRecords(view: FactView, given: unknown): FactView {
   }
   // beside a current value, only a confirmation of exactly what it rests on; otherwise the candidates' records
   return { ...view, records: view.current ? bound.filter((r) => r.state === "active" && view.basisRefs.includes(str(r.candidate_ref))) : bound };
+}
+
+const UTC_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
+/** A recorded time: a valid UTC timestamp that is not later than now (the server's clock wrote it). */
+export function recordTime(at: unknown, now = Date.now()): boolean {
+  if (typeof at !== "string" || !UTC_SECOND.test(at)) return false;
+  const t = Date.parse(at);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 19) === at.slice(0, 19) && t <= now;
+}
+const STATE_DECISIONS: Record<string, string[]> = { active: ["confirm"], rejected: ["reject"], invalidated: ["confirm", "reject"] };
+/** The records that can be drawn at all, before they are bound to a figure: a known state that agrees with its decision, a person and a
+ *  reason in plain words (never a figure), a valid UTC time not later than now, a value that is a string or none. One record per id (the
+ *  first); a record without an id counts once for the same candidate, decision, person, time and state. */
+export function readableRecords(given: unknown, now = Date.now()): ConfirmationRecord[] {
+  const seen = new Set<string>();
+  const out: ConfirmationRecord[] = [];
+  for (const r of objs(given) as unknown as ConfirmationRecord[]) {
+    const state = str(get(r, "state")), decision = get(r, "decision");
+    if (!has(STATE_DECISIONS, state) || typeof decision !== "string" || !STATE_DECISIONS[state].includes(decision)) continue;
+    const person = get(r, "person");
+    if (typeof person !== "string" || !person.trim() || freeTextProblem(person)) continue;
+    if (!recordTime(get(r, "at"), now)) continue;
+    if (has(r as unknown as object, "value") && r.value !== null && typeof r.value !== "string") continue;
+    if (has(r as unknown as object, "value") && typeof r.value === "string" && r.value !== "" && !r.value.trim()) continue;
+    const at = get(r, "decided_at_resolution_version");
+    if (at !== undefined && (typeof at !== "string" || !HEX64.test(at))) continue;
+    if (has(r as unknown as object, "reason") && r.reason !== null && r.reason !== undefined && (typeof r.reason !== "string" || freeTextProblem(r.reason))) continue;
+    const id = get(r, "id");
+    const k = typeof id === "string" && id ? `id:${id}` : `r:${JSON.stringify([str(get(r, "candidate_ref")), decision, person, get(r, "at"), state])}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r);
+  }
+  return out;
 }
 
 /** A clause the answer quoted, with the slots its line notes name (from the reply's citations). */
@@ -618,12 +653,19 @@ export function lineFor(row: { ref?: string; fact_ref?: string; resolution_versi
   return lv ?? { status: "unbound", text: UNBOUND_LINE };
 }
 
+/** The version a record was decided at, as history: "" when it was decided at the reading it is bound to (or does not say). */
+export function decidedAtWords(r: ConfirmationRecord): string {
+  const at = str(get(r, "decided_at_resolution_version"));
+  if (!at || at === str(get(r, "resolution_version"))) return "";
+  return `Decided at an earlier reading of the documents (version ${at.slice(0, 12)}); bound to this reading now.`;
+}
 export function recordWords(r: ConfirmationRecord): string {
   const who = personWords(r.person), when = dateWords(r.at);
   const what = str(r.value) || "the proposed figure";
   if (r.state === "invalidated") {
     const why = r.reason === "document_changed" ? "a document of this contract changed" : r.reason === "verifier_changed" ? "the verifier changed"
       : r.reason === "binding_changed" ? "what it was given for changed" : r.reason === "candidate_gone" ? "the proposal is no longer there" : "its inputs changed";
+    if (r.decision === "reject") return `The rejection of ${what} by ${who} on ${when} no longer applies: ${why}. The proposal can be reviewed again.`;
     return `The confirmation of ${what} by ${who} on ${when} no longer applies: ${why}. The figure is withheld again, with its candidate.`;
   }
   if (r.state === "rejected" || r.decision === "reject") return `Rejected by ${who} on ${when}: ${what} is not taken as a change of this figure.`;

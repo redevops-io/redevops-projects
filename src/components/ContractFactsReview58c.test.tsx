@@ -100,7 +100,7 @@ describe("M2 G3: records are bound by fact ref, resolution version, candidate re
     const p = BY_STATUS.unresolved as Pair;
     const rv = p[1].resolution_version;
     const recs = [
-      { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "reject", person: "mallory", at: "2026-12-01T00:00:00Z", state: "active", value: "USD 999,999", resolution_version: rv },
+      { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "reject", person: "mallory", at: "2026-12-01T00:00:00Z", state: "rejected", value: "USD 999,999", resolution_version: rv },
       { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "eve", at: "2026-12-02T00:00:00Z", state: "invalidated", resolution_version: "9".repeat(64) },
       { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "trent", at: "2026-12-03T00:00:00Z", state: "active", resolution_version: rv },
     ];
@@ -328,23 +328,30 @@ describe("agentic-os #1070 shapes: records and the decision flow", () => {
     await act(async () => { await Promise.resolve(); });
     expect(body()).not.toContain("mallory");
   });
-  it("409 already_decided: said, and nothing more can be decided on this card", async () => {
+  it("409 already_decided: said, the records are read again, and the decided proposal is not offered for review again", async () => {
     const { FactConfirmationError } = await import("../data/factConfirmation");
     const card = { slot: "Monthly Fee", slot_ref: SLOT_REF, fact_ref: SLOT_REF, resolution_version: rv, as_of: "2026-12-06", candidate_ref: PROPOSAL, value: "USD 15,000", file: "A2_Amendment.txt",
       source: "c", sentence: "s", effective_from: "", model: {}, verification: "proposed", verifier: {}, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] },
       documents: [], digest: "d", can_decide: true };
-    const api = { card: vi.fn(async () => card), records: vi.fn(async () => []), decide: vi.fn(async () => { throw new FactConfirmationError(409, "already_decided", "Someone already decided."); }) };
+    const decided = { id: "fc-1", slot_ref: SLOT_REF, fact_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "reject", person: "local-owner", at: "2026-12-06T10:00:00Z", state: "rejected", resolution_version: rv };
+    let reads = 0;
+    let release: () => void = () => {};
+    const api = { card: vi.fn(async () => card), records: vi.fn(() => (++reads === 1 ? Promise.resolve([]) : new Promise((r) => { release = () => r([decided]); }))),
+      decide: vi.fn(async () => { throw new FactConfirmationError(409, "already_decided", "Someone already decided."); }) };
     render(<AnswerFacts reply={answer([p])} api={api as never} />);
     (await screen.findByRole("button", { name: /Review to confirm or reject/ })).click();
     (await screen.findByRole("button", { name: "Confirm this proposal" })).click();
-    expect((await screen.findByRole("alert")).textContent).toMatch(/already decided/);
-    expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(api.records).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("button", { name: "Confirm this proposal" })).toBeNull();
+    await act(async () => { release(); });
+    expect(await screen.findByText(/Rejected by you on 2026-12-06/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Review to confirm or reject/ })).toBeNull();
   });
   it("a card for another fact ref is refused before anything can be decided", async () => {
     const card = { slot_ref: SLOT_REF, fact_ref: `${FAM}#slot:other`, resolution_version: rv, candidate_ref: PROPOSAL, digest: "d", can_decide: true, checks: {}, model: {}, verifier: {} };
     render(<AnswerFacts reply={answer([p])} api={{ card: vi.fn(async () => card), records: vi.fn(async () => []), decide: vi.fn() } as never} />);
     (await screen.findByRole("button", { name: /Review to confirm or reject/ })).click();
-    expect((await screen.findByRole("alert")).textContent).toMatch(/another figure/);
-    expect(screen.queryByRole("button", { name: "Confirm this proposal" })).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/different reading of the documents/);
+    expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

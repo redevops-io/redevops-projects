@@ -8,7 +8,7 @@ import type { PendingStatus } from "./pending";
 // `context` is the person's own context (what Sidekick knows, their documents, model addresses). It is absent from an
 // installed app that predates it, and then nothing of it is offered or requested.
 // `fact_confirmation`: a person may confirm a model's proposed contract figure here (absent in an app that predates it: not offered).
-// `answer_export`: an answer from the person's documents can be kept as a record (same envelope and verdict as the answer).
+// `answer_export`: the server offers an answer as a record to keep (same envelope and verdict as the answer); this app has no Export control yet.
 export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean; fact_confirmation?: boolean; answer_export?: boolean }
 
 export interface Pair { label: string; value: string }

@@ -2,13 +2,18 @@
 // local gate's shim adds it to same-origin /api/ requests); the server authorizes, issues the confirmation and re-verifies it, and refuses
 // everyone else, whatever this screen shows. Offered only when /api/desktop answers `fact_confirmation: true`.
 //
-// The shapes are agentic-os's (#1070 at 3903164b, agentic_os/projects/facts_api.py): this module is the only place that knows them; the screens
-// use FactConfirmationApi alone.
-//   GET  /api/knowledge/fact-candidate?project=&slot=&candidate=      the card, with can_decide
-//   POST /api/knowledge/fact-candidate/decision                        {project, slot, candidate, decision, digest, fact_ref, resolution_version}
+// The shapes are agentic-os's (#1070 at f790e367, agentic_os/projects/facts_api.py; golden copies in src/test/reply_shapes/): this module is
+// the only place that knows them; the screens use FactConfirmationApi alone.
+//   GET  /api/knowledge/fact-candidate?project=&slot=&candidate=&fact_ref=&resolution_version=
+//        the card of the answer named by fact_ref + resolution_version (the figure's, from the verdict), with can_decide;
+//        409 "stale" when that answer is no longer the current one, 422 when no answer is named
+//   POST /api/knowledge/fact-candidate/decision                        {project, slot, candidate, decision, digest, fact_ref, resolution_version, as_of}
 //        409 "stale" (another version, ref or digest), 409 "already_decided"
-//   GET  /api/knowledge/fact-confirmations?project=&slot=...           records: state active | rejected | invalidated (with a reason)
-//   POST /api/knowledge/answer-export                                  {project, question}; offered when /api/desktop says answer_export
+//   GET  /api/knowledge/fact-confirmations?project=&slot=...           records: state active | rejected | invalidated (with a reason), each
+//        with the CURRENT fact_ref + resolution_version and the version it was decided at (decided_at_resolution_version)
+//   POST /api/knowledge/answer-export                                  {project, question}: NOT called by this app yet. Its reply carries
+//        server-built figure sentences (`facts`); an Export control must draw the answer from `resolution` and `verdict` through the same view
+//        model as Sidekick's answer (buildViews), never from those sentences. Until it does, the client has no call for it.
 import type { ConfirmationRecord } from "./contractFacts";
 
 /** What the person is shown before deciding: exactly what the server will bind the decision to (`digest`). */
@@ -19,26 +24,32 @@ export interface CandidateCard {
   checks: { status: string; uncertainty: string[]; candidates: unknown[]; gaps: string[]; completeness?: { complete?: boolean; reasons?: string[] } };
   documents: string[]; digest: string; can_decide: boolean;
   /** the decision this card belongs to: a decision on it is bound to its fact ref and resolution version */
-  fact_ref?: string; resolution_version?: string;
+  fact_ref?: string; resolution_version?: string; snapshot_id?: string; schema?: string;
   /** what the server bound the decision to (binding v3 inputs); shown nowhere, carried for audit */
   binding?: string; relation?: unknown; item?: unknown; slot_wire?: unknown;
 }
 
-/** An answer kept as a record (`agentic-os.answer-export/v1`): the same envelope and verdict as Sidekick's answer. */
-export interface AnswerExport { schema: string; question: string; citations: unknown[]; facts: unknown[]; resolution?: unknown; verdict?: unknown }
+/** An answer kept as a record (`agentic-os.answer-export/v1`, POST /api/knowledge/answer-export): the same envelope and verdict as Sidekick's
+ *  answer. `facts` are the server's own sentences and `contract_facts` its legacy projection: neither is ever drawn; a figure of an export is
+ *  drawn only from `resolution` + `verdict` through buildViews. Not requested by this app yet (no Export control). */
+export interface AnswerExport {
+  schema: string; question: string; citations: unknown[];
+  /** server-built sentences about the figures: never drawn */ facts: unknown[];
+  /** the legacy projection: never drawn */ contract_facts?: unknown;
+  /** `aos.resolution-response/v1` */ resolution?: unknown;
+  /** the server's present() verdict for `resolution` */ verdict?: unknown;
+}
 
 export class FactConfirmationError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
 export interface FactConfirmationApi {
-  /** the card for one candidate of a figure (its fact ref is the slot the server reads it from) */
+  /** the card for one candidate of a figure, of the answer named by the figure's fact ref and resolution version */
   card(factRef: string, candidateRef: string, resolutionVersion: string): Promise<CandidateCard>;
-  /** a decision about that card, bound to its digest, fact ref and resolution version; stale or already decided: 409 */
-  decide(factRef: string, candidateRef: string, decision: "confirm" | "reject", digest: string, resolutionVersion: string): Promise<ConfirmationRecord>;
+  /** a decision about that card, bound to its digest, fact ref, resolution version and as-of date; stale or already decided: 409 */
+  decide(factRef: string, candidateRef: string, decision: "confirm" | "reject", digest: string, resolutionVersion: string, asOf: string): Promise<ConfirmationRecord>;
   records(slotRefs: string[]): Promise<ConfirmationRecord[]>;
-  /** the answer to a question, as a record to keep (offered only when /api/desktop says answer_export) */
-  exportAnswer(question: string): Promise<AnswerExport>;
 }
 
 const READ_LIMIT_MS = 15_000;
@@ -71,13 +82,14 @@ export function makeFactConfirmationApi(base: string, project = "main", doFetch:
   }
   const q = (o: Record<string, string>) => new URLSearchParams({ project, ...o }).toString();
   return {
-    // the card is read by slot (the fact ref) and candidate; its resolution version is checked by the screen against the figure's
-    card: (factRef, candidateRef, _resolutionVersion) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ slot: factRef, candidate: candidateRef })}`),
-    async decide(factRef, candidateRef, decision, digest, resolutionVersion) {
+    // the card is read by slot (the fact ref) and candidate, for the answer the figure belongs to; the screen still checks the card's own
+    // fact ref and resolution version against the figure's
+    card: (factRef, candidateRef, resolutionVersion) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ slot: factRef, candidate: candidateRef,
+      fact_ref: factRef, resolution_version: resolutionVersion })}`),
+    async decide(factRef, candidateRef, decision, digest, resolutionVersion, asOf) {
       return (await call<{ record: ConfirmationRecord }>("/api/knowledge/fact-candidate/decision",
-        { project, slot: factRef, candidate: candidateRef, decision, digest, fact_ref: factRef, resolution_version: resolutionVersion })).record;
+        { project, slot: factRef, candidate: candidateRef, decision, digest, fact_ref: factRef, resolution_version: resolutionVersion, as_of: asOf })).record;
     },
-    exportAnswer: (question) => call<AnswerExport>("/api/knowledge/answer-export", { project, question }),
     async records(slotRefs) {
       if (slotRefs.length === 0) return [];
       const p = new URLSearchParams({ project });

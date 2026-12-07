@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, factsOf, fileOf, personWords, reasonWords, recordWords,
+import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, fileOf, personWords, reasonWords, recordWords,
   type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 import type { Citation } from "../data/context";
@@ -70,38 +70,67 @@ function Reasons({ fact }: { fact: FactView }) {
   );
 }
 
-const HEX64 = /^[0-9a-f]{64}$/;
+/** Why a card cannot be decided on, or "" when it is the card of exactly this figure, this candidate and this reading of the documents. */
+function cardProblem(c: CandidateCard | null | undefined, fact: FactView, cand: Candidate): "other_figure" | "other_reading" | "" {
+  if (!c || typeof c !== "object" || c.slot_ref !== fact.slotRef || c.candidate_ref !== cand.ref) return "other_figure";
+  // a decision is bound to the figure's own fact ref and resolution version: a card of another (or no stated) reading is never adopted
+  if (c.fact_ref !== fact.slotRef || c.resolution_version !== fact.resolutionVersion) return "other_reading";
+  return "";
+}
+const OTHER_FIGURE = "The app sent the evidence of another figure; nothing can be decided on it.";
+const OTHER_READING = "This evidence is for a different reading of the documents than this answer, so nothing can be decided on it here. Ask again to see the figure as it stands.";
 
-function Review({ fact, cand, api, onDone }: { fact: FactView; cand: Candidate; api: FactConfirmationApi; onDone: (r: ConfirmationRecord) => void }) {
+function Review({ fact, cand, api, onDone, onDecidedElsewhere }: { fact: FactView; cand: Candidate; api: FactConfirmationApi; onDone: (r: ConfirmationRecord) => void;
+  onDecidedElsewhere: () => void }) {
   const [card, setCard] = useState<CandidateCard | null>(null);
-  const [rv, setRv] = useState(fact.resolutionVersion);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [blocked, setBlocked] = useState(true);              // nothing may be decided until a card for exactly this figure is on screen
-  async function load(keep = false) {
-    if (!keep) setProblem(null);
+  const [blocked, setBlocked] = useState(true);              // nothing may be decided until a card for exactly this figure and reading is on screen
+  const inFlight = useRef(false);                            // one decision at a time, whatever arrives before the next render
+  async function load(afterStale = false) {
+    if (!afterStale) setProblem(null);
     try {
-      const c = await api.card(fact.slotRef, cand.ref, rv);
-      // the card must be about this figure and this candidate; its resolution version is the one a decision is bound to
-      if (!c || c.slot_ref !== fact.slotRef || (c.fact_ref !== undefined && c.fact_ref !== fact.slotRef) || c.candidate_ref !== cand.ref) { setCard(null); setBlocked(true); setProblem("The app sent the evidence of another figure; nothing can be decided on it."); return; }
-      const next = typeof c.resolution_version === "string" && HEX64.test(c.resolution_version) ? c.resolution_version : rv;
-      setRv(next); setCard(c); setBlocked(false);
-    } catch (e) { setBlocked(true); setProblem(`${keep ? "This changed since you looked at it, and the latest could not be loaded. " : ""}${(e as Error).message}`); }
+      const c = await api.card(fact.slotRef, cand.ref, fact.resolutionVersion);
+      const why = cardProblem(c, fact, cand);
+      if (why === "other_figure") { setCard(null); setBlocked(true); setProblem(OTHER_FIGURE); return; }
+      setCard(c);
+      if (why === "other_reading") { setBlocked(true); setProblem(OTHER_READING); return; }
+      setBlocked(false);
+    } catch (e) {
+      // the card on screen is no longer what the server would bind a decision to: it goes, with the reason
+      if (afterStale) setCard(null);
+      setBlocked(true); setProblem(`${afterStale ? "This changed since you looked at it, and the latest could not be loaded. " : ""}${(e as Error).message}`);
+    }
   }
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function decide(d: "confirm" | "reject") {
-    if (!card || blocked) return;
+    if (inFlight.current || !card || blocked || card.can_decide !== true || cardProblem(card, fact, cand)) return;
+    inFlight.current = true;
     setBusy(true); setProblem(null);
-    try { onDone(await api.decide(fact.slotRef, cand.ref, d, card.digest, rv)); }
+    try { onDone(await api.decide(fact.slotRef, cand.ref, d, card.digest, fact.resolutionVersion, fact.asOf)); }
     catch (e) {
       const err = e as { status?: number; code?: string; message: string };
-      if (err.status === 409 && err.code === "stale") { setBlocked(true); setProblem("This changed since you looked at it. The latest is shown; look again before deciding."); await load(true); }
-      else if (err.status === 409 && err.code === "already_decided") { setBlocked(true); setProblem("Someone already decided on this proposal. Ask again to see the figure as it stands."); }
-      else setProblem(err.message);
-    } finally { setBusy(false); }
+      if (err.status === 409 && err.code === "stale") {
+        setBlocked(true); setProblem("This changed since you looked at it. The latest is shown; look again before deciding."); await load(true);
+      } else if (err.status === 409 && err.code === "already_decided") {
+        setBlocked(true); setProblem("Someone already decided on this proposal. What was decided is read again."); onDecidedElsewhere();
+      } else setProblem(err.message);
+    } finally { inFlight.current = false; setBusy(false); }
   }
   const alert = problem ? <p role="alert" className="ctx-err">{problem}</p> : null;
   if (!card) return <div className="fact-review">{alert ?? <p role="status">Loading the evidence…</p>}</div>;
+  // the evidence of another reading is not drawn (its figure, value and sentence belong to another answer); its buttons stay disabled
+  if (cardProblem(card, fact, cand)) return (
+    <div className="fact-review" role="group" aria-label={`Evidence for the model's proposal for ${fact.label}`}>
+      {alert}
+      {card.can_decide === true && (
+        <div className="acts">
+          <button className="btn sm pri" disabled>Confirm this proposal</button>
+          <button className="btn sm" disabled>Reject this proposal</button>
+        </div>
+      )}
+    </div>
+  );
   const checks = (card.checks ?? {}) as CandidateCard["checks"];
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
   const t = (v: unknown) => (typeof v === "string" ? v : "");
@@ -125,15 +154,16 @@ function Review({ fact, cand, api, onDone }: { fact: FactView; cand: Candidate; 
       {alert}
       {card.can_decide === true && (
         <div className="acts">
-          <button className="btn sm pri" disabled={busy || blocked} onClick={() => void decide("confirm")}>Confirm this proposal</button>
-          <button className="btn sm" disabled={busy || blocked} onClick={() => void decide("reject")}>Reject this proposal</button>
+          <button className="btn sm pri" disabled={busy || blocked || !!cardProblem(card, fact, cand)} onClick={() => void decide("confirm")}>Confirm this proposal</button>
+          <button className="btn sm" disabled={busy || blocked || !!cardProblem(card, fact, cand)} onClick={() => void decide("reject")}>Reject this proposal</button>
         </div>
       )}
     </div>
   );
 }
 
-function CandidateRow({ fact, cand, api, onDecided }: { fact: FactView; cand: Candidate; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void }) {
+function CandidateRow({ fact, cand, api, onDecided, onDecidedElsewhere }: { fact: FactView; cand: Candidate; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void;
+  onDecidedElsewhere: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="fact-cand" data-testid="fact-candidate">
@@ -146,17 +176,20 @@ function CandidateRow({ fact, cand, api, onDecided }: { fact: FactView; cand: Ca
       {cand.sentence && <blockquote className="fact-sentence">{cand.sentence}</blockquote>}
       {cand.model && api && !open && (
         <button className="btn sm" aria-label={`Review to confirm or reject: the proposal ${cand.value ? `of ${cand.value} ` : ""}for ${fact.label}`} onClick={() => setOpen(true)}>Review to confirm or reject</button>)}
-      {cand.model && api && open && <Review fact={fact} cand={cand} api={api} onDone={(r) => { setOpen(false); onDecided(r); }} />}
+      {cand.model && api && open && <Review fact={fact} cand={cand} api={api} onDone={(r) => { setOpen(false); onDecided(r); }} onDecidedElsewhere={onDecidedElsewhere} />}
     </li>
   );
 }
 
-export function FactCard({ fact, api, onDecided }: { fact: FactView; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void }) {
+export function FactCard({ fact, api, onDecided, onDecidedElsewhere }: { fact: FactView; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void;
+  onDecidedElsewhere?: () => void }) {
   const result = useRef<HTMLParagraphElement>(null);
   const [said, setSaid] = useState("");
   useEffect(() => { if (said) result.current?.focus(); }, [said]);
   if (fact.unreadable) return <UnreadableCard label={fact.label} slotRef={fact.slotRef} why={fact.withheldBecause[0] ?? ""} />;
   const recs = fact.records;
+  // a candidate someone already decided on (a record that still holds) is not offered for review again
+  const decided = new Set(recs.filter((r) => r.state === "active" || r.state === "rejected").map((r) => r.candidate_ref));
   return (
     <section className={`fact fact-${fact.status}`} aria-label={`${fact.label}: ${fact.badge.words}`} data-testid="fact" data-fact-ref={fact.slotRef}>
       <div className="fact-hd"><b>{fact.label}</b> <StatusBadge fact={fact} /></div>
@@ -168,6 +201,7 @@ export function FactCard({ fact, api, onDecided }: { fact: FactView; api: FactCo
       </dl>
       <p className="fact-meaning">{fact.meaning.charAt(0).toUpperCase() + fact.meaning.slice(1)}.</p>
       {fact.confirmedBy.map((c, i) => <p key={`c${i}`} className="fact-confirmed" role="note">Confirmed by {personWords(c.person)} on {dateWords(c.at)} from a model proposal.</p>)}
+      {recs.filter((r) => r.state !== "invalidated" && decidedAtWords(r)).map((r, i) => <p key={`h${i}`} className="s fact-history" role="note" data-testid="decided-at">{decidedAtWords(r)}</p>)}
       {recs.filter((r) => r.state === "invalidated").map((r, i) => <p key={`x${i}`} className="fact-invalidated" role="status">{recordWords(r)}</p>)}
       {!fact.current && recs.filter((r) => r.state === "active" || r.state === "rejected").map((r, i) => <p key={`r${i}`} className="s" role="note">{recordWords(r)}{r.decision === "confirm" ? " Ask again to see the figure checked with this confirmation." : ""}</p>)}
       {said && <p ref={result} tabIndex={-1} role="status" className="s fact-result" data-testid="decision-result">{said}</p>}
@@ -184,7 +218,8 @@ export function FactCard({ fact, api, onDecided }: { fact: FactView; api: FactCo
       {fact.candidates.length > 0 && (
         <div className="fact-cands">
           <div className="sk-label">{fact.awaitingConfirmation ? "Candidates (none of these is the current value; a model's proposal counts only after a person confirms it)" : "Candidates (none of these is the current value)"}</div>
-          <ul>{fact.candidates.map((c, i) => <CandidateRow key={`${i}:${c.ref}`} fact={fact} cand={c} api={fact.awaitingConfirmation ? api : null}
+          <ul>{fact.candidates.map((c, i) => <CandidateRow key={`${i}:${c.ref}`} fact={fact} cand={c} api={fact.awaitingConfirmation && !decided.has(c.ref) ? api : null}
+            onDecidedElsewhere={onDecidedElsewhere ?? (() => {})}
             onDecided={(r) => { setSaid(r.decision === "reject" ? "Your rejection is recorded." : "Your confirmation is recorded."); onDecided(r); }} />)}</ul>
         </div>
       )}
@@ -199,15 +234,16 @@ export function FactCard({ fact, api, onDecided }: { fact: FactView; api: FactCo
 }
 
 /** Every figure of one answer, drawn from its views. */
-export function ContractFacts({ facts, api, onDecided }: { facts: FactView[]; api?: FactConfirmationApi | null; onDecided?: (r: ConfirmationRecord) => void }) {
+export function ContractFacts({ facts, api, onDecided, onDecidedElsewhere }: { facts: FactView[]; api?: FactConfirmationApi | null; onDecided?: (r: ConfirmationRecord) => void;
+  onDecidedElsewhere?: () => void }) {
   const list = Array.isArray(facts) ? facts : [];
   if (list.length === 0) return null;
   return (
     <div className="sk-facts" aria-label="Contract figures in this answer" role="group">
       <div className="sk-label">Contract figures, checked against your later documents</div>
       {list.map((f, i) => (
-        <FactBoundary key={f.key ?? `f${i}`} label={f.label} slotRef={f.slotRef}>
-          <FactCard fact={f} api={api ?? null} onDecided={onDecided ?? (() => {})} />
+        <FactBoundary key={`${f.key ?? `f${i}`}:${f.resolutionVersion}`} label={f.label} slotRef={f.slotRef}>
+          <FactCard fact={f} api={api ?? null} onDecided={onDecided ?? (() => {})} onDecidedElsewhere={onDecidedElsewhere} />
         </FactBoundary>
       ))}
     </div>
@@ -222,6 +258,7 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
   const [state, setState] = useState<{ reply: unknown; status: "loading" | "ready" | "failed"; records: ConfirmationRecord[] }>(
     { reply, status: needed ? "loading" : "ready", records: given ?? [] });
   const [problem, setProblem] = useState<string | null>(null);
+  const [round, setRound] = useState(0);                          // read again when a decision was taken elsewhere
   useEffect(() => {                                               // read again for every new reply, whatever its figures
     if (!needed) { setState({ reply, status: "ready", records: given ?? [] }); return; }
     let live = true;
@@ -230,14 +267,14 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
       .then((r) => { if (live) { setState({ reply, status: "ready", records: Array.isArray(r) ? r : [] }); setProblem(null); } })
       .catch((e) => { if (live) { setState({ reply, status: "failed", records: [] }); setProblem(`What was confirmed earlier could not be read: ${(e as Error).message}`); } });
     return () => { live = false; };
-  }, [reply, api, needed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reply, api, needed, round]); // eslint-disable-line react-hooks/exhaustive-deps
   // until the records of THIS reply are read, nothing that depends on them is drawn: every figure is withheld; if they cannot be read, too
   const status = state.reply === reply ? state.status : needed ? "loading" : "ready";
   const views = useMemo(() => base.map((v) => {
     if (status !== "ready") return pendingRecords(v, status === "failed");
     try { return applyRecords(v, given ?? state.records); } catch { return pendingRecords(v, true); }
   }), [base, state, status, given]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { views, problem, add: (r: ConfirmationRecord) => setState((x) => ({ ...x, records: [r, ...x.records] })) };
+  return { views, problem, add: (r: ConfirmationRecord) => setState((x) => ({ ...x, records: [...x.records, r] })), reread: () => setRound((n) => n + 1) };
 }
 
 /** A figure while its records are being read (or could not be): withheld, nothing that depends on them drawn. */
@@ -250,19 +287,19 @@ function pendingRecords(v: FactView, failed: boolean): FactView {
 
 /** A document answer's figures, from a reply, for screens that show them alone (tests, the screenshot harness). */
 export function AnswerFacts({ reply, api, records }: { reply: unknown; api?: FactConfirmationApi | null; records?: ConfirmationRecord[] }) {
-  const { views, problem, add } = useAnswerViews(reply, api ?? null, records);
-  return <>{problem && <p role="alert" className="ctx-err">{problem}</p>}<ContractFacts facts={views} api={api ?? null} onDecided={add} /></>;
+  const { views, problem, add, reread } = useAnswerViews(reply, api ?? null, records);
+  return <>{problem && <p role="alert" className="ctx-err">{problem}</p>}<ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} /></>;
 }
 
 /** One document answer: its figures and its quotations, both drawn from the same views (records applied once). */
 export function DocumentAnswer({ reply, api, citations, grounded, extractive, modelSelected, records, verifierVersion }: { reply: unknown; api?: FactConfirmationApi | null;
   citations?: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean; records?: ConfirmationRecord[];
   /** the verifier version this app accepts, when it pins one (defence in depth) */ verifierVersion?: string }) {
-  const { views, problem, add } = useAnswerViews(reply, api ?? null, records, verifierVersion);
+  const { views, problem, add, reread } = useAnswerViews(reply, api ?? null, records, verifierVersion);
   return (
     <>
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
-      <ContractFacts facts={views} api={api ?? null} onDecided={add} />
+      <ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} />
       {citations && <Citations citations={citations} grounded={grounded} extractive={extractive} modelSelected={modelSelected} facts={views} />}
     </>
   );

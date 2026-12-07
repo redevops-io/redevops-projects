@@ -292,7 +292,7 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
 
 const CARD: CandidateCard = { slot: "Monthly Fee", slot_ref: SLOT_REF, as_of: "2026-12-06", candidate_ref: PROPOSAL, value: "USD 15,000", file: "A2_Amendment.txt", source: "contracts",
   sentence: "The recurring monthly charge is USD 15,000.", effective_from: "", model: { id: "qwen-local", version: "p5-relations-1" }, verification: "proposed",
-  verifier: { name: "verifier" }, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] }, documents: [], digest: "c".repeat(64), can_decide: true, resolution_version: RV_UNRESOLVED };
+  verifier: { name: "verifier" }, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] }, documents: [], digest: "c".repeat(64), can_decide: true, fact_ref: SLOT_REF, resolution_version: RV_UNRESOLVED };
 
 describe("confirmation flow (L2-L5, finding 10)", () => {
   it("L2 a figure withheld only for a waiting confirmation keeps its queued proposal confirmable, never current", async () => {
@@ -308,22 +308,39 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not be loaded/);
-    expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(true);
+    // fourth review F4a: the old card is no longer what a decision would be bound to; it goes, and so do its buttons
+    expect(screen.queryByRole("button", { name: "Confirm this proposal" })).toBeNull();
+    expect(screen.queryByTestId("review-sentence")).toBeNull();
   });
-  it("finding 10 after a stale 409 the decision uses the reloaded card's resolution version", async () => {
+  it("finding 10 (fourth review F3/F4b) after a stale 409 a reloaded card of another resolution version is never adopted: nothing can be decided", async () => {
     const RV2 = "2".repeat(64);
-    let n = 0;
-    const decide = vi.fn(async () => { n++; if (n === 1) throw new FactConfirmationError(409, "stale", "changed");
-      return { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV2 }; });
+    const decide = vi.fn(async () => { throw new FactConfirmationError(409, "stale", "changed"); });
     let c = 0;
     const api = { card: vi.fn(async () => (++c === 1 ? CARD : { ...CARD, resolution_version: RV2 })), decide, records: vi.fn(async () => []) } as unknown as FactConfirmationApi;
+    drawAnswer(answer([BY_STATUS.unresolved]), { api });
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
+    await waitFor(() => expect(api.card).toHaveBeenCalledTimes(2));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/different reading of the documents/);
+    const btn = screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(decide.mock.calls.every((x) => (x as unknown[])[4] === RV_UNRESOLVED)).toBe(true);
+  });
+  it("finding 10 after a stale 409 a reloaded card of the SAME reading with a new digest: the decision carries the new digest and the figure's version", async () => {
+    let n = 0;
+    const decide = vi.fn(async () => { n++; if (n === 1) throw new FactConfirmationError(409, "stale", "changed");
+      return { slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV_UNRESOLVED }; });
+    let c = 0;
+    const api = { card: vi.fn(async () => (++c === 1 ? CARD : { ...CARD, digest: "e".repeat(64) })), decide, records: vi.fn(async () => []) } as unknown as FactConfirmationApi;
     drawAnswer(answer([BY_STATUS.unresolved]), { api });
     fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm this proposal" }));
     await screen.findByRole("alert");
     await waitFor(() => expect((screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Confirm this proposal" }));
-    await waitFor(() => expect(decide).toHaveBeenLastCalledWith(SLOT_REF, PROPOSAL, "confirm", CARD.digest, RV2));
+    await waitFor(() => expect(decide).toHaveBeenLastCalledWith(SLOT_REF, PROPOSAL, "confirm", "e".repeat(64), RV_UNRESOLVED, "2026-12-06"));
   });
   it("finding 10 a card about another figure or candidate never enables the buttons", async () => {
     for (const bad of [{ ...CARD, slot_ref: `${FAM}#slot:other` }, { ...CARD, candidate_ref: REF("X.txt", "1") }]) {
@@ -337,7 +354,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
   it("L3 a decision that never answers ends with words", async () => {
     vi.useFakeTimers();
     const fetcher = vi.fn((_u: string, init?: RequestInit) => new Promise<Response>((_r, rej) => init?.signal?.addEventListener("abort", () => rej(new Error("aborted")))));
-    const p = makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV_UNRESOLVED).catch((e) => e);
+    const p = makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV_UNRESOLVED, "2026-12-06").catch((e) => e);
     await vi.advanceTimersByTimeAsync(31_000);
     const err = await p;
     vi.useRealTimers();
