@@ -21,7 +21,8 @@ import renderingFile from "./rendering.json";
 import { CONTRACT_VERSION, DECISION_SCHEMA, ENVELOPE_SCHEMA } from "./decisionWire";
 import { canonicalJson, sha256Hex } from "./sha256";
 import { bindingOf, stepsMatchRelation } from "./binding";
-import { DELETION_WORDING, freeTextProblem, rawStatesValue } from "./freeText";
+import { DELETION_WORDING, freeTextProblem, rawStatesValue, signWord, statedSign, valueNegative } from "./freeText";
+import { DIRECTION_NEG, DIRECTION_POS, OPTION, matchLifecycle, plainSentence, statedEffect } from "./lifecycle";
 
 export type FactStatus = "in_force" | "deleted" | "superseded" | "conditional" | "conflicted" | "unresolved" | "incomplete" | "not_stated";
 export const STATUSES: FactStatus[] = ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"];
@@ -262,6 +263,82 @@ function evidenceText(e: Obj): string | null {
     && (get(t, "start") as number) <= (get(t, "end") as number) ? get(t, "text") as string : null;
 }
 
+/** The rules #55 (9edda41) reads from a fact's controlling sentences, mirrored: sign words state a relative change only; a relative step's raw
+ *  states its sign, which agrees with the direction its text states (both directions, an option or the figure twice: unresolved); a date a
+ *  sentence states for itself is the item's effective date, on every item; a revocation, expiry or void patch is read only from a sentence
+ *  that matches a lifecycle template in full, dated as its step. "" when they hold. */
+function relativeAndLifecycle(f: Obj): string {
+  const ev = objs(get(f, "evidence"));
+  const chain = objs(get(f, "chain"));
+  const byRef = new Map<string, Obj>(); for (const e of ev) { const r = str(get(e, "ref")); if (r && !byRef.has(r)) byRef.set(r, e); }
+  const textOf = (e: Obj | undefined) => (e && isObj(get(e, "text")) && typeof get(get(e, "text"), "text") === "string" ? str(get(get(e, "text"), "text")) : null);
+  const rawOf_ = (v: unknown) => (isObj(v) ? str(get(v, "raw")) : "");
+  // a fact's value is a value, never a change of one
+  if (isObj(get(f, "value")) && signWord(rawOf_(get(f, "value")))) return "contradictory_status";
+  const ops = new Map<string, Set<string>>();
+  for (const st of chain) { const c = str(get(st, "change")); if (!ops.has(c)) ops.set(c, new Set()); ops.get(c)!.add(str(get(st, "op"))); }
+  for (const e of ev) {
+    const w = signWord(rawOf_(get(e, "value")));
+    if (!w) continue;
+    const o = ops.get(str(get(e, "ref"))) ?? new Set<string>();
+    if (get(e, "kind") !== "change" || o.has("set") || o.has("patch")) return "contradictory_status";
+    if (w === "a credit of" && get(get(f, "slot"), "signed") !== true) return "contradictory_status";
+  }
+  // the controlling text of a value that no relative step computed states the value, not a change of it
+  const last = chain.length ? chain[chain.length - 1] : undefined;
+  if (isObj(get(f, "value")) && !(last && ["relative", "setref"].includes(str(get(last, "op"))))) {
+    for (const c of ev.filter((e) => get(e, "role") === "controlling")) {
+      const t = textOf(c), raw = rawOf_(get(c, "value"));
+      if (t === null || !raw) continue;
+      const lt = oneLine(t).toLowerCase(), lr = oneLine(raw).toLowerCase();
+      if (SIGN_FRONT.some((w) => lt.includes(`${w} ${lr}`)) || SIGN_AFTER.some((w) => lt.includes(`${lr} ${w}`))) return "contradictory_status";
+    }
+  }
+  if (isObj(get(f, "analysis"))) {
+    for (const st of chain) {
+      const e = byRef.get(str(get(st, "change"))), t = textOf(e);
+      if (str(get(st, "op")) !== "relative" || !e || !isObj(get(e, "value")) || t === null) continue;
+      const v = get(e, "value") as Obj, raw = rawOf_(v);
+      const nt = t.normalize("NFKC");
+      const neg = DIRECTION_NEG.test(nt), pos = DIRECTION_POS.test(nt);
+      if ((neg && pos) || OPTION.test(nt)) return "contradictory_status";
+      const w = signWord(raw);
+      // the figure without its sign words (in front, or after it)
+      const r1 = oneLine(raw);
+      const figure = (!w ? r1 : SIGN_FRONT.includes(w) ? r1.slice(w.length) : r1.slice(0, r1.length - w.length)).trim().toLowerCase();
+      if (figure && oneLine(t).toLowerCase().split(figure).length - 1 > 1) return "contradictory_status";
+      if (!statedSign(raw).stated) return "contradictory_status";              // a relative delta's raw always states its sign
+      if ((neg || pos) && valueNegative(v) !== neg) return "contradictory_status";
+    }
+    // a date a sentence states for itself binds the item's own effective date, on every item
+    for (const e of ev) {
+      const t = textOf(e);
+      if (t === null) continue;
+      const stated = statedEffect(t), eff = str(get(e, "effective_from")), signed = str(get(e, "signed"));
+      if (stated === "immediate") { if (signed && eff && eff !== signed) return "contradictory_status"; }
+      else if (stated && eff !== stated) return "contradictory_status";
+    }
+    // a revocation, an expiry or a void patch: read from its sentence by a template, in full, dated as its step
+    for (const st of chain) {
+      const e = byRef.get(str(get(st, "change")));
+      if (!e) continue;
+      const op = str(get(st, "op"));
+      const voidPatch = op === "patch" && !has(e, "value");
+      if (op !== "revoke" && !voidPatch) continue;
+      if (op === "revoke" && has(e, "value")) return "contradictory_status";
+      if (!str(get(st, "effective_from"))) return "contradictory_status";
+      const got = matchLifecycle(textOf(e) ?? "");
+      if (!got) return "contradictory_status";
+      if (got.effective && got.effective !== str(get(st, "effective_from"))) return "contradictory_status";
+      if (op === "revoke" ? !["revocation", "expiry"].includes(got.template) : !["void", "void_revocation"].includes(got.template)) return "contradictory_status";
+    }
+  }
+  return "";
+}
+const oneLine = (t: string) => plainSentence(t);
+const SIGN_FRONT = ["reduced by", "decreased by", "lowered by", "shortened by", "less", "minus", "a credit of", "increased by", "raised by", "extended by", "plus"];
+const SIGN_AFTER = ["adjustment (decreased)", "adjustment (reduced)", "adjustment (lowered)", "adjustment (increased)", "adjustment (raised)"];
+
 /** check_decision, mirrored: does this decision follow from its fact? (Empty: yes.) Any answer but yes withholds the figure. */
 function mismatch(d: Obj, f: Obj, a: Analysis | null, slotRef: string, lists: Record<string, Obj[]>): string {
   if (get(d, "fact_ref") !== slotRef || get(d, "as_of") !== get(f, "as_of") || get(d, "snapshot_id") !== get(f, "snapshot_id")) return "contradictory_status";
@@ -308,6 +385,8 @@ function mismatch(d: Obj, f: Obj, a: Analysis | null, slotRef: string, lists: Re
   }
   for (const x of objs(get(get(f, "analysis"), "documents"))) free.push(get(x, "detail") ?? "", get(x, "path") ?? "");
   if (free.some((t) => freeTextProblem(t))) return "malformed";
+  const timeAndSign = relativeAndLifecycle(f);
+  if (timeAndSign) return timeAndSign;
   const bindings = new Set(ev.map((e) => get(get(e, "confirmation"), "binding")).filter((b): b is string => typeof b === "string"));
   const inputs = get(d, "inputs");
   const inConf = strs(get(inputs, "confirmations"));
@@ -405,7 +484,7 @@ function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string,
   if (get(d, "presentable_current") === true) {
     // a value status carries no uncertainty and no reason (the contract refuses an in-force fact with one): withhold
     if (reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
-    const value = isObj(get(f, "value")) && rawStatesValue(get(f, "value") as Obj) ? rawOf(get(f, "value")) : "";
+    const value = isObj(get(f, "value")) && rawStatesValue(get(f, "value") as Obj) && !signWord(rawOf(get(f, "value"))) ? rawOf(get(f, "value")) : "";
     if (!value) return unreadable(key, label, ref, "malformed", rv);                                             // no "none" fallback
     if (!controlling.length) return unreadable(key, label, ref, "contradictory_status", rv);
     // every controlling item is admissible; a model-made one needs an applied confirmation by a named person at a stated time, whose

@@ -1,6 +1,6 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { BY_STATUS, CONFIRMED, REF, SLOT_REF, answer, verdictFrom } from "./factFixtures";
+import { BY_STATUS, CONFIRMED, REF, SLOT_REF, answer, decideFor, ev, fact, verdictFrom } from "./factFixtures";
 import { drawAnswer } from "./answerHelpers";
 
 // Cross-consumer conformance (owner directive 2026-12-06). Every case is rendered as a whole answer (figures + quoted lines, records applied).
@@ -62,12 +62,153 @@ function figureIn(v: unknown): boolean {
   return /\b[IVXLCDM]+\b\s*-?\s*(?:%|per\s?cent|percent|days?|weeks?|months?|years?|hours?|mos?|yrs?)\b/i.test(t);
 }
 const squash = (t: string) => t.replace(/[\u00a0\u202f]/g, " ").split(/\s+/).filter(Boolean).join(" ");
+// #55 9edda41: a sign is stated by words in front of the figure, a suffix after it, or a minus sign; it must agree with the value, and a
+// negative value must state it. Only a relative change carries sign words; a fact's own value never does.
+const SIGNS: [string, "front" | "after", number][] = [["reduced by", "front", -1], ["decreased by", "front", -1], ["lowered by", "front", -1],
+  ["shortened by", "front", -1], ["less", "front", -1], ["minus", "front", -1], ["a credit of", "front", -1], ["increased by", "front", 1], ["raised by", "front", 1],
+  ["extended by", "front", 1], ["plus", "front", 1], ["adjustment (decreased)", "after", -1], ["adjustment (reduced)", "after", -1],
+  ["adjustment (lowered)", "after", -1], ["adjustment (increased)", "after", 1], ["adjustment (raised)", "after", 1]];
+/** [the sign phrase, its place, its sign] a raw form states, longest phrase first; a leading minus is ["-", "front", -1]; null for none */
+function signOf(raw: string): [string, "front" | "after", number] | null {
+  const low = squash(raw).toLowerCase();
+  const hit = [...SIGNS].sort((a, b) => b[0].length - a[0].length).find(([w, at]) => (at === "front" ? low.startsWith(`${w} `) : low.endsWith(` ${w}`)));
+  if (hit) return hit;
+  return /^(?:[A-Z]{3}|US\$|[A-Z]{1,2}\$|[€£₹₩])?\s?-(?=\d)/.test(squash(raw)) ? ["-", "front", -1] : null;
+}
+const signPhrase = (raw: string) => { const s = signOf(raw); return s && s[0] !== "-" ? s[0] : ""; };
+function negative(v: unknown): boolean {
+  const k = own(v, "kind");
+  if (k === "money") return Number(own(v, "amount_minor")) < 0;
+  if (k === "duration" || k === "percent") return String(own(v, "amount") ?? "").startsWith("-");
+  if (k === "count") return Number(own(v, "n")) < 0;
+  if (k === "rate") return negative(own(v, "quantity"));
+  return false;
+}
 function rawOk(v: unknown): boolean {
   const raw = own(v, "raw");
   if (!plain(v) || typeof raw !== "string" || !raw.trim()) return false;
   if (own(v, "kind") === "text") return typeof own(v, "text") === "string" && squash(raw) === squash(own(v, "text") as string) && !figureIn(raw);
-  const low = squash(raw).toLowerCase();
-  return !["reduced by", "decreased by", "lowered by", "shortened by", "less", "minus", "a credit of", "increased by", "raised by", "extended by", "plus"].some((w) => low.startsWith(w + " "));
+  if (own(v, "kind") === "none" || own(v, "kind") === "date") return signOf(raw) === null || signOf(raw)![0] === "-";
+  const s = signOf(raw);
+  return (s ? s[2] < 0 : false) === negative(v);
+}
+// What #55 9edda41 reads from the sentences (the shape doc's "relative delta sign", "sentences that name a family instrument" (the date part)
+// and "chain target, revocation, expiry, void patch" rows), written here independently of the screen.
+const MONTH = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MON_RX = `(?:${MONTH.join("|")}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)`;
+const DATE_RX = `(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)? ${MON_RX}\\.?,? \\d{4}|${MON_RX}\\.? \\d{1,2}(?:st|nd|rd|th)?,? \\d{4})`;
+function isoOf(t0: string): string {
+  const t = t0.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[.,]/g, " ").trim().split(/\s+/);
+  let y = 0, m = 0, d = 0;
+  if (t.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(t[0])) [y, m, d] = t[0].split("-").map(Number);
+  else if (t.length === 3) {
+    const [a, b, c] = /^\d+$/.test(t[0]) ? [t[0], t[1], t[2]] : [t[1], t[0], t[2]];
+    d = /^\d+$/.test(a) ? Number(a) : 0; y = /^\d+$/.test(c) ? Number(c) : 0;
+    m = MONTH.findIndex((x) => x === b || (b.length >= 3 && x.startsWith(b))) + 1;
+  }
+  if (!y || !m || !d) return "";
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? dt.toISOString().slice(0, 10) : "";
+}
+const tidy = (t: string) => squash(t.normalize("NFKC").replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/[–—−]/g, "-"));
+function selfDate(t: string): string {
+  const seen = new Set<string>();
+  const rx = new RegExp(`\\bwith effect (?:on and )?from (${DATE_RX})|\\bas (?:of|from) (${DATE_RX})|\\b(with immediate effect|immediately|forthwith)\\b`, "gi");
+  for (const m of tidy(t).matchAll(rx)) seen.add(m[3] ? "now" : isoOf(m[1] ?? m[2]) || "?");
+  return seen.size === 0 ? "" : seen.size > 1 || seen.has("?") ? "?" : [...seen][0];
+}
+const TTL = `(['"]?)([A-Za-z][A-Za-z0-9.'&-]*(?: [A-Za-z0-9][A-Za-z0-9.'&-]*)*?)\\1`;
+const DATED_RX = `(?:,? dated (${DATE_RX}),?)?`;
+function lifecycleKind(sentence: string): { kind: string; date: string } | null {
+  const t = tidy(sentence).replace(/^\s*(?:clause )?\d+(?:\.\d+)*\.?\s+/i, "");
+  const tail = `(?:(?:,| -)? with effect (?:on and )?from (${DATE_RX})|(?:,| -)? as (?:of|from) (${DATE_RX})|,? with immediate effect)?`;
+  const forms: [string, string][] = [
+    ["void", `(?:paragraph|para\\.|clause|section) \\(?(?:\\d+(?:\\.\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\)? (?:of|in) (?:the )?${TTL}${DATED_RX} (?:is|shall be) (?:hereby )?(?:withdrawn|deleted|revoked|rescinded)(?: in (?:its|their) entirety| in full)?(?: and (?:is |shall be )?of no(?: further)? effect)?${tail}\\.`],
+    ["void", `the revocation of (?:the )?${TTL}${DATED_RX}(?: by (?:the )?(['"]?)([A-Za-z][A-Za-z0-9.'&-]*(?: [A-Za-z0-9][A-Za-z0-9.'&-]*)*?)\\4)? is (?:hereby )?withdrawn${tail}\\.`],
+    ["revoke", `(?:this|the) ${TTL} (?:expires|will expire|shall expire|shall automatically expire|terminates|shall terminate|will terminate|lapses|shall lapse|ceases to apply|shall cease to apply|ceases to have effect|shall cease to have effect|ceases to be in force) (?:at midnight )?on (${DATE_RX})\\.`],
+    ["revoke", `(?:this|the) ${TTL} (?:shall remain in force|remains in force|applies|shall apply) until (${DATE_RX})\\.`],
+    ["revoke", `(?:the parties agree that )?(?:the )?${TTL}${DATED_RX} (?:shall|will) be (?:hereby )?(?:revoked|rescinded|terminated|cancell?ed)(?: in (?:its|their) entirety)? with effect from (${DATE_RX})\\.`],
+    ["revoke", `(?:the parties agree that )?(?:with effect from (${DATE_RX}), )?(?:the )?${TTL.replace("\\1", "\\2")}${DATED_RX} (?:is|are) (?:hereby )?(?:revoked|rescinded|terminated|cancell?ed|annulled|withdrawn)(?: in (?:its|their) entirety)?(?: and (?:shall|will) cease to have effect| and is of no (?:further )?effect)?${tail}\\.`],
+  ];
+  for (const [kind, src] of forms) {
+    const m = new RegExp(`^${src}$`, "i").exec(t);
+    if (!m) continue;
+    const dates = m.slice(1).filter((x) => typeof x === "string" && new RegExp(`^${DATE_RX}$`, "i").test(x)) as string[];
+    if (dates.some((x) => !isoOf(x))) return null;
+    if (m.slice(1).some((x) => typeof x === "string" && /[^\x00-\x7f]/.test(x) && !new RegExp(`^${DATE_RX}$`, "i").test(x))) return null;
+    // the effective date is the last date in the template that is not the title's "dated" date: read as the doc says (one effective date)
+    return { kind, date: effectiveOf(src, m) };
+  }
+  return null;
+}
+function effectiveOf(src: string, m: RegExpExecArray): string {
+  // group positions of the dated-title date: the group right after a ",? dated (" opening
+  let n = 0; const datedGroups = new Set<number>();
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === "\\") { i++; continue; }
+    if (src[i] === "(" && src[i + 1] !== "?") { n++; if (src.slice(Math.max(0, i - 7), i) === " dated ") datedGroups.add(n); }
+  }
+  const effs = m.slice(1).map((x, i) => [i + 1, x] as const).filter(([i, x]) => typeof x === "string" && !datedGroups.has(i) && new RegExp(`^${DATE_RX}$`, "i").test(x));
+  return effs.length === 1 ? isoOf(effs[0][1] as string) : effs.length ? "?" : "";
+}
+const NEG_WORDS = /\b(?:reduced|decreased|lowered|shortened|cut|diminished)\s+by\b|\b(?:shorter|less|lower|fewer)\b|\badjustment\s*\((?:decreased|reduced|lowered)\)|\breduction\b|\bdecrease\b/i;
+const POS_WORDS = /\b(?:increased|extended|raised|lengthened|augmented)\s+by\b|\b(?:longer|more|higher|greater)\b|\badjustment\s*\((?:increased|raised)\)|\bextension\b|\bincrease\b/i;
+const OPTION_WORDS = /\bor\b[^.;]*\boption\b|\boption\b[^.;]*\bor\b|\bat\s+(?:the|its|their)\s+[\w' ]{0,40}\boption\b/i;
+/** false when the fact breaks a sentence rule of #55 9edda41 */
+function sentenceRules(f: O): boolean {
+  const ev = ((list(own(f, "evidence")) ?? []).filter(plain)) as O[];
+  const chain = ((list(own(f, "chain")) ?? []).filter(plain)) as O[];
+  const item = (ref: unknown) => ev.find((x) => own(x, "ref") === ref);
+  const said = (x: O | undefined) => (x && plain(own(x, "text")) && typeof own(own(x, "text"), "text") === "string" ? String(own(own(x, "text"), "text")) : null);
+  const rawText = (v: unknown) => (plain(v) && typeof own(v, "raw") === "string" ? String(own(v, "raw")) : "");
+  if (signPhrase(rawText(own(f, "value")))) return false;
+  for (const x of ev) {
+    const w = signPhrase(rawText(own(x, "value")));
+    if (!w) continue;
+    const ops = chain.filter((st) => own(st, "change") === own(x, "ref")).map((st) => own(st, "op"));
+    if (own(x, "kind") !== "change" || ops.includes("set") || ops.includes("patch")) return false;
+    if (w === "a credit of" && own(own(f, "slot"), "signed") !== true) return false;
+  }
+  const lastOp = chain.length ? own(chain[chain.length - 1], "op") : undefined;
+  if (plain(own(f, "value")) && lastOp !== "relative" && lastOp !== "setref") {
+    for (const c of ev.filter((x) => own(x, "role") === "controlling")) {
+      const t = said(c), r = rawText(own(c, "value"));
+      if (t === null || !r) continue;
+      const lt = tidy(t).toLowerCase(), lr = tidy(r).toLowerCase();
+      if (SIGNS.some(([w, at]) => lt.includes(at === "front" ? `${w} ${lr}` : `${lr} ${w}`))) return false;
+    }
+  }
+  if (!plain(own(f, "analysis"))) return true;
+  for (const st of chain.filter((x) => own(x, "op") === "relative")) {
+    const x = item(own(st, "change")), t = said(x);
+    if (!x || !plain(own(x, "value")) || t === null) continue;
+    const r = rawText(own(x, "value")), n = t.normalize("NFKC");
+    const neg = NEG_WORDS.test(n), pos = POS_WORDS.test(n);
+    if ((neg && pos) || OPTION_WORDS.test(n)) return false;
+    const s = signOf(r);
+    if (!s) return false;
+    const fig = (s[0] === "-" ? squash(r) : s[1] === "front" ? squash(r).slice(s[0].length) : squash(r).slice(0, -s[0].length)).trim().toLowerCase();
+    if (fig && tidy(t).toLowerCase().split(fig).length > 2) return false;
+    if ((neg || pos) && negative(own(x, "value")) !== neg) return false;
+  }
+  for (const x of ev) {
+    const t = said(x);
+    if (t === null) continue;
+    const d = selfDate(t);
+    if (d === "now") { if (own(x, "signed") && own(x, "effective_from") && own(x, "effective_from") !== own(x, "signed")) return false; }
+    else if (d && (own(x, "effective_from") ?? "") !== d) return false;
+  }
+  for (const st of chain) {
+    const x = item(own(st, "change"));
+    if (!x) continue;
+    const kind = own(st, "op") === "revoke" ? "revoke" : own(st, "op") === "patch" && !hasOwn(x, "value") ? "void" : "";
+    if (!kind) continue;
+    if (kind === "revoke" && hasOwn(x, "value")) return false;
+    if (!own(st, "effective_from")) return false;
+    const got = lifecycleKind(said(x) ?? "");
+    if (!got || got.kind !== kind || got.date === "?" || (got.date && got.date !== own(st, "effective_from"))) return false;
+  }
+  return true;
 }
 const DELETES = /\b(?:delet\w*|remov\w*|struck|strike\w*|revok\w*|revocation|rescind\w*|cancel\w*|terminat\w*|no\s+longer\s+appl\w*|cease\w*\s+to\s+(?:apply|have\s+effect)|void)\b/i;
 const minus = (o: unknown, fields: string[]) => (plain(o) ? Object.fromEntries(Object.entries(o).filter(([k]) => !fields.includes(k))) : {});
@@ -183,12 +324,13 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     }
     for (const x of (docs ?? []).filter(plain) as O[]) free.push(own(x, "detail") ?? "", own(x, "path") ?? "");
     if (free.some(figureIn)) ok = false;
+    if (!sentenceRules(f)) ok = false;
     if (!ok) continue;
     out.set(ref, { shows: "open" });
     if (own(d, "presentable_current") !== true || own(vf, "presentable") !== true) continue;
     const factDocs = new Set([...ev, ...((docs ?? []).filter(plain) as O[])].map((x) => `${own(x, "source_id")}|${own(x, "source_version")}`));
     if (ctxDocs.some((x) => !docOk(x) && factDocs.has(`${own(x, "source_id")}|${own(x, "source_version")}`))) { out.set(ref, { shows: "card" }); continue; }
-    const raw = rawOk(own(f, "value")) ? text(own(own(f, "value"), "raw")) : "";
+    const raw = rawOk(own(f, "value")) && !signPhrase(text(own(own(f, "value"), "raw"))) ? text(own(own(f, "value"), "raw")) : "";
     const ctrl = ev.filter((x) => own(x, "role") === "controlling");
     if (reasons.length || !raw.trim() || !ctrl.length) { out.set(ref, { shows: "card" }); continue; }
     if (st === "deleted" && ctrl.some((x) => !DELETES.test(text(own(own(x, "text"), "text"))))) { out.set(ref, { shows: "card" }); continue; }
@@ -287,7 +429,15 @@ const pick = <T,>(r: () => number, xs: T[]) => xs[Math.floor(r() * xs.length)];
 function set(o: O, k: string, v: unknown) { if (v === undefined) delete o[k]; else o[k] = clone(v); }
 
 describe("mutation: a value is shown if and only if the decision permits it", () => {
-  const bases = [BY_STATUS.in_force, BY_STATUS.deleted, CONFIRMED, BY_STATUS.unresolved, BY_STATUS.incomplete, BY_STATUS.conflicted, BY_STATUS.superseded];
+  // a figure computed by a relative change (#55 9edda41: its raw states its sign, as its text does), dated by its own sentence
+  const CHG = REF("A1_Variation.txt", "9#c1");
+  const relFact = fact("in_force", { value: { kind: "duration", amount: "36", unit: "month", raw: "36 months" }, basis: [{ kind: "relative_change" }], evidence: [
+    ev("B0_MSA.txt", "6.1#a1", { role: "superseded", status: "superseded", value: { kind: "duration", amount: "24", unit: "month", raw: "24 months" }, superseded_by: CHG }),
+    ev("A1_Variation.txt", "9#c1", { role: "controlling", status: "in_force", kind: "change", effective_from: "2023-02-01", signed: "2023-01-15",
+      value: { kind: "duration", amount: "12", unit: "month", raw: "plus 12 months" }, text: { start: 1, end: 80, text: "With effect from 1 February 2023 the term is extended by 12 months." } })],
+    chain: [{ change: CHG, op: "relative", condition_state: "n/a", verification: "verified_rule", effective_from: "2023-02-01" }] });
+  const RELATIVE: [O, O] = [relFact, decideFor(relFact)];
+  const bases = [BY_STATUS.in_force, BY_STATUS.deleted, CONFIRMED, BY_STATUS.unresolved, BY_STATUS.incomplete, BY_STATUS.conflicted, BY_STATUS.superseded, RELATIVE, RELATIVE];
   it("3,000 seeded mutations over envelopes, decisions, entries, context facts, records and quoted lines", () => {
     const r = rng(20261207);
     let permitted = 0, withheldCount = 0;
@@ -327,6 +477,25 @@ describe("mutation: a value is shown if and only if the decision permits it", ()
           else if (k === "evidence" && Array.isArray(f.evidence) && f.evidence.length && plain(f.evidence[0]))
             set(f.evidence[0] as O, pick(r, ["role", "status", "extractor", "verification", "confirmation", "value", "source_version", "ref"]), pick(r, JUNK));
           else set(f, k, pick(r, JUNK));
+        } else if (w < 0.66 && plain(f) && Array.isArray(f.evidence) && f.evidence.some((x) => plain(x) && plain((x as O).text))) {  // what a sentence says
+          const items = (f.evidence as unknown[]).filter((x) => plain(x) && plain((x as O).text)) as O[];
+          const x = pick(r, items);
+          const which = Math.floor(r() * 7);
+          if (which === 0 && plain(x.value)) set(x.value as O, "raw", pick(r, ["12 months", "minus 12 months", "12 months adjustment (decreased)", "-12 months", "plus 12 months"]));
+          else if (which === 1) set(x.text as O, "text", pick(r, ["The term is shortened by 12 months.", "The term is extended by 12 months or 6 months, at the Customer's option.",
+            "Extended by 12 months; 12 months is the extension.", "With effect from 1 March 2023 the term is extended by 12 months.", "With immediate effect the term is extended by 12 months.",
+            "As of 1 February 2023 and with effect from 1 March 2023 it is extended by 12 months.", "The term is extended by 12 months."]));
+          else if (which === 2) set(x, "effective_from", pick(r, ["2023-02-01", "2023-03-01", "", "2023-01-15"]));
+          else if (which === 3) set(x, "signed", pick(r, ["2023-01-15", "2023-02-01", ""]));
+          else if (which === 4 && Array.isArray(f.chain) && plain((f.chain as unknown[])[0])) set((f.chain as O[])[0], "op", pick(r, ["set", "relative", "patch", "revoke"]));
+          else if (which === 5) {                                                           // a lifecycle step, its sentence well formed or not
+            const rev = ev("A2_Revocation.txt", "1#c1", { role: "context", status: "not_stated", kind: "change", effective_from: pick(r, ["2024-03-01", ""]),
+              text: { start: 1, end: 90, text: pick(r, ["The First Variation is hereby revoked with effect from 1 March 2024.", "The Variation shall no longer apply.",
+                "The First Variation is not revoked with effect from 1 March 2024.", "The First Variation is hereby revoked with effect from 1 April 2024."]) } });
+            (f.evidence as O[]).push(rev);
+            if (Array.isArray(f.chain)) (f.chain as O[]).push({ change: rev.ref, op: "revoke", condition_state: "n/a", verification: "verified_rule", target: "x",
+              ...(r() < 0.8 ? { effective_from: "2024-03-01" } : {}) });
+          } else if (plain(f.value)) set(f.value as O, "raw", pick(r, ["plus 36 months", "36 months", "36 month"]));
         } else if (w < 0.7) {                                                               // a record
           const e = evs.length ? pick(r, evs) : undefined;
           const rec: O = { slot_ref: r() < 0.8 ? SLOT_REF : "x", candidate_ref: e ? String(e.ref) : "y", decision: "confirm", person: "p",
