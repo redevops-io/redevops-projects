@@ -7,8 +7,10 @@
 // list of keys and indexes. `requires: "source"` cases need the document text (Context Runtime's source verifier) and are skipped here.
 //
 // loadCases(json) gives every case in the shape src/test/conformance.test.tsx renders:
-// { name, reply: { text, resolution }, options, expect: { withheld_all, facts: { <fact_ref>: { presentable, value? } }, unbound } }
-// where value is the figure's display text (the value wire's raw), compared exactly.
+// { name, reply: { text, resolution, verdict }, options, expect: { withheld_all, facts: { <fact_ref>: { presentable, value? } }, unbound },
+//   verdict }
+// where value is the figure's display text (the value wire's raw), compared exactly, and verdict is the reference validator's own verdict
+// (runtime-contracts present(), as agentic-os attaches it to a reply), also attached to reply.verdict.
 
 type O = Record<string, unknown>;
 type Op = { op: "replace" | "remove" | "add"; path: (string | number)[]; value?: unknown };
@@ -18,6 +20,8 @@ export type PackCase = {
   reply: O;
   options: O;
   expect: { withheld_all: string | null; facts: Record<string, { presentable: boolean; value?: string }>; unbound: O[] };
+  /** runtime-contracts present()'s own verdict at the pack's contract head: { withheld_all, facts: { <fact_ref>: { presentable, reasons, resolution_version } } } */
+  verdict: O | null;
 };
 
 const PACK_SCHEMA = "aos.conformance.fixture-pack/v1";
@@ -82,8 +86,11 @@ export function loadCases(json?: unknown): PackCase[] {
         if (ref) facts[ref] = { presentable: false };
       }
     }
-    out.push({ name: String(c.id), category: String(c.category), reply: { text: "From your documents.", resolution: response },
-      options: (c.options as O) ?? {}, expect: { withheld_all: (exp.withheld_all as string | null) ?? null, facts, unbound: (exp.unbound as O[]) ?? [] } });
+    const verdict = isObj(c.verdict) ? (c.verdict as O) : null;
+    const reply: O = { text: "From your documents.", resolution: response };
+    if (verdict) reply.verdict = clone(verdict);
+    out.push({ name: String(c.id), category: String(c.category), reply, options: (c.options as O) ?? {},
+      expect: { withheld_all: (exp.withheld_all as string | null) ?? null, facts, unbound: (exp.unbound as O[]) ?? [] }, verdict });
   }
   return out;
 }

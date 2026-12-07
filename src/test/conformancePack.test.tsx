@@ -8,9 +8,10 @@ import manifest from "./conformance/MANIFEST.json";
 import fixturesText from "./conformance/fixtures.json?raw";
 import generatedText from "./conformance/generated.json?raw";
 
-// The shared fact-resolution conformance pack, rendered as full answers: a figure shows a current value for exactly the facts the pack
-// marks presentable, with exactly the pack's display text, and nothing current anywhere else. (src/test/conformance.test.tsx also runs
-// every case against its own independent oracle.)
+// The shared fact-resolution conformance pack, rendered as full answers with the reference validator's verdict attached (as agentic-os
+// attaches present()'s verdict to a reply): a figure shows a current value for exactly the facts the pack marks presentable, with exactly
+// the pack's display text, and nothing current anywhere else. Without a verdict nothing is shown. (src/test/conformance.test.tsx also
+// runs every case against its own independent oracle.)
 afterEach(cleanup);
 
 const FIX = loadCases(fixtures);
@@ -51,6 +52,24 @@ describe("positive floor: the valid figures are shown, exactly", () => {
   const rows = FIX.filter((c) => c.category === "positive").map((c) => [c.name, c] as const);
   it.each(rows)("%s", (_n, c) => {
     expect([...shown(c).entries()].sort()).toEqual([...want(c).entries()].sort());
+  });
+});
+
+describe("without the server's verdict nothing is shown", () => {
+  const rows = FIX.filter((c) => c.category === "positive").map((c) => [c.name, c] as const);
+  it.each(rows)("%s", (_n, c) => {
+    const { verdict: _v, ...reply } = c.reply;
+    expect(shown({ ...c, reply }).size).toBe(0);
+  });
+});
+
+describe("the reference verdict agrees with the rule", () => {
+  it("on every curated case", () => {
+    for (const c of FIX) {
+      const v = c.verdict as { withheld_all: string | null; facts: Record<string, { presentable: boolean }> } | null;
+      expect(v).not.toBeNull();
+      for (const [ref, e] of Object.entries(c.expect.facts)) expect([c.name, ref, v!.withheld_all === null && v!.facts[ref]?.presentable === true]).toEqual([c.name, ref, e.presentable]);
+    }
   });
 });
 
