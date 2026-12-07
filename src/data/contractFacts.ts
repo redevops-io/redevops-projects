@@ -1,25 +1,24 @@
 // THE adapter from the server's contract-fact decisions to what the screens draw. Nothing else in the UI reads a fact.
 //
+// ONE VIEW MODEL PER FIGURE. `buildViews(reply, records)` derives, per figure, everything any part of the screen draws: the card, the
+// evidence list, every quoted line's label and text (`lines`), and the confirmation records shown with it. The card and the citations
+// render from the same view, so they cannot disagree.
+//
 // AUTHORITY (owner directive 2026-12-06, "authoritative resolution"): the server sends an `aos.resolution-response/v1` envelope with
-// ONE validated `aos.fact-decision/v1` per contractual fact. This screen renders ONLY from those decisions:
+// ONE validated `aos.fact-decision/v1` per figure (runtime-contracts #55 `runtime_contracts.graph.decision`). A value is shown only
+// when the decision says `presentable_current === true` AND the decision checks out against its own fact the way the server's
+// `presentable_value(decision, fact)` checks it (`check_decision`): same fact ref, as-of and snapshot; same status; analysis_complete
+// equal to the fact's analysis; the decision's value equal to the fact's value in full (raw text included); the reasons the fact
+// gives; citations labelled with their evidence's status; candidate and history entries carrying their evidence's value; the
+// confirmation set equal to the fact's; the documents covered. The value shown is the FACT's value, after those checks.
+// The screen never promotes: anything missing, malformed, unsupported or contradictory withholds that figure (or, for the envelope,
+// every figure); records can only withhold; quoted lines never show server text.
 //
-// * the current-value cell is filled only when a well-formed decision of a supported version says `presentable_current === true`
-//   (and the second-line checks below agree); the UI never promotes evidence to current itself;
-// * citations, line labels, candidates and confirmations are bound to a decision by fact ref AND resolution_version; one that matches
-//   no decision of the answer is shown as unbound, never as current;
-// * history is shown as history;
-// * an unsupported version, or a missing or malformed decision, fails closed: a figure the answer's resolved context names without a
-//   decision is withheld ("no validated decision"), never shown from its evidence.
-//
-// Second line of defence (never a promotion): presentable is re-derived here from status, analysis_complete and contract_version; a
-// decision whose wire flag disagrees, whose value is present when it may not be (or absent when it must be), or that carries reasons, is
-// refused; a slot given twice is withheld; an unsupported or missing contract version withholds everything.
-//
-// Shape: ~/qualification FACTDECISION_SHAPE 2026-12-06 (runtime-contracts #55 `runtime_contracts.graph.decision`, produced by
-// context-runtime #117, validated by agentic-os with `validate_resolved.present` before it is sent). Types: src/data/decisionWire.ts.
-// TODO(#55/P3a): the field of the reply that carries the envelope is not published; `envelopeOf` is the only place to align.
+// Shape: the FactDecision shape of 2026-12-06 (runtime-contracts #55). Types: src/data/decisionWire.ts.
+// TODO(#55/P3a): the reply field that carries the envelope (`envelopeOf`), the line fields P3a sends (`ref`, `fact_ref`,
+// `resolution_version`), and the confirmation record of the P3a endpoint (`ConfirmationRecord`).
 import renderingFile from "./rendering.v0.3.19.json";
-import { CONTRACT_VERSION, DECISION_SCHEMA, ENVELOPE_SCHEMA, type DecisionEntry } from "./decisionWire";
+import { CONTRACT_VERSION, DECISION_SCHEMA, ENVELOPE_SCHEMA } from "./decisionWire";
 
 export type FactStatus = "in_force" | "deleted" | "superseded" | "conditional" | "conflicted" | "unresolved" | "incomplete" | "not_stated";
 export const STATUSES: FactStatus[] = ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"];
@@ -77,22 +76,43 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const strs = (v: unknown): string[] => arr(v).filter((x): x is string => typeof x === "string");
 const objs = (v: unknown): Obj[] => arr(v).filter(isObj);
+const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+/** a field of a wire object, read as an OWN property only (never `__proto__`, `constructor` or anything inherited) */
+const get = (o: unknown, k: string): unknown => (isObj(o) && has(o, k) ? o[k] : undefined);
 const isStatus = (s: string): s is FactStatus => (STATUSES as string[]).includes(s);
 const HEX64 = /^[0-9a-f]{64}$/;
+const VALUE_STATUSES = new Set(["in_force", "deleted"]);
+const MAX_DEPTH = 32;
 
-/** Words for the consumer reason classes and the extra decision reason of the FactDecision shape. */
+/** A canonical, depth-bounded JSON key of a wire value (sorted keys); null when it is too deep or not plain JSON. */
+export function canon(v: unknown, depth = 0): string | null {
+  if (depth > MAX_DEPTH) return null;
+  if (v === null || typeof v === "boolean" || typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") return Number.isFinite(v) ? JSON.stringify(v) : null;
+  if (Array.isArray(v)) { const parts = v.map((x) => canon(x, depth + 1)); return parts.some((x) => x === null) ? null : `[${parts.join(",")}]`; }
+  if (isObj(v)) {
+    const keys = Object.keys(v).sort();
+    const parts = keys.map((k) => { const c = canon(v[k], depth + 1); return c === null ? null : `${JSON.stringify(k)}:${c}`; });
+    return parts.some((x) => x === null) ? null : `{${parts.join(",")}}`;
+  }
+  return null;
+}
+
+const lookup = (table: Record<string, string>, k: string) => (has(table, k) ? table[k] : undefined);
+/** Words for the consumer reason classes of the FactDecision shape, and the decision reason no_analysis. */
 export const CLASS_WORDS: Record<string, string> = {
   malformed: "its record is malformed",
   unsupported_version: "it is in a version of the contract this app cannot read",
-  contradictory_status: "its decision contradicts itself",
+  contradictory_status: "its decision does not match the figure it is about",
   duplicate_slot: "the answer gives this figure more than once",
   stale_confirmation: "a confirmation it rests on no longer applies",
   confirmation_mismatch: "a confirmation it rests on does not match it",
+  unconfirmed_model: "it rests on a model's proposal without a recorded confirmation by a person",
   conflict: "documents change this differently and nothing in them says which prevails",
   no_analysis: "the reading of this contract was not reported",
   no_decision: "no validated decision was given for this figure",
 };
-export const reasonWords = (r: string) => REASON_WORDS[r] ?? UNCERTAINTY_WORDS[r] ?? CLASS_WORDS[r] ?? r;
+export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCERTAINTY_WORDS, r) ?? lookup(CLASS_WORDS, r) ?? "a reason this app does not know";
 
 /** A recorded decision about a model's proposal, as the confirmation endpoint returns it (TODO(P3a): its final record). */
 export interface ConfirmationRecord {
@@ -100,79 +120,83 @@ export interface ConfirmationRecord {
   reason?: string; value?: string; file?: string; resolution_version?: string;
 }
 
-// ── what the screens draw ────────────────────────────────────────────────────────────────────────────────────────────────
-export interface Candidate {
-  ref: string; value: string; file: string; label: string;
-  /** a model proposed it and no person has confirmed it (from the context's evidence for this ref) */
-  model: boolean; modelName: string;
-  /** the sentence, exactly as the document has it, when the answer quotes it */
-  sentence: string;
-}
-export interface HistoryItem { ref: string; value: string; file: string; label: string }
-export interface Unbound { kind: string; ref: string; label: string }
+// ── the view model ───────────────────────────────────────────────────────────────────────────────────────────────────────
+export interface Candidate { ref: string; value: string; file: string; model: boolean; modelName: string; sentence: string }
+export interface HistoryItem { ref: string; value: string; file: string }
+export interface Unbound { kind: string; ref: string }
 export interface DocumentReasons { file: string; reasons: string[]; unresolved: number; pending: number; detail: string; complete: boolean }
 export interface Analysis { complete: boolean; reasons: string[]; documents: DocumentReasons[]; unresolved: number; pending: number }
 export interface Confirmed { person: string; at: string }
+export type LineShown = FactStatus | "unreadable" | "unbound" | "history" | "context";
+export interface LineView { status: LineShown; text: string }
 export interface FactView {
   key: string;
-  /** the fact ref and the resolution version every citation, candidate and confirmation of it is bound to */
   slotRef: string; resolutionVersion: string;
   label: string; status: FactStatus; asOf: string;
   badge: { words: string; glyph: string };
   meaning: string;
-  /** set ONLY from a decision that permits it, after the second-line checks */
+  /** set ONLY when the decision permits it and checks out against its fact; the value is the fact's own */
   current: { value: string; from: string } | null;
+  /** refs the current value rests on (the controlling evidence) */
   basisRefs: string[];
-  /** cited evidence of this decision, with its label */
-  cited: { ref: string; file: string; label: string }[];
-  /** earlier statements: "not currently applicable", never current */
+  /** the decision's citations, labelled for THIS view: a value label only beside a current value, else "historical" */
+  cited: { ref: string; file: string; shown: string }[];
   superseded: HistoryItem[];
   candidates: Candidate[];
-  /** entries that name another fact or version: shown as unbound */
   unbound: Unbound[];
   reasons: string[];
   analysis: Analysis | null;
   withheldBecause: string[];
   confirmedBy: Confirmed[];
+  /** records bound to this figure (fact ref, resolution version, candidate or basis ref, value), and invalidations that withheld it */
+  records: ConfirmationRecord[];
   awaitingConfirmation: boolean;
   unreadable: boolean;
+  /** every quoted line's label and text, by evidence ref (citations, candidates, history); anything else is unbound */
+  lines: Record<string, LineView>;
 }
 export const UNREADABLE_BADGE = { words: "Could not be read", glyph: "!" };
 
-/** `reg:<registration>/<path>@<sha>#...`, `<path>#c<a>-<b>` or a path -> the file name */
 export function fileOf(ref: string): string {
   let l = str(ref);
   if (l.startsWith("reg:")) l = l.slice(4).split("@")[0].split("/").slice(1).join("/");
   else if (l.includes("#c")) l = l.slice(0, l.lastIndexOf("#c"));
   return l.split("/").pop() ?? l;
 }
-const valueWords = (v: unknown) => { const o = obj(v); return str(o.raw) || (o.kind === "none" ? "none" : ""); };
+/** A value's words: its raw text, which must be a non-empty string (no fallback). */
+const rawOf = (v: unknown): string => { const r = get(v, "raw"); return typeof r === "string" && r.trim() ? r : ""; };
 
 export function personWords(p: string): string { return p === "local-owner" ? "you" : str(p); }
 export const dateWords = (at: string) => str(at).slice(0, 10);
-
 function fill(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (_, k: string) => values[k] || `(${k.replace(/_/g, " ")} not stated)`);
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => (has(values, k) && values[k]) || `(${k.replace(/_/g, " ")} not stated)`);
 }
 
 function docReasons(d: Obj): DocumentReasons {
-  const reasons = strs(d.reasons);
-  return { file: str(d.path) ? fileOf(str(d.path)) : str(d.source_id), reasons,
-    complete: d.complete === true && Array.isArray(d.reasons) && arr(d.reasons).length === 0,
-    unresolved: Number(d.unresolved_candidates) || 0, pending: Number(d.pending_confirmations) || 0, detail: str(d.detail) };
+  const reasons = strs(get(d, "reasons"));
+  return { file: str(get(d, "path")) ? fileOf(str(get(d, "path"))) : str(get(d, "source_id")), reasons,
+    complete: get(d, "complete") === true && Array.isArray(get(d, "reasons")) && arr(get(d, "reasons")).length === 0,
+    unresolved: Number(get(d, "unresolved_candidates")) || 0, pending: Number(get(d, "pending_confirmations")) || 0, detail: str(get(d, "detail")) };
 }
 function analysisOf(a: unknown): Analysis | null {
   if (!isObj(a)) return null;
-  const docs = arr(a.documents).map((d) => (isObj(d) ? docReasons(d) : { file: "", reasons: [], complete: false, unresolved: 0, pending: 0, detail: "" }));
-  const reasons = strs(a.reasons);
-  const complete = a.complete === true && Array.isArray(a.reasons) && arr(a.reasons).length === 0 && Array.isArray(a.documents) && docs.length > 0 && docs.every((d) => d.complete);
+  const docs = arr(get(a, "documents")).map((d) => (isObj(d) ? docReasons(d) : { file: "", reasons: [], complete: false, unresolved: 0, pending: 0, detail: "" }));
+  const reasons = strs(get(a, "reasons"));
+  const complete = get(a, "complete") === true && Array.isArray(get(a, "reasons")) && arr(get(a, "reasons")).length === 0
+    && Array.isArray(get(a, "documents")) && docs.length > 0 && docs.every((d) => d.complete);
   return { complete, reasons, documents: docs, unresolved: docs.reduce((n, d) => n + d.unresolved, 0), pending: docs.reduce((n, d) => n + d.pending, 0) };
+}
+/** The reasons a fact gives (check_decision's derived_reasons): analysis reasons, uncertainty, and no_analysis without an analysis. */
+function derivedReasons(f: Obj, a: Analysis | null): string[] {
+  const rs = new Set<string>(strs(get(f, "uncertainty")));
+  if (a === null) rs.add("no_analysis"); else { a.reasons.forEach((r) => rs.add(r)); a.documents.forEach((d) => d.reasons.forEach((r) => rs.add(r))); }
+  return [...rs].sort();
 }
 
 function blank(key: string, label: string, slotRef: string, rv: string): FactView {
   return { key, slotRef, resolutionVersion: rv, label: label || "A contract figure", status: "incomplete", asOf: "", badge: BADGE.incomplete, meaning: "",
     current: null, basisRefs: [], cited: [], superseded: [], candidates: [], unbound: [], reasons: [], analysis: null, withheldBecause: [], confirmedBy: [],
-    awaitingConfirmation: false, unreadable: false };
+    records: [], awaitingConfirmation: false, unreadable: false, lines: {} };
 }
 function unreadable(key: string, label: string, slotRef: string, cls: string, rv = ""): FactView {
   return { ...blank(key, label, slotRef, rv), badge: UNREADABLE_BADGE, meaning: `could not be read, so no value is given: ${reasonWords(cls)}`, withheldBecause: [reasonWords(cls)], unreadable: true };
@@ -182,196 +206,249 @@ function withheld(key: string, label: string, slotRef: string, cls: string, rv =
   return { ...blank(key, label, slotRef, rv), meaning: fill(RENDERING.incomplete.label, { reason: why }), withheldBecause: [why] };
 }
 
-/** The decision's own entries, split into those bound to it (its fact ref and version) and the unbound ones. */
-function entries(list: unknown, ref: string, rv: string, kind: string): { bound: DecisionEntry[]; unbound: Unbound[] } {
-  const bound: DecisionEntry[] = [], unbound: Unbound[] = [];
-  for (const e of arr(list)) {
-    if (!isObj(e)) { unbound.push({ kind, ref: "", label: "malformed" }); continue; }
-    if (e.fact_ref === ref && e.resolution_version === rv && (e.kind === undefined || e.kind === kind) && str(e.ref)) bound.push(e as unknown as DecisionEntry);
-    else unbound.push({ kind, ref: str(e.ref), label: str(e.label) });
+const ENTRY_KINDS: Record<string, string> = { citations: "citation", candidates: "candidate", history: "history", confirmations: "confirmation" };
+/** A decision's list, split into entries bound to it (its fact ref, its version, the list's kind, a ref) and unbound ones. */
+function entries(d: Obj, list: string, ref: string, rv: string): { bound: Obj[]; unbound: Unbound[] } {
+  const kind = ENTRY_KINDS[list];
+  const bound: Obj[] = [], unbound: Unbound[] = [];
+  for (const e of arr(get(d, list))) {
+    if (isObj(e) && get(e, "fact_ref") === ref && get(e, "resolution_version") === rv && get(e, "kind") === kind && str(get(e, "ref"))) bound.push(e);
+    else unbound.push({ kind, ref: str(get(e, "ref")) });
   }
   return { bound, unbound };
 }
 
-/** One decision, read against the context fact it is about (``fact``: for its label, analysis and evidence labels only). */
-export function readDecision(raw: unknown, fact: Obj | null, quoted: QuotedClause[] = [], key = "d0"): FactView {
-  const label = str(obj(obj(fact).slot).label);
-  if (!isObj(raw)) return unreadable(key, label, "", "malformed");
-  const d = raw;
-  const ref = str(d.fact_ref), rv = str(d.resolution_version);
+/** check_decision, mirrored: does this decision follow from its fact? (Empty: yes.) Any answer but yes withholds the figure. */
+function mismatch(d: Obj, f: Obj, a: Analysis | null, slotRef: string, lists: Record<string, Obj[]>): string {
+  if (get(d, "fact_ref") !== slotRef || get(d, "as_of") !== get(f, "as_of") || get(d, "snapshot_id") !== get(f, "snapshot_id")) return "contradictory_status";
+  if (get(d, "status") !== get(f, "status")) return "contradictory_status";
+  if (get(d, "analysis_complete") !== (a !== null && a.complete)) return "contradictory_status";
+  const fv = get(f, "value");
+  if (get(d, "presentable_current") === true) {
+    const dk = canon(get(d, "value")), fk = canon(fv);
+    if (!isObj(get(d, "value")) || dk === null || dk !== fk) return "contradictory_status";
+  } else if (has(d, "value")) return "contradictory_status";
+  if (strs(get(d, "reasons")).join("\u0000") !== derivedReasons(f, a).join("\u0000") || arr(get(d, "reasons")).length !== strs(get(d, "reasons")).length) return "contradictory_status";
+  const ev = objs(get(f, "evidence"));
+  const firstOf = new Map<string, Obj>(); for (const e of ev) { const r = str(get(e, "ref")); if (r && !firstOf.has(r)) firstOf.set(r, e); }
+  for (const c of lists.citations) { const e = firstOf.get(str(get(c, "ref"))); if (!e || get(c, "label") !== get(e, "status")) return "contradictory_status"; }
+  for (const name of ["candidates", "history"]) for (const c of lists[name]) {
+    const items = ev.filter((e) => get(e, "ref") === get(c, "ref"));
+    if (!items.length) return "contradictory_status";
+    const ck = canon(get(c, "value") ?? null);
+    if (ck === null || !items.some((e) => canon(get(e, "value") ?? null) === ck)) return "contradictory_status";
+    if (name === "history" && get(c, "label") !== "not_currently_applicable") return "contradictory_status";
+    if (name === "history" && get(d, "presentable_current") === true && items.some((e) => get(e, "role") === "controlling")) return "contradictory_status";
+  }
+  const bindings = new Set(ev.map((e) => get(get(e, "confirmation"), "binding")).filter((b): b is string => typeof b === "string"));
+  const inputs = get(d, "inputs");
+  const inConf = strs(get(inputs, "confirmations"));
+  if (bindings.size !== new Set(inConf).size || [...bindings].some((b) => !inConf.includes(b))) return "confirmation_mismatch";
+  const docs = new Set(strs(get(inputs, "documents")));
+  if (ev.some((e) => !docs.has(str(get(e, "source_version"))))) return "contradictory_status";
+  const fa = get(f, "analysis");
+  if (isObj(fa)) {
+    if (get(inputs, "verifier_version") !== get(fa, "verifier_version")) return "contradictory_status";
+    if (objs(get(fa, "documents")).some((x) => !docs.has(str(get(x, "source_version"))))) return "contradictory_status";
+  }
+  return "";
+}
+
+/** One figure's view, from its decision and its fact. */
+function viewOf(d: unknown, f: Obj | null, quoted: QuotedClause[], key: string): FactView {
+  const label = str(get(get(f, "slot"), "label"));
+  if (!isObj(d)) return unreadable(key, label, "", "malformed");
+  const ref = str(get(d, "fact_ref")), rv = str(get(d, "resolution_version"));
   if (!ref || !HEX64.test(rv)) return unreadable(key, label, ref, "malformed", rv);
-  if (d.schema !== DECISION_SCHEMA || d.contract_version !== CONTRACT_VERSION) return withheld(key, label, ref, "unsupported_version", rv);
-  if (!isStatus(str(d.status)) || typeof d.analysis_complete !== "boolean" || typeof d.presentable_current !== "boolean"
-      || !Array.isArray(d.reasons) || !Array.isArray(d.citations) || !Array.isArray(d.candidates) || !Array.isArray(d.history) || !Array.isArray(d.confirmations))
+  if (get(d, "schema") !== DECISION_SCHEMA || get(d, "contract_version") !== CONTRACT_VERSION) return withheld(key, label, ref, "unsupported_version", rv);
+  if (!f) return unreadable(key, label, ref, "malformed", rv);
+  const status = str(get(d, "status"));
+  if (!isStatus(status) || typeof get(d, "analysis_complete") !== "boolean" || typeof get(d, "presentable_current") !== "boolean"
+      || ["reasons", "citations", "candidates", "history", "confirmations"].some((k) => !Array.isArray(get(d, k))) || !isObj(get(d, "inputs")))
     return unreadable(key, label, ref, "malformed", rv);
-  const status = d.status as FactStatus;
-  // second line: re-derive presentable; a wire flag that disagrees, or a value where none may be (or none where one must be), is refused
-  const derived = RENDERING[status].may_present_value_as_current && d.analysis_complete === true;
-  if (derived !== d.presentable_current) return unreadable(key, label, ref, "contradictory_status", rv);
-  if (d.presentable_current === true ? !isObj(d.value) : "value" in d) return unreadable(key, label, ref, "contradictory_status", rv);
-  const reasons = strs(d.reasons);
-  if (d.presentable_current === true && reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
-  // confirmations listed by the decision are exactly its inputs' confirmations
-  const inputs = obj(d.inputs);
-  // (entries bound to another fact or version are unbound: shown as such, never withholding the figure, never counted)
-  const conf = entries(d.confirmations, ref, rv, "confirmation");
-  const inputConf = strs(inputs.confirmations).slice().sort();
-  const listed = conf.bound.map((e) => str(e.ref)).sort();
-  if (listed.join("\u0000") !== inputConf.join("\u0000")) return unreadable(key, label, ref, "confirmation_mismatch", rv);
-
-  const ev = objs(obj(fact).evidence);
-  const evOf = (r: string) => ev.find((e) => e.ref === r);
-  // second line: a presentable value whose cited controlling evidence is a model's proposal no person confirmed is refused
-  if (d.presentable_current === true && arr(d.citations).some((c) => { const e = evOf(str(obj(c).ref));
-    return e !== undefined && obj(e.extractor).kind === "model" && e.verification !== "verified_human"; }))
-    return unreadable(key, label, ref, "contradictory_status", rv);
+  // presentable is derived, never free
+  if ((VALUE_STATUSES.has(status) && get(d, "analysis_complete") === true) !== get(d, "presentable_current")) return unreadable(key, label, ref, "contradictory_status", rv);
+  const lists = { citations: entries(d, "citations", ref, rv), candidates: entries(d, "candidates", ref, rv), history: entries(d, "history", ref, rv),
+    confirmations: entries(d, "confirmations", ref, rv) };
+  const bound = { citations: lists.citations.bound, candidates: lists.candidates.bound, history: lists.history.bound, confirmations: lists.confirmations.bound };
+  const analysis = analysisOf(get(f, "analysis"));
+  const why = mismatch(d, f, analysis, ref, bound);
+  if (why) return unreadable(key, label, ref, why, rv);
+  const ev = objs(get(f, "evidence"));
+  const inConf = new Set(strs(get(get(d, "inputs"), "confirmations")));
+  const controlling = ev.filter((e) => get(e, "role") === "controlling");
+  let current: FactView["current"] = null;
+  let confirmedBy: Confirmed[] = [];
+  const reasons = strs(get(d, "reasons"));
+  if (get(d, "presentable_current") === true) {
+    // a value status carries no uncertainty and no reason (the contract refuses an in-force fact with one): withhold
+    if (reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
+    const value = rawOf(get(f, "value"));
+    if (!value) return unreadable(key, label, ref, "malformed", rv);                                             // no "none" fallback
+    if (!controlling.length) return unreadable(key, label, ref, "contradictory_status", rv);
+    // a model-made controlling item needs an applied confirmation by a named person at a stated time
+    for (const e of controlling) {
+      if (get(get(e, "extractor"), "kind") !== "model") continue;
+      const c = get(e, "confirmation");
+      if (get(e, "verification") !== "verified_human" || !isObj(c) || !inConf.has(str(get(c, "binding"))) || !str(get(c, "person")) || !str(get(c, "at")))
+        return withheld(key, label, ref, "unconfirmed_model", rv);
+      confirmedBy.push({ person: str(get(c, "person")), at: str(get(c, "at")) });
+    }
+    const main = controlling[controlling.length - 1];
+    current = { value, from: fileOf(str(get(get(main, "span"), "locator")) || str(get(main, "ref"))) };
+  }
+  const shown: FactStatus = current ? (status as FactStatus) : VALUE_STATUSES.has(status) ? "incomplete" : (status as FactStatus);
   const lower = label.toLowerCase();
-  const cand = entries(d.candidates, ref, rv, "candidate");
-  const hist = entries(d.history, ref, rv, "history");
-  const cit = entries(d.citations, ref, rv, "citation");
-  // second line (runtime-contracts #55 at 45522fe1): history is always "not currently applicable"; a citation's label is its
-  // evidence item's status
-  if (hist.bound.some((h) => h.label !== "not_currently_applicable")) return unreadable(key, label, ref, "contradictory_status", rv);
-  if (cit.bound.some((c) => { const e = evOf(str(c.ref)); return !isStatus(str(c.label)) || (e !== undefined && e.status !== c.label); }))
-    return unreadable(key, label, ref, "contradictory_status", rv);
-  const candidates: Candidate[] = cand.bound.map((c) => {
-    const e = obj(evOf(str(c.ref)));
-    const x = obj(e.extractor);
-    const model = x.kind === "model" && e.verification === "proposed";
-    const file = fileOf(str(c.ref));
+  const evOf = (r: string) => ev.find((e) => get(e, "ref") === r);
+  const candidates: Candidate[] = bound.candidates.map((c) => {
+    const e = obj(evOf(str(get(c, "ref"))));
+    const x = get(e, "extractor");
+    const model = get(x, "kind") === "model" && get(e, "verification") === "proposed";
+    const file = fileOf(str(get(c, "ref")));
     const q = quoted.find((qc) => qc.file === file && qc.slots.includes(lower));
-    return { ref: str(c.ref), value: valueWords(c.value), file, label: str(c.label), model, modelName: model ? `${str(x.id)} ${str(x.version)}`.trim() : "", sentence: q?.text ?? "" };
+    return { ref: str(get(c, "ref")), value: rawOf(get(c, "value")), file, model, modelName: model ? `${str(get(x, "id"))} ${str(get(x, "version"))}`.trim() : "", sentence: q?.text ?? "" };
   });
-  const history: HistoryItem[] = hist.bound.map((h) => ({ ref: str(h.ref), value: valueWords(h.value), file: fileOf(str(h.ref)), label: str(h.label) }));
-  const cited = cit.bound.map((c) => ({ ref: str(c.ref), file: fileOf(str(c.ref)), label: str(c.label) }));
-  const analysis = analysisOf(obj(fact).analysis);
-  const current = d.presentable_current === true ? { value: valueWords(d.value) || "none",
-    from: fileOf(str(cited.find((c) => c.label === status)?.ref ?? cited[0]?.ref ?? "")) } : null;
-  const shown: FactStatus = current ? status : RENDERING[status].may_present_value_as_current ? "incomplete" : status;
-  const why = reasons.map(reasonWords);
-  if (!current && RENDERING[status].may_present_value_as_current && !why.length) why.push("the decision does not permit showing a value");
-  const meaning = fill(RENDERING[shown].label, {
-    as_of: str(d.as_of), value: current?.value ?? "", controlling: current?.from ?? "", effective_from: str(evOf(cited[0]?.ref ?? "")?.effective_from),
-    superseded_by: "", new: candidates.find((c) => c.value)?.value ?? "", condition: "its condition", source: candidates[0]?.file ?? "",
-    reason: why[0] ?? "",
+  const history: HistoryItem[] = bound.history.map((h) => ({ ref: str(get(h, "ref")), value: rawOf(get(h, "value")), file: fileOf(str(get(h, "ref"))) }));
+  const cited = bound.citations.map((c) => {
+    const l = str(get(c, "label"));
+    return { ref: str(get(c, "ref")), file: fileOf(str(get(c, "ref"))), shown: current ? l : VALUE_STATUSES.has(l) ? "historical" : l };
   });
-  // who confirmed what the value rests on: the evidence records whose binding is among the decision's applied confirmations
-  const bindings = new Set(inputConf);
-  const confirmedBy = current ? ev.filter((e) => e.verification === "verified_human" && isObj(e.confirmation) && bindings.has(str(e.confirmation.binding)))
-    .map((e) => ({ person: str(obj(e.confirmation).person), at: str(obj(e.confirmation).at) })).filter((c) => c.person && c.at) : [];
+  const whyWords = reasons.map(reasonWords);
+  if (!current && VALUE_STATUSES.has(status) && !whyWords.length) whyWords.push("the decision does not permit showing a value");
   const queuedOnly = reasons.length > 0 && reasons.every((r) => r === "unconfirmed" || r === "proposed_only");
-  return { key, slotRef: ref, resolutionVersion: rv, label: label || "A contract figure", status: shown, asOf: str(d.as_of), badge: BADGE[shown], meaning, current,
-    basisRefs: current ? cited.map((c) => c.ref) : [], cited, superseded: history,
-    candidates: shown === "incomplete" && !queuedOnly ? [] : candidates, unbound: [...cand.unbound, ...hist.unbound, ...cit.unbound, ...conf.unbound],
-    reasons, analysis, withheldBecause: shown === "incomplete" ? why : [], confirmedBy,
-    awaitingConfirmation: !current && candidates.some((c) => c.model), unreadable: false };
+  const showCands = shown !== "incomplete" || queuedOnly;
+  const view: FactView = { key, slotRef: ref, resolutionVersion: rv, label: label || "A contract figure", status: shown, asOf: str(get(d, "as_of")), badge: BADGE[shown],
+    meaning: fill(RENDERING[shown].label, { as_of: str(get(d, "as_of")), value: current?.value ?? "", controlling: current?.from ?? "",
+      effective_from: str(get(controlling[0], "effective_from")), superseded_by: "", new: candidates.find((c) => c.value)?.value ?? "", condition: "its condition",
+      source: candidates[0]?.file ?? "", reason: whyWords[0] ?? "" }),
+    current, basisRefs: current ? controlling.map((e) => str(get(e, "ref"))) : [], cited, superseded: history,
+    candidates: showCands ? candidates : [], unbound: [...lists.candidates.unbound, ...lists.history.unbound, ...lists.citations.unbound, ...lists.confirmations.unbound],
+    reasons, analysis, withheldBecause: shown === "incomplete" ? whyWords : [], confirmedBy, records: [],
+    awaitingConfirmation: !current && candidates.some((c) => c.model), unreadable: false, lines: {} };
+  view.lines = linesOf(view);
+  return view;
 }
 
-/** The figure as it stands once the recorded decisions are known: a value resting on a confirmation that no longer applies is withheld. */
-export function withRecords(fact: FactView, records: ConfirmationRecord[]): FactView {
-  if (!fact.current) return fact;
-  const voided = (Array.isArray(records) ? records : []).filter((r) => isObj(r) && r.slot_ref === fact.slotRef && r.state === "invalidated" && fact.basisRefs.includes(r.candidate_ref));
-  if (!voided.length) return fact;
-  const why = reasonWords("stale_confirmation");
-  return { ...fact, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why],
-    meaning: fill(RENDERING.incomplete.label, { reason: why }), superseded: [] };
+/** The label and text of every line of this figure, built only from the view (never from text the server sent). */
+function linesOf(v: FactView): Record<string, LineView> {
+  const out: Record<string, LineView> = Object.create(null);
+  const name = v.label;
+  if (v.unreadable) return out;                                   // every line of an unreadable figure is unbound (see lineFor)
+  const put = (ref: string, lv: LineView) => { if (ref && !(ref in out)) out[ref] = lv; };
+  if (v.status === "incomplete") {
+    for (const r of [...v.cited.map((c) => c.ref), ...v.candidates.map((c) => c.ref), ...v.superseded.map((h) => h.ref)]) put(r, { status: "incomplete", text: `${name}: withheld; no value is given` });
+    return out;
+  }
+  for (const h of v.superseded) put(h.ref, { status: "history", text: `${name}: an earlier statement${h.value ? ` (${h.value})` : ""}; not currently applicable` });
+  for (const c of v.candidates) put(c.ref, { status: v.status, text: `${name}: a candidate${c.value ? ` (${c.value})` : ""}; not the current value` });
+  for (const c of v.cited) {
+    if (v.current && v.basisRefs.includes(c.ref) && VALUE_STATUSES.has(c.shown))
+      put(c.ref, { status: c.shown as FactStatus, text: `${name}: ${v.status === "deleted" ? "deleted" : "in force"} as of ${v.asOf}: ${v.current.value}` });
+    else if (c.shown === "historical") put(c.ref, { status: "history", text: `${name}: an earlier statement; not currently applicable` });
+    else put(c.ref, { status: isStatus(c.shown) && !VALUE_STATUSES.has(c.shown) ? c.shown : "context", text: `${name}: ${(STATUS_WORD[c.shown] ?? "context")}; not the current value` });
+  }
+  return out;
 }
+const STATUS_WORD: Record<string, string> = { superseded: "superseded", conditional: "conditional", conflicted: "conflicting", unresolved: "unresolved", not_stated: "not checked", incomplete: "withheld" };
 
-/** The records to show with a figure: about its candidates, or a confirmation of exactly what its value rests on. */
-export function recordsFor(fact: FactView, records: ConfirmationRecord[]): ConfirmationRecord[] {
-  const cands = new Set(fact.candidates.map((c) => c.ref));
-  return (Array.isArray(records) ? records : []).filter((r) => isObj(r) && r.slot_ref === fact.slotRef
-    && (cands.has(r.candidate_ref) || (fact.basisRefs.includes(r.candidate_ref) && (!r.value || r.value === fact.current?.value))));
+/** The figure once the recorded decisions are known. Bound records (fact ref + resolution version + candidate or basis ref + value) are
+ *  attached; an invalidated confirmation of what the value rests on withholds the figure everywhere (card, evidence, quoted lines). */
+export function applyRecords(view: FactView, given: unknown): FactView {
+  const rs = objs(given) as unknown as ConfirmationRecord[];
+  const cands = new Set(view.candidates.map((c) => c.ref));
+  const mine = rs.filter((r) => get(r, "slot_ref") === view.slotRef);
+  const voids = mine.filter((r) => r.state === "invalidated" && (view.basisRefs.includes(str(r.candidate_ref)) || cands.has(str(r.candidate_ref))));
+  const boundRecs = mine.filter((r) => get(r, "resolution_version") === view.resolutionVersion
+    && (cands.has(str(r.candidate_ref)) || (view.basisRefs.includes(str(r.candidate_ref)) && (!r.value || r.value === view.current?.value))));
+  const records = [...new Set([...boundRecs, ...voids])];
+  if (view.current && voids.some((r) => view.basisRefs.includes(str(r.candidate_ref)))) {
+    const why = reasonWords("stale_confirmation");
+    const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why],
+      meaning: fill(RENDERING.incomplete.label, { reason: why }), superseded: [], records };
+    w.lines = linesOf(w);
+    return w;
+  }
+  return { ...view, records };
 }
 
 /** A clause the answer quoted, with the slots its line notes name (from the reply's citations). */
 export interface QuotedClause { file: string; text: string; slots: string[] }
 export function quotedClauses(citations: unknown): QuotedClause[] {
-  return objs(citations).filter((c) => c.added_by_app === true && typeof c.passage === "string").map((c) => ({
-    file: (str(c.locator).split(":")[0].split("/").pop() ?? ""), text: str(c.passage),
-    slots: objs(c.line_status).flatMap((l) => objs(l.statuses).map((s) => str(s.slot).toLowerCase())) }));
+  return objs(citations).filter((c) => get(c, "added_by_app") === true && typeof get(c, "passage") === "string").map((c) => ({
+    file: (str(get(c, "locator")).split(":")[0].split("/").pop() ?? ""), text: str(get(c, "passage")),
+    slots: objs(get(c, "line_status")).flatMap((l) => objs(get(l, "statuses")).map((s) => str(get(s, "slot")).toLowerCase())) }));
 }
 
 /** The `aos.resolution-response/v1` envelope of a reply. TODO(P3a): the reply field that carries it. */
-export function envelopeOf(reply: unknown): unknown {
-  const r = obj(reply);
-  return "resolution" in r ? r.resolution : undefined;
+export function envelopeOf(reply: unknown): unknown { return get(reply, "resolution"); }
+
+const slotRefOf = (f: unknown) => { const s = get(f, "slot"); return str(get(s, "family")) && str(get(s, "key")) ? `${str(get(s, "family"))}#slot:${str(get(s, "key"))}` : ""; };
+
+/** Every figure of a document answer, one view each (records applied). Linear in the size of the answer. */
+export function buildViews(reply: unknown, records: unknown = []): FactView[] {
+  return factsOf(reply).map((v) => applyRecords(v, records));
 }
 
-const slotRefOf = (f: unknown) => { const s = obj(obj(f).slot); return str(s.family) && str(s.key) ? `${str(s.family)}#slot:${str(s.key)}` : ""; };
-
-/** Every figure of a document answer, rendered only from the envelope's decisions:
- *  - no envelope, or a v0.3.19-shaped answer: every figure the answer names is withheld (no decision);
- *  - an envelope that fails (schema, contract version, malformed top level): every figure withheld;
- *  - a decision that fails: that figure only; two facts or decisions for one slot: that slot only. */
+/** Every figure, from the envelope's decisions (records not applied). */
 export function factsOf(reply: unknown): FactView[] {
-  const r = obj(reply);
   let quoted: QuotedClause[] = [];
-  try { quoted = quotedClauses(r.citations); } catch { quoted = []; }
-  const env = envelopeOf(r);
-  const envObj = obj(env);
-  // the context's facts: from the envelope when there is one, else from a v0.3.19-shaped answer (names only: they are all withheld)
-  const ctxFacts = arr(obj(env !== undefined ? envObj.context : r.resolved_context).facts);
-  if (env === undefined) return ctxFacts.map((f, i) => withheld(`c${i}`, str(obj(obj(f).slot).label), slotRefOf(f), "no_decision"));
-  const envFails = !isObj(env) || env.schema !== ENVELOPE_SCHEMA || !Array.isArray(env.decisions) || !isObj(env.context)
-    || ("analysis" in obj(env.context) && !Array.isArray(obj(env.context).analysis));
-  if (envFails || env.contract_version !== CONTRACT_VERSION) {
-    const cls = !envFails && env.contract_version !== CONTRACT_VERSION ? "unsupported_version" : isObj(env) && env.contract_version !== CONTRACT_VERSION ? "unsupported_version" : "malformed";
-    const named = ctxFacts.map((f, i) => withheld(`c${i}`, str(obj(obj(f).slot).label), slotRefOf(f), cls));
+  try { quoted = quotedClauses(get(reply, "citations")); } catch { quoted = []; }
+  const env = envelopeOf(reply);
+  const ctxFacts = arr(get(env !== undefined ? get(env, "context") : get(reply, "resolved_context"), "facts"));
+  const labelOf = (f: unknown) => str(get(get(f, "slot"), "label"));
+  if (env === undefined) return ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), "no_decision"));
+  const ctx = get(env, "context");
+  const envFails = !isObj(env) || get(env, "schema") !== ENVELOPE_SCHEMA || !Array.isArray(get(env, "decisions")) || !isObj(ctx)
+    || (has(ctx, "analysis") && !Array.isArray(get(ctx, "analysis")));
+  if (envFails || get(env, "contract_version") !== CONTRACT_VERSION) {
+    const cls = isObj(env) && get(env, "contract_version") !== CONTRACT_VERSION ? "unsupported_version" : "malformed";
+    const named = ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), cls));
     return named.length ? named : [withheld("env", "Contract figures of this answer", "", cls)];
   }
-  const decisions = arr(env.decisions);
-  const factCount = new Map<string, number>(), decCount = new Map<string, number>();
-  for (const f of ctxFacts) { const k = slotRefOf(f); if (k) factCount.set(k, (factCount.get(k) ?? 0) + 1); }
-  for (const d of decisions) { const k = str(obj(d).fact_ref); if (k) decCount.set(k, (decCount.get(k) ?? 0) + 1); }
+  const decisions = arr(get(env, "decisions"));
+  const factsBy = new Map<string, Obj[]>();
+  for (const f of ctxFacts) { const k = slotRefOf(f); if (k && isObj(f)) { const l = factsBy.get(k); if (l) l.push(f); else factsBy.set(k, [f]); } }
+  const decCount = new Map<string, number>();
+  for (const d of decisions) { const k = str(get(d, "fact_ref")); if (k) decCount.set(k, (decCount.get(k) ?? 0) + 1); }
   const out: FactView[] = [];
+  const seenDup = new Set<string>();
   decisions.forEach((d, i) => {
-    const ref = str(obj(d).fact_ref);
-    const fact = ctxFacts.find((f) => slotRefOf(f) === ref);
-    const label = str(obj(obj(fact).slot).label);
-    if (ref && ((decCount.get(ref) ?? 0) > 1 || (factCount.get(ref) ?? 0) > 1)) { out.push(unreadable(`d${i}`, label, ref, "duplicate_slot", str(obj(d).resolution_version))); return; }
-    if (ref && !fact) { out.push(unreadable(`d${i}`, label, ref, "malformed", str(obj(d).resolution_version))); return; }   // a decision about no fact of this answer
-    try { out.push(readDecision(d, isObj(fact) ? fact : null, quoted, `d${i}`)); }
+    const ref = str(get(d, "fact_ref"));
+    const fs = factsBy.get(ref) ?? [];
+    const label = labelOf(fs[0]);
+    if (ref && ((decCount.get(ref) ?? 0) > 1 || fs.length > 1)) {
+      if (!seenDup.has(ref)) { seenDup.add(ref); out.push(unreadable(`d${i}`, label, ref, "duplicate_slot", str(get(d, "resolution_version")))); }
+      return;
+    }
+    try { out.push(viewOf(d, fs[0] ?? null, quoted, `d${i}`)); }
     catch { out.push(unreadable(`d${i}`, label, ref, "malformed")); }
   });
   ctxFacts.forEach((f, i) => {
     const k = slotRefOf(f);
     if (k && decCount.has(k)) return;
-    if (k && (factCount.get(k) ?? 0) > 1) { if (!out.some((o) => o.slotRef === k)) out.push(unreadable(`c${i}`, str(obj(obj(f).slot).label), k, "duplicate_slot")); return; }
-    out.push(withheld(`c${i}`, str(obj(obj(f).slot).label), k, "no_decision"));
+    if (k && (factsBy.get(k)?.length ?? 0) > 1) { if (!seenDup.has(k)) { seenDup.add(k); out.push(unreadable(`c${i}`, labelOf(f), k, "duplicate_slot")); } return; }
+    out.push(withheld(`c${i}`, labelOf(f), k, "no_decision"));
   });
   return out;
 }
 
-export type LineShown = FactStatus | "unreadable" | "unbound" | "history";
-
-/** The label a quoted line is drawn with, taken ONLY from the decision entries its fact ref and resolution version point to (never from
- *  the context's line annotations or the line's own label): the citation entry's label for that ref, "not currently applicable" for a
- *  history entry, and unbound for anything else. A value label is shown only when the decision shows a value. */
-export function lineStatus(row: { status?: string; ref?: string; fact_ref?: string; resolution_version?: string }, facts: FactView[]): { status: LineShown; overridden: boolean } {
-  const fs = Array.isArray(facts) ? facts : [];
-  const fact = fs.find((f) => f.slotRef && f.slotRef === row.fact_ref);
-  if (!fact || !row.resolution_version || row.resolution_version !== fact.resolutionVersion) return { status: "unbound", overridden: true };
-  if (fact.unreadable) return { status: "unreadable", overridden: true };
-  if (fact.status === "incomplete") return { status: "incomplete", overridden: true };
+/** A quoted line, as drawn: the view its fact ref AND resolution version point to says its label and text; nothing else does. */
+export function lineFor(row: { ref?: string; fact_ref?: string; resolution_version?: string; slot?: string }, views: FactView[]): LineView {
+  const name = str(row.slot) || "A figure";
+  const v = (Array.isArray(views) ? views : []).find((x) => x.slotRef && x.slotRef === row.fact_ref);
+  if (!v || !row.resolution_version || row.resolution_version !== v.resolutionVersion) return { status: "unbound", text: `${name}: not bound to a checked figure of this answer; not the current value` };
+  if (v.unreadable) return { status: "unreadable", text: `${v.label}: could not be read; no value is given` };
   const r = str(row.ref);
-  if (r && fact.superseded.some((h) => h.ref === r)) return { status: "history", overridden: true };
-  const entry = r ? fact.cited.find((c) => c.ref === r) : undefined;
-  if (!entry || !isStatus(entry.label)) {
-    // a candidate line of a withheld figure keeps the figure's status; anything else this decision does not cite is unbound
-    if (r && fact.candidates.some((c) => c.ref === r)) return { status: fact.status, overridden: true };
-    return { status: "unbound", overridden: true };
-  }
-  const label = entry.label as FactStatus;
-  if (RENDERING[label].may_present_value_as_current && !fact.current) return { status: fact.status, overridden: true };
-  return { status: label, overridden: label !== row.status };
+  if (v.status === "incomplete") return { status: "incomplete", text: `${v.label}: withheld; no value is given` };
+  const lv = r && Object.prototype.hasOwnProperty.call(v.lines, r) ? v.lines[r] : undefined;
+  return lv ?? { status: "unbound", text: `${v.label}: not part of this figure's checked decision; not the current value` };
 }
 
 export function recordWords(r: ConfirmationRecord): string {
   const who = personWords(r.person), when = dateWords(r.at);
   const what = str(r.value) || "the proposed figure";
   if (r.state === "invalidated") {
-    const why = r.reason === "document_changed" ? "a document of this contract changed" : r.reason === "verifier_changed" ? "the verifier changed" : (str(r.reason) || "its inputs changed");
+    const why = r.reason === "document_changed" ? "a document of this contract changed" : r.reason === "verifier_changed" ? "the verifier changed" : "its inputs changed";
     return `The confirmation of ${what} by ${who} on ${when} no longer applies: ${why}. The figure is withheld again, with its candidate.`;
   }
   if (r.decision === "reject") return `Rejected by ${who} on ${when}: ${what} is not taken as a change of this figure.`;

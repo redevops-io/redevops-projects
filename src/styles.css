@@ -505,7 +505,7 @@ a.chiplink{display:inline-block;text-decoration:none}
 .fact-now{margin:6px 0 2px} .fact-now div{display:flex;gap:8px;flex-wrap:wrap} .fact-now dt{color:var(--muted);font-size:12px} .fact-now dd{margin:0}
 .fact-meaning,.fact-confirmed,.fact-invalidated{margin:4px 0;font-size:12.5px}
 .fact-invalidated{border-left:3px solid var(--bad);padding-left:6px}
-.fact-cands ul,.fact-superseded,.fact-chain,.fact-reasons ul,.sk-linestatus{margin:4px 0;padding-left:18px;font-size:12.5px}
+.fact-cands ul,.fact-earlier,.fact-evidence,.fact-unbound,.fact-reasons ul,.sk-linestatus{margin:4px 0;padding-left:18px;font-size:12.5px}
 .fact-cand{margin:4px 0}
 .fact-cand-kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;border:1px dashed var(--line-2);border-radius:4px;padding:0 4px}
 .fact-sentence{margin:4px 0;padding-left:8px;border-left:3px solid var(--line-2);font-size:12.5px}

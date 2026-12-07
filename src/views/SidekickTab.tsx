@@ -10,7 +10,7 @@ import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
 import { AppStateNote, Citations, ProvenanceBadge } from "../components/SidekickExtras";
 import { extrasOf, type Msg as ReplyMsg } from "../components/Sidekick";
-import { ContractFacts } from "../components/ContractFacts";
+import { DocumentAnswer, MessageBoundary } from "../components/ContractFacts";
 import type { FactConfirmationApi } from "../data/factConfirmation";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
@@ -213,8 +213,8 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
                   {m.text}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
-                  {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
-                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} facts={m.extras.facts} />}
+                  {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
+                  {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (

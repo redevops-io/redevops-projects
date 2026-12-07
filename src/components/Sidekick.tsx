@@ -4,9 +4,8 @@ import type { Section } from "./Rail";
 import type { ReplyAppState, SidekickContext, SidekickReply } from "../data/types";
 import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
 import { AppStateNote, Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
-import { ContractFacts } from "./ContractFacts";
+import { DocumentAnswer, MessageBoundary } from "./ContractFacts";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { factsOf, type FactView } from "../data/contractFacts";
 import type { FactConfirmationApi } from "../data/factConfirmation";
 import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
@@ -15,7 +14,9 @@ import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/si
 export interface Msg {
   who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
-  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage; facts?: FactView[] };
+  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage;
+    /** a document answer (it carries contract figures): drawn by DocumentAnswer, figures and quotations from one set of views */
+    doc?: SidekickReply };
 }
 
 export function extrasOf(r: SidekickReply): Msg["extras"] {
@@ -27,10 +28,10 @@ export function extrasOf(r: SidekickReply): Msg["extras"] {
   const pick = <K extends keyof FollowupPage>(k: K) => from.map((x) => x[k]).find((v) => v !== undefined);
   const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
   const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
-  const facts = factsOf(r);
-  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state && !facts.length) return undefined;
+  const doc = r.resolution !== undefined || r.resolved_context !== undefined ? r : undefined;
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state && !doc) return undefined;
   return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined,
-    facts: facts.length ? facts : undefined };
+    doc };
 }
 
 // A seed carries a suggested prompt into the panel. `send:false` pre-fills the input and
@@ -114,8 +115,8 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
               {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
               {m.text}
               {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
-              {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
-              {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} facts={m.extras.facts} />}
+              {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
+              {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (

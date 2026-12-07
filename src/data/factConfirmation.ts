@@ -13,6 +13,8 @@ export interface CandidateCard {
   verifier: { name?: string; version?: string };
   checks: { status: string; uncertainty: string[]; candidates: unknown[]; gaps: string[]; completeness?: { complete?: boolean; reasons?: string[] } };
   documents: string[]; digest: string; can_decide: boolean;
+  /** the resolution version of the decision this card belongs to; a decision on it is bound to that version */
+  resolution_version?: string;
 }
 
 export class FactConfirmationError extends Error {
