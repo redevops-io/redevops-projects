@@ -1,7 +1,7 @@
 {
   "files": {
-    "fixtures.json": "4419f26e5fd7e12b2fd1c6bf68e6453e5edef71e55c9a477c7b32a831cb23f0e",
-    "generated.json": "94bc74bf1095c3d6297ed33e744cdbfcbbe3dc057532bf9bff8522ff56ebe183"
+    "fixtures.json": "0fa414fc83f3f7e6ab4326f2fe4d288755a22e1b285f24038d944d12ba602ed4",
+    "generated.json": "3bc51beb55494c22ee57bcce4bc6e1b1a82fe23cc221dc2dd634af9319e629ba"
   },
   "pack": "aos.conformance.fixture-pack/v1",
   "schema": "aos.conformance.manifest/v1"
