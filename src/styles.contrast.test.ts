@@ -1,10 +1,10 @@
-// @ts-ignore  (no Node typings in this project; Vitest runs in Node)
-import { readFileSync } from 'node:fs';
+/// <reference types="vite/client" />
+import css from './styles.css?raw';
 import { describe, expect, it } from 'vitest';
 
 // Text drawn on the accent colour (the person's own question in Sidekick, primary buttons) must meet WCAG AA (4.5:1) in light and dark.
 // Found by the installed-desktop dry run: white on the dark-mode accent was 2.11:1.
-const css = readFileSync('src/styles.css', 'utf8');
+// (vite.config.ts processes stylesheets in tests, so this is the real stylesheet; the first test below fails if it is not)
 function blockTokens(start: number): Record<string, string> {
   const body = css.slice(start, css.indexOf('}', start));
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
@@ -76,6 +76,26 @@ describe('a chart segment of a tone the app does not know', () => {
   it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: it falls back to readable text on its own background (--ink on --panel-2)', (_n, t) => {
     expect(css).toMatch(/\.seg\{[^}]*color:var\(--ink\)[^}]*background:var\(--panel-2\)/);
     expect(ratio(t.ink, t['panel-2'])).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: its shape is outlined at 3:1 or more against the card and its own fill (WCAG 1.4.11)', (_n, t) => {
+    expect(css).toMatch(/\.seg\{[^}]*outline:1px solid var\(--muted\)/);
+    expect(ratio(t.muted, t.panel)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.muted, t['panel-2'])).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('chart segment shapes and focus', () => {
+  it('the stylesheet was read', () => expect(css.length).toBeGreaterThan(10000));
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: an unknown-tone or muted segment is outlined at 3:1 or more against the card', (_n, t) => {
+    expect(css).toMatch(/\.seg\.mut\{[^}]*outline:1px solid var\(--muted\)/);
+    expect(ratio(t.muted, t.panel)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.muted, t['line-2'])).toBeGreaterThanOrEqual(3);
+  });
+  it('the focus ring of a segment comes after every rule that sets a segment outline, so none removes it', () => {
+    const ring = css.lastIndexOf('.seg:focus-visible');
+    expect(ring).toBeGreaterThan(0);
+    expect(css.slice(ring, css.indexOf('}', ring))).toMatch(/outline:2px solid var\(--accent\)/);
+    for (const m of css.matchAll(/\.seg[^{}]*\{[^}]*outline[^}]*\}/g)) if (!m[0].includes(':focus-visible')) expect(m.index!).toBeLessThan(ring);
   });
 });
 
