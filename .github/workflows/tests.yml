@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      RUNTIME_CONTRACTS_REV: "f13ee4fb79e2c9d0b15273992da4bd75abe03da1"   # runtime-contracts #55 head the pack was exported from
+      RUNTIME_CONTRACTS_REV: "deba019c82ef624dd016fc5c7d8df572577843ce"   # runtime-contracts #55 head the pack was exported from
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
