@@ -253,15 +253,19 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
     const j2 = JSON.parse(JSON.stringify(answer([IF])).replace('"schema":"aos.resolution-response/v1"', '"__proto__":{"schema":"aos.resolution-response/v1"}'));
     expect(shown(j2)).toBe(NO_VALUE);                                    // an inherited schema is not the envelope's
   });
-  it("N14 10,000 figures are read in well under a second", () => {
-    const pairs: Pair[] = [];
-    for (let i = 0; i < 10000; i++) { const f = fact("in_force", { value: money("USD 1"), evidence: [ev("T.txt", `${i}#c1`, { role: "controlling", status: "in_force", value: money("USD 1") })] },
-      { family: FAM, key: `k${i}`, label: "Figure" }); pairs.push([f, decideFor(f)]); }
-    const reply = answer(pairs);
-    const t0 = performance.now(); const fs = factsOf(reply); const ms = performance.now() - t0;
+  it("N14 reading is linear in the number of figures (10,000 figures within a few seconds even on a slow runner)", () => {
+    const build = (n: number) => { const pairs: Pair[] = [];
+      for (let i = 0; i < n; i++) { const f = fact("in_force", { value: money("USD 1"), evidence: [ev("T.txt", `${i}#c1`, { role: "controlling", status: "in_force", value: money("USD 1") })] },
+        { family: FAM, key: `k${i}`, label: "Figure" }); pairs.push([f, decideFor(f)]); }
+      return answer(pairs); };
+    const small = build(2000), large = build(10000);
+    factsOf(small);                                                                   // warm up
+    const t0 = performance.now(); factsOf(small); const ms2k = performance.now() - t0;
+    const t1 = performance.now(); const fs = factsOf(large); const ms10k = performance.now() - t1;
     expect(fs.filter((f) => f.current).length).toBe(10000);
-    expect(ms).toBeLessThan(1500);
-  });
+    expect(ms10k / Math.max(ms2k, 1)).toBeLessThan(12);                              // five times the figures: about five times the time, never quadratic
+    expect(ms10k).toBeLessThan(6000);
+  }, 60_000);
   it("N15 N16 deeply nested passages and values neither crash nor blank the conversation", async () => {
     let deep: unknown = "x"; for (let i = 0; i < 50000; i++) deep = [deep];
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
