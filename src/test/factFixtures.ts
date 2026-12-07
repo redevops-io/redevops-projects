@@ -24,7 +24,7 @@ const partial = (path: string, reasons: string[], extra: Record<string, unknown>
 type O = Record<string, unknown>;
 export function ev(file: string, frag: string, over: O = {}) {
   return { ref: REF(file, frag), role: "context", status: "not_stated", kind: "clause", scope: SCOPE, source_id: "reg-1", source_version: SHA,
-    content_hash: "rcv1:" + "d".repeat(64), span: { locator: `${file}#c10-60`, quote_hash: "rcv1:" + "e".repeat(64) }, extractor: rule, verification: "verified_rule",
+    content_hash: "rcv1:" + "d".repeat(64), span: { locator: `${file.replace(/[0-9]/g, "")}#clause`, quote_hash: "rcv1:" + "e".repeat(64) }, extractor: rule, verification: "verified_rule",
     text: { start: 10, end: 60, text: `the clause in ${file}` }, ...over };
 }
 
@@ -102,7 +102,8 @@ const A1 = REF("A1_Amendment.txt", "1#c1");
 export const BY_STATUS: Record<string, [O, O]> = {
   in_force: pair(fact("in_force", { value: money("USD 16,400"), evidence: [ev("A1_Amendment.txt", "1#c1", { role: "controlling", status: "in_force", kind: "change", value: money("USD 16,400") }),
     ev("B0_MSA.txt", "3.1#a1", { role: "superseded", status: "superseded", value: money("USD 47,200"), superseded_by: A1 })] })),
-  deleted: pair(fact("deleted", { value: { kind: "none", raw: "no fee" }, evidence: [ev("A1_Amendment.txt", "2#c1", { role: "controlling", status: "deleted", kind: "change", value: { kind: "none", raw: "no fee" } })] })),
+  deleted: pair(fact("deleted", { value: { kind: "none", raw: "no fee" }, evidence: [ev("A1_Amendment.txt", "2#c1", { role: "controlling", status: "deleted", kind: "change", value: { kind: "none", raw: "no fee" },
+    text: { start: 10, end: 60, text: "The Monthly Fee is deleted." } })] })),
   superseded: pair(fact("superseded", { evidence: [ev("B0_MSA.txt", "3.1#a1", { role: "superseded", status: "superseded", value: money("USD 47,200"), superseded_by: REF("A4.txt", "1#c1") }),
     ev("A4.txt", "1#c1", { role: "context", status: "not_stated", kind: "change" })] })),
   conditional: pair(fact("conditional", { uncertainty: ["condition_state_unknown"], evidence: [ev("A1_Amendment.txt", "3#c1", { role: "candidate", status: "conditional", kind: "change", value: money("USD 12,000") }),
@@ -110,9 +111,9 @@ export const BY_STATUS: Record<string, [O, O]> = {
   conflicted: pair(fact("conflicted", { uncertainty: ["conflicting_changes"], evidence: [ev("A2.txt", "1#c1", { role: "candidate", status: "conflicted", kind: "change", value: money("USD 60") }),
     ev("A3.txt", "1#c1", { role: "candidate", status: "conflicted", kind: "change", value: money("USD 30") })] })),
   unresolved: pair(fact("unresolved", { uncertainty: ["proposed_only"], evidence: [ev("A2_Amendment.txt", "p1#c1", { role: "candidate", status: "unresolved", kind: "change", value: money("USD 15,000"),
-    extractor: model, verification: "proposed", text: { start: 10, end: 54, text: "The recurring monthly charge is USD 15,000." } })], analysis: partial("A2_Amendment.txt", ["unconfirmed"], { pending_confirmations: 1 }) })),
+    extractor: model, verification: "proposed", text: { start: 10, end: 54, text: "The recurring monthly charge is USD 15,000." } })], analysis: partial("amendment.txt", ["unconfirmed"], { pending_confirmations: 1 }) })),
   incomplete: pair(fact("incomplete", { uncertainty: ["partial_coverage"], evidence: [ev("B0_MSA.txt", "3.1#a1", { role: "context", status: "incomplete", value: money("USD 9,000") })],
-    analysis: partial("A1.txt", ["truncated"], { unresolved_candidates: 2 }) })),
+    analysis: partial("amendment.txt", ["truncated"], { unresolved_candidates: 2 }) })),
   not_stated: pair(fact("not_stated", { evidence: [ev("B0_MSA.txt", "p", { role: "context", status: "not_stated", kind: "passage" })] })),
 };
 
@@ -120,11 +121,10 @@ export const BY_STATUS: Record<string, [O, O]> = {
  *  computed with the binding v2 recipe (data/binding.ts) */
 const confirmedItem: O & { span: { locator: string; quote_hash: string }; content_hash: string } = ev("A2_Amendment.txt", "p1#c1", { role: "controlling", status: "in_force", kind: "change", value: money("USD 15,000"), extractor: model,
   verification: "verified_human", text: { start: 10, end: 54, text: "The recurring monthly charge is USD 15,000." } });
-const confirmedBinding = bindingOf({ slot: SLOT_REF, value: confirmedItem.value, locator: confirmedItem.span.locator, quoteHash: confirmedItem.span.quote_hash,
-  textStart: 10, textEnd: 54, contentHash: confirmedItem.content_hash, extractor: model, verifierVersion: "2", documents: [SHA] })!;
+const confirmedBinding = bindingOf({ slot: { family: FAM, key: "monthly fee", label: "Monthly Fee" }, item: confirmedItem, relation: null, verifierVersion: "2", documents: [SHA] })!;
 export const BINDING = confirmedBinding;
 export const CONFIRMED: [O, O] = pair(fact("in_force", { value: money("USD 15,000"), evidence: [{ ...confirmedItem,
-  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: confirmedBinding, verifier_version: "2", documents: [SHA], approval_ref: "approvals:record-1",
+  confirmation: { person: "local-owner", at: "2026-12-06T10:00:00Z", binding: confirmedBinding, verifier_version: "2", documents: [SHA], approval_ref: "approvals:record-alpha",
     signature_ref: "sig-1" } }] }));
 
 export { CONTRACT as CONTRACT_VERSION_LITERAL };

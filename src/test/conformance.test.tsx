@@ -49,13 +49,36 @@ const FAILURES = ["malformed", "contradictory_status", "unsupported_version", "c
 const KIND_LABELS: Record<string, string[]> = { citation: STATUS, candidate: ["candidate"], history: ["not_currently_applicable"], confirmation: ["confirmed"] };
 const fold = (k: string) => k.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC").replace(/["'‘’“”]/g, "").split(/\s+/).filter(Boolean).join(" ");
 const docOk = (x: unknown) => plain(x) && own(x, "complete") === true && Array.isArray(own(x, "reasons")) && (own(x, "reasons") as unknown[]).length === 0;
+// the strict free-text rule and the raw-form rules of #55 deba019c, written here from resolved.py, independently of the screen
+const NUMW = new Set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion trillion lakh crore dozen first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth fiftieth sixtieth seventieth eightieth ninetieth hundredth thousandth millionth half halves quarter quarters third thirds once twice thrice double triple quadruple k m bn mn".split(" "));
+const CURN = new Set("dollar dollars usd euro euros eur pound pounds sterling gbp yen jpy yuan renminbi rmb cny rupee rupees inr won krw franc francs chf cent cents pence penny pennies peso pesos krona kronor krone kroner real reais rand dirham dirhams riyal riyals ruble rubles rouble roubles lira lire shekel shekels baht ringgit rupiah dinar dinars dong zloty forint koruna bucks quid".split(" "));
+const CURC = new Set("AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWL XAU XAG".split(" "));
+function figureIn(v: unknown): boolean {
+  if (typeof v !== "string") return true;
+  if ([...v].some((ch) => /[\p{N}\p{Sc}]/u.test(ch) || (/[\p{Cf}\p{Cc}\p{Co}\p{Cs}\p{Cn}]/u.test(ch) && ch !== "\t" && ch !== "\n"))) return true;
+  const t = v.normalize("NFKC");
+  if ((t.match(/\p{L}+(?:-\p{L}+)*/gu) ?? []).some((w) => NUMW.has(w.toLowerCase()) || NUMW.has(w.toLowerCase().split("-")[0]) || CURN.has(w.toLowerCase()) || CURC.has(w))) return true;
+  if (t.toLowerCase().split(/[-\s]+/).some((w) => NUMW.has(w))) return true;
+  return /\b[IVXLCDM]+\b\s*-?\s*(?:%|per\s?cent|percent|days?|weeks?|months?|years?|hours?|mos?|yrs?)\b/i.test(t);
+}
+const squash = (t: string) => t.replace(/[\u00a0\u202f]/g, " ").split(/\s+/).filter(Boolean).join(" ");
+function rawOk(v: unknown): boolean {
+  const raw = own(v, "raw");
+  if (!plain(v) || typeof raw !== "string" || !raw.trim()) return false;
+  if (own(v, "kind") === "text") return typeof own(v, "text") === "string" && squash(raw) === squash(own(v, "text") as string) && !figureIn(raw);
+  const low = squash(raw).toLowerCase();
+  return !["reduced by", "decreased by", "lowered by", "shortened by", "less", "minus", "a credit of", "increased by", "raised by", "extended by", "plus"].some((w) => low.startsWith(w + " "));
+}
+const DELETES = /\b(?:delet\w*|remov\w*|struck|strike\w*|revok\w*|revocation|rescind\w*|cancel\w*|terminat\w*|no\s+longer\s+appl\w*|cease\w*\s+to\s+(?:apply|have\s+effect)|void)\b/i;
+const minus = (o: unknown, fields: string[]) => (plain(o) ? Object.fromEntries(Object.entries(o).filter(([k]) => !fields.includes(k))) : {});
+
 function admissible(e: O): boolean {
   const v = own(e, "verification"), x = own(e, "extractor");
   if (v === "verified_rule") { if (own(x, "kind") !== "rule" || hasOwn(e, "confirmation")) return false; }
   else if (v === "verified_human") { if (!plain(own(e, "confirmation"))) return false; }
   else return false;
   if ((own(e, "role") === "superseded") !== (own(e, "status") === "superseded") || own(e, "role") === "scheduled") return false;
-  if (hasOwn(e, "value") && !text(own(own(e, "value"), "raw")).trim()) return false;
+  if (hasOwn(e, "value") && !rawOk(own(e, "value"))) return false;
   const t = own(e, "text");
   return plain(t) && Number.isSafeInteger(own(t, "start")) && Number.isSafeInteger(own(t, "end")) && typeof own(t, "text") === "string" && (own(t, "start") as number) <= (own(t, "end") as number);
 }
@@ -72,6 +95,7 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
   if (!plain(ctx) || !decs || own(ctx, "schema") !== "aos.resolved-context/v2" || !Array.isArray(own(ctx, "analysis")) || (own(ctx, "analysis") as unknown[]).some((x) => !plain(x))
       || Object.keys(ctx).length !== CTX_KEYS.length || CTX_KEYS.some((k) => !hasOwn(ctx, k))) return out;
   if (plain(verdict) && (!hasOwn(verdict, "withheld_all") || own(verdict, "withheld_all") !== null)) return out;
+  if ([...(list(own(ctx, "gaps")) ?? []), ...((list(own(ctx, "passages")) ?? []).filter(plain) as O[]).map((x) => own(own(x, "span"), "locator"))].some(figureIn)) return out;
   const ctxDocs = own(ctx, "analysis") as O[];
   const facts = (list(own(ctx, "facts")) ?? []).filter(plain) as O[];
   const slotOf = (f: unknown) => { const sl = own(f, "slot"); return text(own(sl, "family")) && text(own(sl, "key")) ? `${own(sl, "family")}#slot:${fold(text(own(sl, "key")))}` : ""; };
@@ -135,26 +159,45 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     const inDocs = own(inp, "documents") as string[];
     if (ev.some((x) => !inDocs.includes(String(own(x, "source_version"))))) ok = false;
     if (plain(a) && (own(inp, "verifier_version") !== own(a, "verifier_version") || (docs ?? []).filter(plain).some((x) => !inDocs.includes(String(own(x, "source_version")))))) ok = false;
+    for (const x of ev) {
+      if (!hasOwn(x, "confirmation")) continue;
+      const c = own(x, "confirmation");
+      if (!plain(c)) { ok = false; continue; }
+      const rel = hasOwn(c, "relation") ? own(c, "relation") : null;
+      const cdocs = [...new Set((list(own(c, "documents")) ?? []).filter((y) => typeof y === "string") as string[])].sort();
+      const b = key({ recipe: "aos.confirmation-binding/v3", slot: own(f, "slot"), item: minus(x, ["role", "status", "superseded_by", "verification", "confirmation"]),
+        relation: rel, verifier_version: own(c, "verifier_version"), documents: cdocs });
+      if (b === null || sha256(b) !== own(c, "binding")) ok = false;
+      for (const stp of (list(own(f, "chain")) ?? []).filter(plain) as O[]) if (own(stp, "change") === own(x, "ref"))
+        if (rel === null || key(minus(stp, ["verification", "precedence", "confirmation"])) !== key(rel)) ok = false;
+    }
+    const sl = own(f, "slot");
+    const free: unknown[] = [own(sl, "label"), own(sl, "term") ?? "", ...((list(own(f, "basis")) ?? []).filter(plain) as O[]).map((b) => own(b, "detail") ?? ""), ...(list(own(f, "gaps")) ?? [])];
+    for (const x of ev) {
+      free.push(own(own(x, "span"), "locator"));
+      if (!text(own(x, "ref")).startsWith("reg:")) free.push(own(x, "ref"));
+      const c = own(x, "confirmation");
+      if (plain(c)) free.push(own(c, "person"), own(c, "approval_ref"));
+    }
+    for (const x of (docs ?? []).filter(plain) as O[]) free.push(own(x, "detail") ?? "", own(x, "path") ?? "");
+    if (free.some(figureIn)) ok = false;
     if (!ok) continue;
     out.set(ref, { shows: "open" });
     if (own(d, "presentable_current") !== true || own(vf, "presentable") !== true) continue;
     const factDocs = new Set([...ev, ...((docs ?? []).filter(plain) as O[])].map((x) => `${own(x, "source_id")}|${own(x, "source_version")}`));
     if (ctxDocs.some((x) => !docOk(x) && factDocs.has(`${own(x, "source_id")}|${own(x, "source_version")}`))) { out.set(ref, { shows: "card" }); continue; }
-    const raw = text(own(own(f, "value"), "raw"));
+    const raw = rawOk(own(f, "value")) ? text(own(own(f, "value"), "raw")) : "";
     const ctrl = ev.filter((x) => own(x, "role") === "controlling");
     if (reasons.length || !raw.trim() || !ctrl.length) { out.set(ref, { shows: "card" }); continue; }
+    if (st === "deleted" && ctrl.some((x) => !DELETES.test(text(own(own(x, "text"), "text"))))) { out.set(ref, { shows: "card" }); continue; }
     let good = true;
     for (const x of ctrl) {
       if (!admissible(x)) good = false;
       if (own(own(x, "extractor"), "kind") !== "model") continue;
-      const c = own(x, "confirmation"), sp = own(x, "span"), t = own(x, "text"), ex = own(x, "extractor");
+      const c = own(x, "confirmation");
       const cdocs = [...new Set((list(own(c, "documents")) ?? []).filter((y) => typeof y === "string") as string[])].sort();
       if (own(x, "verification") !== "verified_human" || !plain(c) || !inConf.includes(String(own(c, "binding"))) || !text(own(c, "person")) || !text(own(c, "at"))
         || !text(own(c, "signature_ref")) || !text(own(c, "approval_ref")) || cdocs.join("|") !== inDocs.join("|")) { good = false; continue; }
-      const b = key({ recipe: "aos.confirmation-binding/v2", slot: ref, value: own(x, "value") ?? null, span: { locator: own(sp, "locator"), quote_hash: own(sp, "quote_hash") },
-        text: plain(t) ? { start: own(t, "start"), end: own(t, "end") } : null, content_hash: own(x, "content_hash"),
-        extractor: { kind: own(ex, "kind"), id: own(ex, "id"), version: own(ex, "version") }, verifier_version: own(c, "verifier_version"), documents: cdocs });
-      if (b === null || sha256(b) !== own(c, "binding")) good = false;
     }
     if (!good) { out.set(ref, { shows: "card" }); continue; }
     const voided = records.some((r) => own(r, "slot_ref") === ref && own(r, "resolution_version") === rv && own(r, "state") === "invalidated"

@@ -256,7 +256,7 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
   it("N14 10,000 figures are read in well under a second", () => {
     const pairs: Pair[] = [];
     for (let i = 0; i < 10000; i++) { const f = fact("in_force", { value: money("USD 1"), evidence: [ev("T.txt", `${i}#c1`, { role: "controlling", status: "in_force", value: money("USD 1") })] },
-      { family: FAM, key: `k${i}`, label: `k${i}` }); pairs.push([f, decideFor(f)]); }
+      { family: FAM, key: `k${i}`, label: "Figure" }); pairs.push([f, decideFor(f)]); }
     const reply = answer(pairs);
     const t0 = performance.now(); const fs = factsOf(reply); const ms = performance.now() - t0;
     expect(fs.filter((f) => f.current).length).toBe(10000);

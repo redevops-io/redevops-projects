@@ -260,3 +260,45 @@ describe("L5: the visible text is part of each Review button's accessible name",
     expect(b.textContent).toBe("Review to confirm or reject");
   });
 });
+
+describe("runtime-contracts #55 deba019c, mirrored as defence in depth", () => {
+  const [cf] = CONFIRMED as Pair;
+  const item = (cf.evidence as O[])[0];
+  const withItem = (o: O): Pair => { const f = { ...cf, evidence: [{ ...item, ...o }] }; return [f, decideFor(f)]; };
+  const shown = (p: Pair) => { const r = render(<AnswerFacts reply={answer([p])} />); const c = cells(); r.unmount(); return c; };
+  it("the confirmed figure shows", () => expect(shown(CONFIRMED as Pair)).toMatch(/USD 15,000/));
+  it("binding v3: any change to the confirmed item's content (its text, span, extractor, kind) voids the confirmation", () => {
+    for (const o of [{ text: { start: 10, end: 54, text: "The recurring monthly charge is USD 16,000." } }, { span: { ...(item.span as O), quote_hash: "rcv1:" + "0".repeat(64) } },
+      { extractor: { kind: "model", id: "other", version: "p5-relations-1" } }, { kind: "clause" }]) expect(shown(withItem(o))).toBe(NO_VALUE);
+  });
+  it("binding v3: label fields (role, status, superseded_by, verification) are not part of what was confirmed", () => {
+    expect(shown(CONFIRMED as Pair)).toMatch(/USD 15,000/);
+    // a label change is judged by the other rules, not by the binding: the record still binds
+    expect(shown(withItem({ superseded_by: "" }))).toMatch(/USD 15,000/);
+  });
+  it("a chain step that applies the confirmed item must be exactly the confirmed relation", () => {
+    const step = { change: item.ref, op: "set", verification: "verified_human", spans: [{ kind: "session_document", subject: "reg-1", tenant: "local" }], condition_state: "n/a" };
+    const f = { ...cf, chain: [step] };
+    expect(shown([f, decideFor(f)])).toBe(NO_VALUE);                                  // the record confirms no relation
+  });
+  it("strict free text: a figure (digits, number words, currency) in a locator, a person, an approval ref, a label, a gap or an analysis path withholds", () => {
+    const c = item.confirmation as O;
+    for (const p of [withItem({ span: { ...(item.span as O), locator: "clause-12" } }), withItem({ confirmation: { ...c, person: "Reviewer 2" } }),
+      withItem({ confirmation: { ...c, approval_ref: "approvals:record-one" } })]) expect(shown(p)).toBe(NO_VALUE);
+    const label = (l: string): Pair => { const f = { ...IF[0], slot: { family: FAM, key: "monthly fee", label: l } }; return [f, decideFor(f)]; };
+    for (const l of ["Monthly Fee USD", "Fee for twelve months", "Fee (2024)"]) expect(shown(label(l))).toBe(NO_VALUE);
+    const gap: Pair = (() => { const f = { ...IF[0], gaps: ["the fee was raised by ten percent"] }; return [f, decideFor(f)] as Pair; })();
+    expect(shown(gap)).toBe(NO_VALUE);
+    expect(shown(label("Monthly Fee"))).toMatch(/USD 16,400/);
+  });
+  it("raw forms: a text value's raw is its text; a value never carries sign words; a deletion's text states a deletion", () => {
+    const txt: Pair = (() => { const v = { kind: "text", raw: "net thirty", text: "net thirty" }; const f = { ...IF[0], value: v, evidence: [{ ...(IF[0].evidence as O[])[0], value: v }] }; return [f, decideFor(f)] as Pair; })();
+    expect(shown(txt)).toBe(NO_VALUE);                                               // "thirty" is a figure in a text value
+    const sign: Pair = (() => { const v = money("USD 16,400"); const vv = { ...v, raw: "increased by USD 16,400" }; const f = { ...IF[0], value: vv, evidence: [{ ...(IF[0].evidence as O[])[0], value: vv }] }; return [f, decideFor(f)] as Pair; })();
+    expect(shown(sign)).toBe(NO_VALUE);
+    const del = BY_STATUS.deleted as Pair;
+    expect(shown(del)).toMatch(/no fee/);
+    const noWording: Pair = (() => { const f = { ...del[0], evidence: [{ ...(del[0].evidence as O[])[0], text: { start: 10, end: 60, text: "The Monthly Fee is as follows." } }] }; return [f, decideFor(f)] as Pair; })();
+    expect(shown(noWording)).toBe(NO_VALUE);
+  });
+});

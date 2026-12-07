@@ -68,7 +68,7 @@ describe("each status, from the server's decision", () => {
   it("withheld (incomplete): no line, no candidate, no history; the reasons, per document with counts", () => {
     one(BY_STATUS.incomplete);
     expect(screen.queryAllByTestId("fact-candidate")).toHaveLength(0);
-    expect(screen.getByTestId("fact-analysis").textContent).toMatch(/A1.txt.*a length, count or work limit stopped the reading.*2 sentences not resolved/);
+    expect(screen.getByTestId("fact-analysis").textContent).toMatch(/amendment.txt.*a length, count or work limit stopped the reading.*2 sentences not resolved/);
     expect(document.body.textContent).not.toContain("USD 9,000");
   });
   it("an answer without decisions (v0.3.19-shaped) shows every figure withheld, never from its evidence", () => {

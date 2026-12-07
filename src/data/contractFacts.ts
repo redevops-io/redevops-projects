@@ -20,7 +20,8 @@
 import renderingFile from "./rendering.json";
 import { CONTRACT_VERSION, DECISION_SCHEMA, ENVELOPE_SCHEMA } from "./decisionWire";
 import { canonicalJson, sha256Hex } from "./sha256";
-import { bindingOf } from "./binding";
+import { bindingOf, stepsMatchRelation } from "./binding";
+import { DELETION_WORDING, freeTextProblem, rawStatesValue } from "./freeText";
 
 export type FactStatus = "in_force" | "deleted" | "superseded" | "conditional" | "conflicted" | "unresolved" | "incomplete" | "not_stated";
 export const STATUSES: FactStatus[] = ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"];
@@ -249,7 +250,7 @@ function admissible(e: Obj): boolean {
   else return false;
   if ((get(e, "role") === "superseded") !== (get(e, "status") === "superseded")) return false;
   if (get(e, "role") === "scheduled") return false;
-  if (has(e, "value") && !rawOf(get(e, "value"))) return false;
+  if (has(e, "value") && !(isObj(get(e, "value")) && rawStatesValue(get(e, "value") as Obj))) return false;
   return evidenceText(e) !== null;
 }
 /** an evidence item's own text (v2 `text: {start, end, text}`), or null */
@@ -284,6 +285,27 @@ function mismatch(d: Obj, f: Obj, a: Analysis | null, slotRef: string, lists: Re
   }
   // a value status lists no candidates (resolved.py: an in-force or deleted fact has no candidate)
   if (VALUE_STATUSES.has(str(get(d, "status"))) && (lists.candidates.length || ev.some((e) => get(e, "role") === "candidate"))) return "contradictory_status";
+  // every confirmation: bound (v3, data/binding.ts) to this slot, the item's content, its relation, the verifier and the documents; every
+  // chain step that applies the confirmed item is exactly the confirmed relation
+  for (const e of ev) {
+    const c = get(e, "confirmation");
+    if (c === undefined) continue;
+    if (!isObj(c)) return "confirmation_mismatch";
+    const b = bindingOf({ slot: get(f, "slot"), item: e, relation: has(c, "relation") ? c.relation : null, verifierVersion: get(c, "verifier_version"), documents: strs(get(c, "documents")) });
+    if (b === null || b !== get(c, "binding")) return "confirmation_mismatch";
+    if (!stepsMatchRelation(arr(get(f, "chain")), str(get(e, "ref")), has(c, "relation") ? c.relation : null)) return "confirmation_mismatch";
+  }
+  // the strict free-text rule: what is shown as it is states no figure
+  const slot = get(f, "slot");
+  const free: unknown[] = [get(slot, "label"), get(slot, "term") ?? "", ...objs(get(f, "basis")).map((b) => get(b, "detail") ?? ""), ...arr(get(f, "gaps"))];
+  for (const e of ev) {
+    free.push(get(get(e, "span"), "locator"));
+    if (!str(get(e, "ref")).startsWith("reg:")) free.push(get(e, "ref"));
+    const c = get(e, "confirmation");
+    if (isObj(c)) free.push(get(c, "person"), get(c, "approval_ref"));
+  }
+  for (const x of objs(get(get(f, "analysis"), "documents"))) free.push(get(x, "detail") ?? "", get(x, "path") ?? "");
+  if (free.some((t) => freeTextProblem(t))) return "malformed";
   const bindings = new Set(ev.map((e) => get(get(e, "confirmation"), "binding")).filter((b): b is string => typeof b === "string"));
   const inputs = get(d, "inputs");
   const inConf = strs(get(inputs, "confirmations"));
@@ -378,7 +400,7 @@ function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string,
   if (get(d, "presentable_current") === true) {
     // a value status carries no uncertainty and no reason (the contract refuses an in-force fact with one): withhold
     if (reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
-    const value = rawOf(get(f, "value"));
+    const value = isObj(get(f, "value")) && rawStatesValue(get(f, "value") as Obj) ? rawOf(get(f, "value")) : "";
     if (!value) return unreadable(key, label, ref, "malformed", rv);                                             // no "none" fallback
     if (!controlling.length) return unreadable(key, label, ref, "contradictory_status", rv);
     // every controlling item is admissible; a model-made one needs an applied confirmation by a named person at a stated time, whose
@@ -392,14 +414,13 @@ function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string,
           || !str(get(c, "signature_ref")) || !str(get(c, "approval_ref"))
           || [...new Set(strs(get(c, "documents")))].sort().join("\u0000") !== docs.join("\u0000"))
         return withheld(key, label, ref, "unconfirmed_model", rv);
-      const t = get(e, "text"), sp = get(e, "span");
-      const binding = bindingOf({ slot: ref, value: get(e, "value"), locator: get(sp, "locator"), quoteHash: get(sp, "quote_hash"), textStart: get(t, "start"),
-        textEnd: get(t, "end"), contentHash: get(e, "content_hash"), extractor: get(e, "extractor"), verifierVersion: get(c, "verifier_version"), documents: strs(get(c, "documents")) });
-      if (binding === null || binding !== get(c, "binding")) return withheld(key, label, ref, "confirmation_mismatch", rv);
+      // (the binding itself, v3, and the relation of every step that applies the item, are checked for every confirmed item in mismatch())
       confirmedBy.push({ person: str(get(c, "person")), at: str(get(c, "at")) });
     }
     const main = controlling[controlling.length - 1];
-    current = { value, from: fileOf(str(get(get(main, "span"), "locator")) || str(get(main, "ref"))) };
+    // a deletion's controlling text states a deletion
+    if (status === "deleted" && controlling.some((e) => !DELETION_WORDING.test(evidenceText(e) ?? ""))) return unreadable(key, label, ref, "contradictory_status", rv);
+    current = { value, from: fileOf(str(get(main, "ref"))) };
   }
   const shown: FactStatus = current ? (status as FactStatus) : VALUE_STATUSES.has(status) ? "incomplete" : (status as FactStatus);
   const evOf = (r: string) => ev.find((e) => get(e, "ref") === r);
@@ -544,6 +565,8 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
       || Object.keys(ctx).length !== CONTEXT_KEYS.length || CONTEXT_KEYS.some((k) => !has(ctx, k)))
     return allWithheld("malformed");
   if (has(reply as object, "resolved_context")) return allWithheld("legacy_member");              // an older form beside the checked one
+  // the context's free text (its gaps, its passages' locators) states no figure, or the whole answer is withheld
+  if ([...arr(get(ctx, "gaps")), ...objs(get(ctx, "passages")).map((x) => get(get(x, "span"), "locator"))].some((t) => freeTextProblem(t))) return allWithheld("malformed");
   // a verdict that withholds the whole answer, or one whose withheld_all is anything but exactly null, withholds every figure
   if (isObj(verdict) && (!has(verdict, "withheld_all") || verdict.withheld_all !== null))
     return allWithheld(typeof verdict.withheld_all === "string" && has(CLASS_WORDS, verdict.withheld_all) ? verdict.withheld_all : "malformed");
