@@ -37,6 +37,37 @@ describe('text on the accent colour', () => {
   });
 });
 
+/** a fixed text colour (hex, rgb()/hsl(), or a named colour) in any rule whose selector matches ``sel`` */
+function fixedColours(sel: RegExp): string[] {
+  const out: string[] = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (!sel.test(m[1])) continue;
+    for (const c of m[2].matchAll(/(?:^|;)\s*color:\s*([^;]+)/g)) if (!/^var\(/.test(c[1].trim())) out.push(`${m[1].trim()} { color: ${c[1].trim()} }`);
+  }
+  return out;
+}
+
+describe('no fixed text colour is left on the accent and tone backgrounds', () => {
+  it('primary buttons, logos, the question bubble, rail count badges and chart segments use tokens only (hex, rgb() or named such as white)', () => {
+    expect(fixedColours(/\.btn\.pri|\.logo|\.msg\.you|\.nav \.badge|\.seg\b/)).toEqual([]);
+  });
+  it('the check itself catches a named colour', () => {
+    const probe = '.nav .badge{color:white}'.match(/(?:^|;|\{)\s*color:\s*([^;}]+)/);
+    expect(probe && !/^var\(/.test(probe[1])).toBe(true);
+  });
+});
+
+describe('rail count badges', () => {
+  it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: the badge text is at least 4.5:1 on --warn and on --muted', (_n, t) => {
+    expect(ratio(t['on-warn'], t.warn)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t['on-muted'], t.muted)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('the badges take the tokens', () => {
+    expect(css).toMatch(/\.nav \.badge\{[^}]*color:var\(--on-warn\)/);
+    expect(css).toMatch(/\.nav \.badge\.unknown\{[^}]*color:var\(--on-muted\)/);
+  });
+});
+
 describe('chart segment labels on the tone colours', () => {
   it.each([['light', light], ['dark', dark], ['dark (system preference)', darkAuto]])('%s: every --on-<tone> on its --<tone> is at least 4.5:1', (_n, t) => {
     for (const tone of TONES) {
