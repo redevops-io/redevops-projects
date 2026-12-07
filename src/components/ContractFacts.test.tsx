@@ -5,10 +5,10 @@ import { PendingProvider } from "../hooks/usePending";
 import { BADGE, RENDERING, STATUSES, factsOf } from "../data/contractFacts";
 import { FactConfirmationError, makeFactConfirmationApi, type CandidateCard, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
-import { BY_STATUS, CONFIRMED, PROPOSAL, REF, RV, SLOT_REF, answer, fact } from "../test/factFixtures";
+import { BY_STATUS, CONFIRMED, PROPOSAL, REF, RV_IF, RV_UNRESOLVED, SLOT_REF, answer, fact } from "../test/factFixtures";
 import { NO_VALUE, current, drawAnswer, lineTexts } from "../test/answerHelpers";
 import { expectNoViolations } from "../test/axe";
-import golden from "../data/rendering.v0.3.19.json";
+import golden from "../data/rendering.json";
 
 // Every contract figure shows its status in words (never colour alone). The current-value cell is filled only from a server decision that
 // permits it and checks out against its fact; a candidate, the history of a figure or a model's proposal is drawn below it, labelled.
@@ -21,19 +21,19 @@ const CARD: CandidateCard = {
   sentence: "The recurring monthly charge is USD 15,000.", effective_from: "", model: { kind: "model", id: "qwen-local", version: "p5-relations-1" },
   verification: "proposed", verifier: { name: "Context Runtime deterministic verifier", version: "" },
   checks: { status: "unresolved", uncertainty: ["proposed_only"], candidates: [], gaps: [], completeness: { complete: true } },
-  documents: ["a".repeat(64)], digest: "c".repeat(64), can_decide: true, resolution_version: RV,
+  documents: ["a".repeat(64)], digest: "c".repeat(64), can_decide: true, resolution_version: RV_UNRESOLVED,
 };
 function api(over: Partial<FactConfirmationApi> = {}): FactConfirmationApi & { decide: ReturnType<typeof vi.fn>; card: ReturnType<typeof vi.fn> } {
   return { card: vi.fn(async () => CARD), records: vi.fn(async () => []),
-    decide: vi.fn(async (slot, cand, decision) => ({ slot_ref: slot, candidate_ref: cand, decision, person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV })),
+    decide: vi.fn(async (slot, cand, decision) => ({ slot_ref: slot, candidate_ref: cand, decision, person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV_UNRESOLVED })),
     ...over } as never;
 }
 
 describe("the rendering table", () => {
-  it("is runtime-contracts v0.3.19 RENDERING, verbatim, for every status", () => {
-    expect(golden._source).toMatch(/v0\.3\.19/);
+  it("is runtime-contracts #55 RENDERING, verbatim, for every status; no status presents a value by itself", () => {
+    expect(golden._source).toMatch(/#55 f13ee4fb/);
     expect(Object.keys(RENDERING).sort()).toEqual([...STATUSES].sort());
-    expect(STATUSES.filter((s) => RENDERING[s].may_present_value_as_current).sort()).toEqual(["deleted", "in_force"]);
+    expect(STATUSES.filter((s) => RENDERING[s].may_present_value_as_current)).toEqual([]);
   });
 });
 
@@ -46,7 +46,7 @@ describe("each status, from the server's decision", () => {
     expect(badge.querySelector(".fact-glyph")!.textContent).toBe(BADGE[s].glyph);
     const words = RENDERING[s].label.split(/\{\w+\}/)[0].trim();
     if (words) expect(card.querySelector(".fact-meaning")!.textContent!.toLowerCase()).toContain(words.toLowerCase().slice(0, 12));
-    if (RENDERING[s].may_present_value_as_current) expect(current()).not.toBe(NO_VALUE);
+    if (s === "in_force" || s === "deleted") expect(current()).not.toBe(NO_VALUE);           // only with a decision and verdict that permit it
     else expect(current()).toBe(NO_VALUE);
     await expectNoViolations(container);
   });
@@ -92,6 +92,17 @@ describe("confirming a model's proposal", () => {
     expect(screen.getByTestId("confirmation-queue").textContent).toMatch(/1 model proposal waits for a person to confirm/);
     expect(current()).toBe(NO_VALUE);
   });
+  it("a candidate's sentence is its evidence item's own text (v2 evidence.text), never a quoted passage or a server note", () => {
+    const [f, d] = BY_STATUS.unresolved as [Record<string, unknown>, unknown];
+    one([f, d]);
+    expect(document.querySelector(".fact-sentence")!.textContent).toBe("The recurring monthly charge is USD 15,000.");
+    cleanup();
+    const noText = { ...f, evidence: (f.evidence as Record<string, unknown>[]).map(({ text: _t, ...e }) => e) };
+    drawAnswer(answer([[noText, d]], { citations: [{ n: 1, locator: "A2_Amendment.txt:1", passage: "A PASSAGE", added_by_app: true,
+      line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status: "unresolved", note: "A NOTE" }] }] }] }));
+    expect(document.querySelector(".fact-sentence")).toBeNull();
+    expect(document.querySelector(".fact")!.textContent).not.toMatch(/A PASSAGE|A NOTE/);
+  });
   it("offers no control without the app's confirmation routes, and none for a candidate that is not a model's proposal", () => {
     one(BY_STATUS.unresolved);
     expect(screen.queryByRole("button", { name: /Review the proposal/ })).toBeNull();
@@ -108,11 +119,11 @@ describe("confirming a model's proposal", () => {
     const { container } = one(BY_STATUS.unresolved, { api: a });
     fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
     const review = await screen.findByRole("group", { name: /Evidence for the model's proposal for Monthly Fee/ });
-    expect(a.card).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, RV);
+    expect(a.card).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, RV_UNRESOLVED);
     for (const t of [/The recurring monthly charge is USD 15,000\./, /A2_Amendment.txt \(in contracts\)/, /qwen-local p5-relations-1/, /deterministic verifier/]) expect(review.textContent).toMatch(t);
     await expectNoViolations(container);
     fireEvent.click(within(review).getByRole("button", { name: "Confirm this proposal" }));
-    await waitFor(() => expect(a.decide).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, "confirm", CARD.digest, RV));
+    await waitFor(() => expect(a.decide).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, "confirm", CARD.digest, RV_UNRESOLVED));
     expect(await screen.findByText(/Confirmed by you on 2026-12-06 from a model proposal\. Ask again/)).toBeTruthy();
     expect(current()).toBe(NO_VALUE);
   });
@@ -121,7 +132,7 @@ describe("confirming a model's proposal", () => {
     one(BY_STATUS.unresolved, { api: a });
     fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Reject this proposal" }));
-    await waitFor(() => expect(a.decide).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, "reject", CARD.digest, RV));
+    await waitFor(() => expect(a.decide).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, "reject", CARD.digest, RV_UNRESOLVED));
     expect(await screen.findByText(/Rejected by you on 2026-12-06/)).toBeTruthy();
   });
   it("says plainly when the server refuses the person, and nothing is recorded", async () => {
@@ -142,13 +153,13 @@ describe("the client", () => {
   it("sends the decision with the digest, the fact ref and the resolution version, and no identity or time of its own", async () => {
     const calls: [string, RequestInit | undefined][] = [];
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => { calls.push([url, init]); return new Response(JSON.stringify({ record: { state: "active" } }), { status: 200 }); });
-    await makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV);
+    await makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV_UNRESOLVED);
     const body = JSON.parse(String(calls[0][1]!.body));
     expect(Object.keys(body).sort()).toEqual(["candidate", "decision", "digest", "fact_ref", "project", "resolution_version"]);
   });
   it("turns a server refusal into words, with the status kept", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ detail: { error: "session_required", detail: "open the app from its window" } }), { status: 401 }));
-    const err = await makeFactConfirmationApi("/", "main", fetcher as never).card(SLOT_REF, PROPOSAL, RV).catch((e) => e);
+    const err = await makeFactConfirmationApi("/", "main", fetcher as never).card(SLOT_REF, PROPOSAL, RV_UNRESOLVED).catch((e) => e);
     expect(err).toBeInstanceOf(FactConfirmationError);
     expect(err.status).toBe(401);
   });
@@ -158,7 +169,7 @@ describe("in a Sidekick answer", () => {
   it("draws the figures and the quoted lines from the same views; line text is the app's own", async () => {
     const A1 = REF("A1_Amendment.txt", "1#c1");
     const reply = answer([BY_STATUS.in_force], { citations: [{ n: 1, source: "c", source_id: "s", locator: "A1_Amendment.txt:1", passage: "3.1 MONTHLY FEE: USD 16,400", lines: ["1.1"], added_by_app: true,
-      line_status: [{ line: "1.1", statuses: [{ slot: "Monthly Fee", status: "in_force", note: "SERVER NOTE", ref: A1, fact_ref: SLOT_REF, resolution_version: RV }] }] }] });
+      line_status: [{ line: "1.1", statuses: [{ slot: "Monthly Fee", status: "in_force", note: "SERVER NOTE", ref: A1, fact_ref: SLOT_REF, resolution_version: RV_IF }] }] }] });
     const client = { askSidekick: vi.fn(async () => reply), getTemplates: vi.fn(async () => []) } as unknown as DataClient;
     const { container } = render(<PendingProvider store={null} desktop={null}><Sidekick open ctx={{ projectId: "p", section: "Today" }} client={client} onClose={() => {}}
       seed={{ text: "what is the monthly fee?", send: true, nonce: 1 }} facts={api()} /></PendingProvider>);

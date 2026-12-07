@@ -6,7 +6,7 @@ import { PendingProvider } from "../hooks/usePending";
 import { factsOf } from "../data/contractFacts";
 import { FactConfirmationError, makeFactConfirmationApi, type CandidateCard, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
-import { BINDING, BY_STATUS, CONFIRMED, FAM, PROPOSAL, REF, RV, SLOT_REF, answer, decideFor, ev, fact, money } from "../test/factFixtures";
+import { BINDING, BY_STATUS, CONFIRMED, FAM, PROPOSAL, REF, RV_IF, RV_UNRESOLVED, RV_CONFIRMED, SLOT_REF, answer, decideFor, ev, fact, money, verdictFrom } from "../test/factFixtures";
 import { NO_VALUE, cells, current, drawAnswer, lineTexts, opened } from "../test/answerHelpers";
 
 // Regression tests for the two independent reviews of #58. Round 1 (P1-P18, H1-H2, M1-M5, L1-L5) and round 2 (the same probes on the
@@ -29,8 +29,38 @@ const FD = (o: O): Pair => { const f = { ...IF[0], ...o }; return [f, decideFor(
 const doc = (o: O) => ({ source_id: "reg-1", source_version: "a".repeat(64), path: "A1.txt", ...o });
 const apiOf = (rs: unknown[]) => ({ card: vi.fn(), decide: vi.fn(), records: vi.fn(async () => rs) }) as unknown as FactConfirmationApi;
 const line = (ref = A1, o: O = {}) => ({ n: 1, source: "c", source_id: "s", locator: "A1_Amendment.txt:1", passage: "Monthly fee is USD 16,400.", added_by_app: true,
-  line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status: "in_force", note: "SERVER NOTE USD 99,999", ref, fact_ref: SLOT_REF, resolution_version: RV, ...o }] }] });
+  line_status: [{ line: "", statuses: [{ slot: "Monthly Fee", status: "in_force", note: "SERVER NOTE USD 99,999", ref, fact_ref: SLOT_REF, resolution_version: RV_IF, ...o }] }] });
 const withLine = (p: Pair, l: O = line()) => answer([p], { citations: [l] });
+
+describe("the gate: the server's verdict (present()), bound to the fact and its resolution version", () => {
+  it("no verdict, a verdict that withholds, or one for another fact or version: nothing is shown", () => {
+    expect(shown(answer([IF], {}, {}, { verdict: false }))).toBe(NO_VALUE);
+    expect(shown(answer([IF], {}, {}, { verdict: verdictFrom([IF[1]], "malformed") }))).toBe(NO_VALUE);
+    const v = verdictFrom([IF[1]]) as { facts: Record<string, Record<string, unknown>> };
+    expect(shown(answer([IF], {}, {}, { verdict: { ...v, facts: { [SLOT_REF]: { ...v.facts[SLOT_REF], presentable: false } } } }))).toBe(NO_VALUE);
+    expect(shown(answer([IF], {}, {}, { verdict: { ...v, facts: { [SLOT_REF]: { ...v.facts[SLOT_REF], resolution_version: "2".repeat(64) } } } }))).toBe(NO_VALUE);
+    expect(shown(answer([IF], {}, {}, { verdict: { ...v, facts: { [`${FAM}#slot:other`]: v.facts[SLOT_REF] } } }))).toBe(NO_VALUE);
+    expect(shown(answer([IF]))).toBe(VALUE);
+  });
+  it("the verdict is the gate, not the only check: a permitted figure the client's checks refuse is still withheld", () => {
+    expect(shown(answer([D({ value: money("USD 99,999") })]))).toBe(NO_VALUE);
+    expect(shown(answer([D({ resolution_version: "3".repeat(64) })], {}, {}, { verdict: verdictFrom([{ ...IF[1], resolution_version: "3".repeat(64) }]) }))).toBe(NO_VALUE);
+  });
+  it("defence in depth: extra members, non-canonical inputs, a verifier the app does not accept, a legacy member beside the envelope", () => {
+    expect(one(D({ extra: 1 }))).toBe(NO_VALUE);
+    expect(one(D({ citations: (IF[1].citations as O[]).map((c) => ({ ...c, note: "x" })) }))).toBe(NO_VALUE);
+    expect(one(D({ inputs: { ...(IF[1].inputs as O), documents: ["b".repeat(64), "a".repeat(64)] } }))).toBe(NO_VALUE);
+    expect(shown(answer([IF]), { verifierVersion: "9" })).toBe(NO_VALUE);
+    expect(shown(answer([IF]), { verifierVersion: "2" })).toBe(VALUE);
+    expect(shown({ ...answer([IF]), resolved_context: { facts: [] } })).toBe(NO_VALUE);
+    expect(shown(answer([IF], {}, { extra: true }))).toBe(NO_VALUE);
+  });
+  it("a context that reports one of the figure's documents analysed in part withholds it", () => {
+    const r = answer([IF]);
+    (r.resolution.context as O).analysis = [{ source_id: "reg-1", source_version: "a".repeat(64), reasons: ["timeout"], complete: false }];
+    expect(shown(r)).toBe(NO_VALUE);
+  });
+});
 
 describe("the value: decision AND fact (P1-P13, N2-N4, N6, N18)", () => {
   it("the fixture shows the fact's value", () => expect(one(IF)).toBe(VALUE));
@@ -126,9 +156,9 @@ describe("the value: decision AND fact (P1-P13, N2-N4, N6, N18)", () => {
 });
 
 describe("one view: card, evidence, records and quoted lines agree (N1, N5, N7, N8, N13, P14-P16, N17)", () => {
-  const rec = (o: O) => ({ slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-05T00:00:00Z", state: "active", resolution_version: RV, value: "USD 15,000", ...o });
+  const rec = (o: O) => ({ slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-05T00:00:00Z", state: "active", resolution_version: RV_CONFIRMED, value: "USD 15,000", ...o });
   it("N1 BLOCKER an invalidated confirmation the value rests on withholds the figure in the card AND its quoted line; the passage stays closed", async () => {
-    const reply = answer([CONFIRMED], { citations: [line(PROPOSAL)] });
+    const reply = answer([CONFIRMED], { citations: [line(PROPOSAL, { resolution_version: RV_CONFIRMED })] });
     drawAnswer(reply, { records: [rec({ state: "invalidated", reason: "document_changed" }) as never] });
     expect(current()).toBe(NO_VALUE);
     expect(document.querySelector(".fact .fact-badge")!.textContent).toContain("Withheld");
@@ -138,7 +168,7 @@ describe("one view: card, evidence, records and quoted lines agree (N1, N5, N7, 
     expect(document.querySelector(".fact-invalidated")!.textContent).toMatch(/no longer applies: a document of this contract changed/);
   });
   it("N1 also when the records arrive later from the app", async () => {
-    drawAnswer(answer([CONFIRMED], { citations: [line(PROPOSAL)] }), { api: apiOf([rec({ state: "invalidated", reason: "document_changed" })]) });
+    drawAnswer(answer([CONFIRMED], { citations: [line(PROPOSAL, { resolution_version: RV_CONFIRMED })] }), { api: apiOf([rec({ state: "invalidated", reason: "document_changed" })]) });
     await waitFor(() => expect(document.querySelector(".fact-invalidated")).not.toBeNull());
     expect(current()).toBe(NO_VALUE);
     expect(lineTexts()[0]).toMatch(/^incomplete\|/);
@@ -219,7 +249,7 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
       r1.unmount();
     }
     const j = JSON.parse(JSON.stringify(answer([IF])).replace('"presentable_current":true', '"__proto__":{"x":1},"presentable_current":true'));
-    expect(shown(j)).toBe(VALUE);                                        // an own __proto__ key is just data
+    expect(shown(j)).toBe(NO_VALUE);                                     // an own __proto__ key is an extra member: refused
     const j2 = JSON.parse(JSON.stringify(answer([IF])).replace('"schema":"aos.resolution-response/v1"', '"__proto__":{"schema":"aos.resolution-response/v1"}'));
     expect(shown(j2)).toBe(NO_VALUE);                                    // an inherited schema is not the envelope's
   });
@@ -258,7 +288,7 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
 
 const CARD: CandidateCard = { slot: "Monthly Fee", slot_ref: SLOT_REF, as_of: "2026-12-06", candidate_ref: PROPOSAL, value: "USD 15,000", file: "A2_Amendment.txt", source: "contracts",
   sentence: "The recurring monthly charge is USD 15,000.", effective_from: "", model: { id: "qwen-local", version: "p5-relations-1" }, verification: "proposed",
-  verifier: { name: "verifier" }, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] }, documents: [], digest: "c".repeat(64), can_decide: true, resolution_version: RV };
+  verifier: { name: "verifier" }, checks: { status: "unresolved", uncertainty: [], candidates: [], gaps: [] }, documents: [], digest: "c".repeat(64), can_decide: true, resolution_version: RV_UNRESOLVED };
 
 describe("confirmation flow (L2-L5, finding 10)", () => {
   it("L2 a figure withheld only for a waiting confirmation keeps its queued proposal confirmable, never current", () => {
@@ -303,7 +333,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
   it("L3 a decision that never answers ends with words", async () => {
     vi.useFakeTimers();
     const fetcher = vi.fn((_u: string, init?: RequestInit) => new Promise<Response>((_r, rej) => init?.signal?.addEventListener("abort", () => rej(new Error("aborted")))));
-    const p = makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV).catch((e) => e);
+    const p = makeFactConfirmationApi("/", "main", fetcher as never).decide(SLOT_REF, PROPOSAL, "confirm", "c".repeat(64), RV_UNRESOLVED).catch((e) => e);
     await vi.advanceTimersByTimeAsync(31_000);
     const err = await p;
     vi.useRealTimers();
@@ -311,7 +341,7 @@ describe("confirmation flow (L2-L5, finding 10)", () => {
   });
   it("L4 after a decision focus moves to the result; the status region appears only then, with no alert inside a status", async () => {
     const api = { card: vi.fn(async () => CARD), records: vi.fn(async () => []),
-      decide: vi.fn(async () => ({ slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV })) } as unknown as FactConfirmationApi;
+      decide: vi.fn(async () => ({ slot_ref: SLOT_REF, candidate_ref: PROPOSAL, decision: "confirm", person: "local-owner", at: "2026-12-06T11:00:00Z", state: "active", resolution_version: RV_UNRESOLVED })) } as unknown as FactConfirmationApi;
     drawAnswer(answer([BY_STATUS.unresolved]), { api });
     expect(screen.queryByTestId("decision-result")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Review the proposal/ }));

@@ -17,8 +17,9 @@
 // Shape: the FactDecision shape of 2026-12-06 (runtime-contracts #55). Types: src/data/decisionWire.ts.
 // TODO(#55/P3a): the reply field that carries the envelope (`envelopeOf`), the line fields P3a sends (`ref`, `fact_ref`,
 // `resolution_version`), and the confirmation record of the P3a endpoint (`ConfirmationRecord`).
-import renderingFile from "./rendering.v0.3.19.json";
+import renderingFile from "./rendering.json";
 import { CONTRACT_VERSION, DECISION_SCHEMA, ENVELOPE_SCHEMA } from "./decisionWire";
+import { canonicalJson, sha256Hex } from "./sha256";
 
 export type FactStatus = "in_force" | "deleted" | "superseded" | "conditional" | "conflicted" | "unresolved" | "incomplete" | "not_stated";
 export const STATUSES: FactStatus[] = ["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "incomplete", "not_stated"];
@@ -87,8 +88,9 @@ const MAX_DEPTH = 32;
 /** A canonical, depth-bounded JSON key of a wire value (sorted keys); null when it is too deep or not plain JSON. */
 export function canon(v: unknown, depth = 0): string | null {
   if (depth > MAX_DEPTH) return null;
-  if (v === null || typeof v === "boolean" || typeof v === "string") return JSON.stringify(v);
-  if (typeof v === "number") return Number.isFinite(v) ? JSON.stringify(v) : null;
+  if (v === null || typeof v === "boolean") return JSON.stringify(v);
+  if (typeof v === "string") return JSON.stringify(v.normalize("NFC"));
+  if (typeof v === "number") return Number.isSafeInteger(v) ? String(v) : null;       // the contract carries no floats
   if (Array.isArray(v)) { const parts = v.map((x) => canon(x, depth + 1)); return parts.some((x) => x === null) ? null : `[${parts.join(",")}]`; }
   if (isObj(v)) {
     const keys = Object.keys(v).sort();
@@ -111,6 +113,9 @@ export const CLASS_WORDS: Record<string, string> = {
   conflict: "documents change this differently and nothing in them says which prevails",
   no_analysis: "the reading of this contract was not reported",
   no_decision: "no validated decision was given for this figure",
+  no_verdict: "the server's check of this figure is missing or did not permit showing it",
+  partial_context: "a document of this contract was not read completely",
+  legacy_member: "the answer mixes an older form with the checked one",
 };
 export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCERTAINTY_WORDS, r) ?? lookup(CLASS_WORDS, r) ?? "a reason this app does not know";
 
@@ -208,11 +213,17 @@ function withheld(key: string, label: string, slotRef: string, cls: string, rv =
 
 const ENTRY_KINDS: Record<string, string> = { citations: "citation", candidates: "candidate", history: "history", confirmations: "confirmation" };
 /** A decision's list, split into entries bound to it (its fact ref, its version, the list's kind, a ref) and unbound ones. */
+/** Entry labels: a fixed vocabulary (runtime-contracts #55 `ENTRY_LABELS`), and per kind the labels it may carry. */
+const LABELS_OF: Record<string, Set<string>> = {
+  citation: new Set(["in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "not_stated", "incomplete"]),
+  candidate: new Set(["candidate"]), history: new Set(["not_currently_applicable"]), confirmation: new Set(["confirmed"]),
+};
 function entries(d: Obj, list: string, ref: string, rv: string): { bound: Obj[]; unbound: Unbound[] } {
   const kind = ENTRY_KINDS[list];
   const bound: Obj[] = [], unbound: Unbound[] = [];
   for (const e of arr(get(d, list))) {
-    if (isObj(e) && get(e, "fact_ref") === ref && get(e, "resolution_version") === rv && get(e, "kind") === kind && str(get(e, "ref"))) bound.push(e);
+    if (isObj(e) && get(e, "fact_ref") === ref && get(e, "resolution_version") === rv && get(e, "kind") === kind && str(get(e, "ref"))
+        && LABELS_OF[kind].has(str(get(e, "label")))) bound.push(e);
     else unbound.push({ kind, ref: str(get(e, "ref")) });
   }
   return { bound, unbound };
@@ -255,13 +266,37 @@ function mismatch(d: Obj, f: Obj, a: Analysis | null, slotRef: string, lists: Re
 }
 
 /** One figure's view, from its decision and its fact. */
-function viewOf(d: unknown, f: Obj | null, quoted: QuotedClause[], key: string): FactView {
+const DECISION_KEYS = new Set(["schema", "contract_version", "fact_ref", "as_of", "snapshot_id", "resolution_version", "inputs", "status", "analysis_complete",
+  "presentable_current", "reasons", "citations", "candidates", "history", "confirmations", "value"]);
+const ENTRY_KEYS = new Set(["fact_ref", "resolution_version", "kind", "ref", "label", "value"]);
+const INPUT_KEYS = ["documents", "extractor_version", "linker_version", "verifier_version", "confirmations"];
+const extra = (o: Obj, allowed: Set<string>) => Object.keys(o).some((k) => !allowed.has(k));
+/** a list of strings, sorted and without duplicates (the canonical form of the inputs' lists) */
+const canonicalList = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === "string") && v.every((x, i) => i === 0 || (v[i - 1] as string) < (x as string));
+
+/** The server's verdict on one figure (agentic-os runs runtime-contracts `present()` and attaches it): the gate. */
+export interface Verdict { withheld_all: string | null; facts: Record<string, { presentable: boolean; reasons: string[]; resolution_version: string }> }
+export interface ViewOptions { /** the verifier version this app accepts, when it pins one */ verifierVersion?: string }
+
+function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string, verdict: unknown, opts: ViewOptions, ctxDocs: Obj[]): FactView {
   const label = str(get(get(f, "slot"), "label"));
   if (!isObj(d)) return unreadable(key, label, "", "malformed");
   const ref = str(get(d, "fact_ref")), rv = str(get(d, "resolution_version"));
   if (!ref || !HEX64.test(rv)) return unreadable(key, label, ref, "malformed", rv);
   if (get(d, "schema") !== DECISION_SCHEMA || get(d, "contract_version") !== CONTRACT_VERSION) return withheld(key, label, ref, "unsupported_version", rv);
   if (!f) return unreadable(key, label, ref, "malformed", rv);
+  // defence in depth: no extra members; canonical inputs; the resolution version derives from them; the fact is a v2 fact
+  if (extra(d, DECISION_KEYS) || ["citations", "candidates", "history", "confirmations"].some((k) => arr(get(d, k)).some((e) => isObj(e) && extra(e, ENTRY_KEYS))))
+    return unreadable(key, label, ref, "malformed", rv);
+  const inputs = get(d, "inputs");
+  if (!isObj(inputs) || Object.keys(inputs).length !== INPUT_KEYS.length || INPUT_KEYS.some((k) => !has(inputs, k))
+      || !canonicalList(get(inputs, "documents")) || !canonicalList(get(inputs, "confirmations"))
+      || ["extractor_version", "linker_version", "verifier_version"].some((k) => typeof get(inputs, k) !== "string"))
+    return unreadable(key, label, ref, "malformed", rv);
+  if (opts.verifierVersion !== undefined && get(inputs, "verifier_version") !== opts.verifierVersion) return withheld(key, label, ref, "unsupported_version", rv);
+  const body = canonicalJson({ contract_version: get(d, "contract_version"), fact_ref: ref, as_of: get(d, "as_of"), snapshot_id: get(d, "snapshot_id"), inputs });
+  if (body === null || sha256Hex(body) !== rv) return unreadable(key, label, ref, "contradictory_status", rv);
+  if (get(f, "schema") !== "aos.resolved-fact/v2") return withheld(key, label, ref, "unsupported_version", rv);
   const status = str(get(d, "status"));
   if (!isStatus(status) || typeof get(d, "analysis_complete") !== "boolean" || typeof get(d, "presentable_current") !== "boolean"
       || ["reasons", "citations", "candidates", "history", "confirmations"].some((k) => !Array.isArray(get(d, k))) || !isObj(get(d, "inputs")))
@@ -280,6 +315,15 @@ function viewOf(d: unknown, f: Obj | null, quoted: QuotedClause[], key: string):
   let current: FactView["current"] = null;
   let confirmedBy: Confirmed[] = [];
   const reasons = strs(get(d, "reasons"));
+  // THE GATE: the server's verdict for this figure, bound to its resolution version, must say presentable
+  const vf = get(get(verdict, "facts"), ref);
+  const permitted = isObj(verdict) && get(verdict, "withheld_all") === null && isObj(vf) && get(vf, "presentable") === true && get(vf, "resolution_version") === rv;
+  // and a document of this figure that the context reports as analysed in part withholds it
+  const docsOfFact = new Set([...ev.map((e) => `${str(get(e, "source_id"))}\u0000${str(get(e, "source_version"))}`),
+    ...objs(get(get(f, "analysis"), "documents")).map((x) => `${str(get(x, "source_id"))}\u0000${str(get(x, "source_version"))}`)]);
+  const ctxPartial = ctxDocs.some((x) => !docReasons(x).complete && docsOfFact.has(`${str(get(x, "source_id"))}\u0000${str(get(x, "source_version"))}`));
+  if (get(d, "presentable_current") === true && (!permitted || ctxPartial))
+    return withheld(key, label, ref, !permitted ? "no_verdict" : "partial_context", rv);
   if (get(d, "presentable_current") === true) {
     // a value status carries no uncertainty and no reason (the contract refuses an in-force fact with one): withhold
     if (reasons.length) return unreadable(key, label, ref, "contradictory_status", rv);
@@ -290,7 +334,9 @@ function viewOf(d: unknown, f: Obj | null, quoted: QuotedClause[], key: string):
     for (const e of controlling) {
       if (get(get(e, "extractor"), "kind") !== "model") continue;
       const c = get(e, "confirmation");
-      if (get(e, "verification") !== "verified_human" || !isObj(c) || !inConf.has(str(get(c, "binding"))) || !str(get(c, "person")) || !str(get(c, "at")))
+      // (its signature_ref is verified by the server; the screen only requires that the record names one)
+      if (get(e, "verification") !== "verified_human" || !isObj(c) || !inConf.has(str(get(c, "binding"))) || !str(get(c, "person")) || !str(get(c, "at"))
+          || !str(get(c, "signature_ref")))
         return withheld(key, label, ref, "unconfirmed_model", rv);
       confirmedBy.push({ person: str(get(c, "person")), at: str(get(c, "at")) });
     }
@@ -298,15 +344,16 @@ function viewOf(d: unknown, f: Obj | null, quoted: QuotedClause[], key: string):
     current = { value, from: fileOf(str(get(get(main, "span"), "locator")) || str(get(main, "ref"))) };
   }
   const shown: FactStatus = current ? (status as FactStatus) : VALUE_STATUSES.has(status) ? "incomplete" : (status as FactStatus);
-  const lower = label.toLowerCase();
   const evOf = (r: string) => ev.find((e) => get(e, "ref") === r);
   const candidates: Candidate[] = bound.candidates.map((c) => {
     const e = obj(evOf(str(get(c, "ref"))));
     const x = get(e, "extractor");
     const model = get(x, "kind") === "model" && get(e, "verification") === "proposed";
     const file = fileOf(str(get(c, "ref")));
-    const q = quoted.find((qc) => qc.file === file && qc.slots.includes(lower));
-    return { ref: str(get(c, "ref")), value: rawOf(get(c, "value")), file, model, modelName: model ? `${str(get(x, "id"))} ${str(get(x, "version"))}`.trim() : "", sentence: q?.text ?? "" };
+    // the sentence, exactly as the document has it: the evidence item's own text (v2 `text: {start, end, text}`), nothing else
+    const t = get(get(e, "text"), "text");
+    return { ref: str(get(c, "ref")), value: rawOf(get(c, "value")), file, model, modelName: model ? `${str(get(x, "id"))} ${str(get(x, "version"))}`.trim() : "",
+      sentence: typeof t === "string" ? t : "" };
   });
   const history: HistoryItem[] = bound.history.map((h) => ({ ref: str(get(h, "ref")), value: rawOf(get(h, "value")), file: fileOf(str(get(h, "ref"))) }));
   const cited = bound.citations.map((c) => {
@@ -382,15 +429,26 @@ export function quotedClauses(citations: unknown): QuotedClause[] {
 /** The `aos.resolution-response/v1` envelope of a reply. TODO(P3a): the reply field that carries it. */
 export function envelopeOf(reply: unknown): unknown { return get(reply, "resolution"); }
 
-const slotRefOf = (f: unknown) => { const s = get(f, "slot"); return str(get(s, "family")) && str(get(s, "key")) ? `${str(get(s, "family"))}#slot:${str(get(s, "key"))}` : ""; };
 
-/** Every figure of a document answer, one view each (records applied). Linear in the size of the answer. */
-export function buildViews(reply: unknown, records: unknown = []): FactView[] {
-  return factsOf(reply).map((v) => applyRecords(v, records));
+/** The server's verdict attached to a reply (`{withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}}`). TODO(P3a): the
+ *  reply field that carries it. */
+export function verdictOf(reply: unknown): unknown { return get(reply, "verdict"); }
+
+/** The fact ref of a slot, normalised as runtime-contracts normalises keys (NFC, case-folded, quotes dropped, spaces collapsed). */
+function slotRefOf(f: unknown): string {
+  const s = get(f, "slot");
+  const fam = str(get(s, "family")), k = str(get(s, "key"));
+  if (!fam || !k) return "";
+  return `${fam}#slot:${k.normalize("NFC").toLowerCase().replace(/["'\u2018\u2019\u201c\u201d]/g, "").split(/\s+/).filter(Boolean).join(" ")}`;
 }
 
-/** Every figure, from the envelope's decisions (records not applied). */
-export function factsOf(reply: unknown): FactView[] {
+/** Every figure of a document answer, one view each (records applied). Linear in the size of the answer. */
+export function buildViews(reply: unknown, records: unknown = [], opts: ViewOptions = {}): FactView[] {
+  return factsOf(reply, opts).map((v) => applyRecords(v, records));
+}
+
+/** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
+export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   let quoted: QuotedClause[] = [];
   try { quoted = quotedClauses(get(reply, "citations")); } catch { quoted = []; }
   const env = envelopeOf(reply);
@@ -398,13 +456,18 @@ export function factsOf(reply: unknown): FactView[] {
   const labelOf = (f: unknown) => str(get(get(f, "slot"), "label"));
   if (env === undefined) return ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), "no_decision"));
   const ctx = get(env, "context");
-  const envFails = !isObj(env) || get(env, "schema") !== ENVELOPE_SCHEMA || !Array.isArray(get(env, "decisions")) || !isObj(ctx)
-    || (has(ctx, "analysis") && !Array.isArray(get(ctx, "analysis")));
-  if (envFails || get(env, "contract_version") !== CONTRACT_VERSION) {
-    const cls = isObj(env) && get(env, "contract_version") !== CONTRACT_VERSION ? "unsupported_version" : "malformed";
+  const verdict = verdictOf(reply);
+  const allWithheld = (cls: string) => {
     const named = ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), cls));
     return named.length ? named : [withheld("env", "Contract figures of this answer", "", cls)];
-  }
+  };
+  if (isObj(env) && get(env, "contract_version") !== CONTRACT_VERSION) return allWithheld("unsupported_version");
+  if (!isObj(env) || get(env, "schema") !== ENVELOPE_SCHEMA || !Array.isArray(get(env, "decisions")) || !isObj(ctx) || extra(env, new Set(["schema", "contract_version", "context", "decisions"]))
+      || get(ctx, "schema") !== "aos.resolved-context/v2" || !Array.isArray(get(ctx, "analysis")) || arr(get(ctx, "analysis")).some((x) => !isObj(x)))
+    return allWithheld("malformed");
+  if (has(reply as object, "resolved_context")) return allWithheld("legacy_member");              // an older form beside the checked one
+  if (isObj(verdict) && get(verdict, "withheld_all") !== null && get(verdict, "withheld_all") !== undefined) return allWithheld(str(get(verdict, "withheld_all")) || "malformed");
+  const ctxDocs = objs(get(ctx, "analysis"));
   const decisions = arr(get(env, "decisions"));
   const factsBy = new Map<string, Obj[]>();
   for (const f of ctxFacts) { const k = slotRefOf(f); if (k && isObj(f)) { const l = factsBy.get(k); if (l) l.push(f); else factsBy.set(k, [f]); } }
@@ -420,7 +483,7 @@ export function factsOf(reply: unknown): FactView[] {
       if (!seenDup.has(ref)) { seenDup.add(ref); out.push(unreadable(`d${i}`, label, ref, "duplicate_slot", str(get(d, "resolution_version")))); }
       return;
     }
-    try { out.push(viewOf(d, fs[0] ?? null, quoted, `d${i}`)); }
+    try { out.push(viewOf(d, fs[0] ?? null, quoted, `d${i}`, verdict, opts, ctxDocs)); }
     catch { out.push(unreadable(`d${i}`, label, ref, "malformed")); }
   });
   ctxFacts.forEach((f, i) => {

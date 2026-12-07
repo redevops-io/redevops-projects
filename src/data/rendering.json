@@ -1,9 +1,9 @@
 {
- "_source": "runtime-contracts v0.3.19 golden/graph_facts.json \"rendering\" (resolved.RENDERING); copied verbatim, do not edit",
+ "_source": "runtime-contracts #55 f13ee4fb golden/graph_facts.json \"rendering\" (resolved.RENDERING); copied verbatim, do not edit. No status presents a value by itself: the decision and its server verdict do",
  "rendering": [
   {
    "label": "in force as of {as_of}: {value} (from {controlling}); the chain is listed",
-   "may_present_value_as_current": true,
+   "may_present_value_as_current": false,
    "may_show_lines": true,
    "shows": "value",
    "status": "in_force"
@@ -38,7 +38,7 @@
   },
   {
    "label": "deleted by {controlling} from {effective_from}; no value applies",
-   "may_present_value_as_current": true,
+   "may_present_value_as_current": false,
    "may_show_lines": true,
    "shows": "value",
    "status": "deleted"

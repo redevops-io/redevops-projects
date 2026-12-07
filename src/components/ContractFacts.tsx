@@ -214,8 +214,8 @@ export function ContractFacts({ facts, api, onDecided }: { facts: FactView[]; ap
 }
 
 /** The records of one answer (read once) and the views with them applied: what both the figures and the quoted lines render from. */
-export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, given?: ConfirmationRecord[]) {
-  const base = useMemo(() => { try { return factsOf(reply); } catch { return []; } }, [reply]);
+export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, given?: ConfirmationRecord[], verifierVersion?: string) {
+  const base = useMemo(() => { try { return factsOf(reply, { verifierVersion }); } catch { return []; } }, [reply, verifierVersion]);
   const [records, setRecords] = useState<ConfirmationRecord[]>(given ?? []);
   const [problem, setProblem] = useState<string | null>(null);
   const key = base.map((f) => f.slotRef).join("\u0000");
@@ -238,9 +238,10 @@ export function AnswerFacts({ reply, api, records }: { reply: unknown; api?: Fac
 }
 
 /** One document answer: its figures and its quotations, both drawn from the same views (records applied once). */
-export function DocumentAnswer({ reply, api, citations, grounded, extractive, modelSelected, records }: { reply: unknown; api?: FactConfirmationApi | null;
-  citations?: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean; records?: ConfirmationRecord[] }) {
-  const { views, problem, add } = useAnswerViews(reply, api ?? null, records);
+export function DocumentAnswer({ reply, api, citations, grounded, extractive, modelSelected, records, verifierVersion }: { reply: unknown; api?: FactConfirmationApi | null;
+  citations?: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean; records?: ConfirmationRecord[];
+  /** the verifier version this app accepts, when it pins one (defence in depth) */ verifierVersion?: string }) {
+  const { views, problem, add } = useAnswerViews(reply, api ?? null, records, verifierVersion);
   return (
     <>
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
