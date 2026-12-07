@@ -4,6 +4,9 @@ import type { Section } from "./Rail";
 import type { ReplyAppState, SidekickContext, SidekickReply } from "../data/types";
 import type { ContextApi, FollowupContext, FollowupPage, FollowupProposal } from "../data/context";
 import { AppStateNote, Citations, Followups, ProvenanceBadge, ShapedBy } from "./SidekickExtras";
+import { ContractFacts } from "./ContractFacts";
+import { factsOf, type FactView } from "../data/contractFacts";
+import type { FactConfirmationApi } from "../data/factConfirmation";
 import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
@@ -11,7 +14,7 @@ import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/si
 export interface Msg {
   who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
-  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage };
+  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage; facts?: FactView[] };
 }
 
 export function extrasOf(r: SidekickReply): Msg["extras"] {
@@ -23,8 +26,10 @@ export function extrasOf(r: SidekickReply): Msg["extras"] {
   const pick = <K extends keyof FollowupPage>(k: K) => from.map((x) => x[k]).find((v) => v !== undefined);
   const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
   const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
-  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state) return undefined;
-  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined };
+  const facts = factsOf(r);
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state && !facts.length) return undefined;
+  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined,
+    facts: facts.length ? facts : undefined };
 }
 
 // A seed carries a suggested prompt into the panel. `send:false` pre-fills the input and
@@ -32,11 +37,13 @@ export function extrasOf(r: SidekickReply): Msg["extras"] {
 // opens straight onto the answer. `nonce` lets the same text re-trigger and is consumed once.
 export interface SidekickSeed { text: string; send: boolean; nonce: number; }
 
-export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEntry }:
+export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEntry, facts }:
   { open: boolean; ctx: SidekickContext; client: DataClient; onClose: () => void;
     seed?: SidekickSeed | null; go?: (s: Section) => void;
     /** the installed app's context routes, when it offers them (follow-ups are applied through them) */
-    context?: ContextApi | null; openEntry?: (id: string) => void }) {
+    context?: ContextApi | null; openEntry?: (id: string) => void;
+    /** the installed app's routes to confirm a model's proposed figure, when it offers them (the server still decides who may) */
+    facts?: FactConfirmationApi | null }) {
   const { pending: waitsNow } = usePending();            // what waits now, from the one store: an earlier answer is marked when it no longer agrees
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -105,6 +112,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
               {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
               {m.text}
               {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
+              {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
               {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}

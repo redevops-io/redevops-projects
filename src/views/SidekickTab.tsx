@@ -10,6 +10,8 @@ import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
 import { AppStateNote, Citations, ProvenanceBadge } from "../components/SidekickExtras";
 import { extrasOf, type Msg as ReplyMsg } from "../components/Sidekick";
+import { ContractFacts } from "../components/ContractFacts";
+import type { FactConfirmationApi } from "../data/factConfirmation";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -106,7 +108,7 @@ function TemplateCard({ t, onConnect }: { t: MissionTemplate; onConnect: (label:
   );
 }
 
-export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext }) {
+export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext; facts?: FactConfirmationApi | null }) {
   const [tab, setTab] = useState<Tab>("chat");
   const { pending: tick } = usePending();
   const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
@@ -211,6 +213,7 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
                   {m.text}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
+                  {m.extras?.facts && <ContractFacts facts={m.extras.facts} api={facts ?? null} />}
                   {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
                   {m.actions && (
                     <div className="acts">

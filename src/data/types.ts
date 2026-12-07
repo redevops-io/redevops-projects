@@ -220,6 +220,8 @@ export interface SidekickReply {
   extractive?: boolean;
   followups?: FollowupProposed | FollowupProposal[];
   context?: FollowupContext;
+  /** a document answer's contract facts: the runtime-contracts ResolvedContext (read only through data/contractFacts.ts) */
+  resolved_context?: unknown;
 }
 
 // ── Mission detail: the Used+Why half of the Available/Used/Why symmetry (doc). Actions =

@@ -2,11 +2,13 @@
 // desktop's local gate and need the session of the person who opened the app (the gate's shim adds it to same-origin
 // /api/ requests). Anywhere else `/api/desktop` does not answer, and these screens are not offered.
 import { makeContextApi, type ContextApi } from "./context";
+import { makeFactConfirmationApi, type FactConfirmationApi } from "./factConfirmation";
 import type { PendingStatus } from "./pending";
 
 // `context` is the person's own context (what Sidekick knows, their documents, model addresses). It is absent from an
 // installed app that predates it, and then nothing of it is offered or requested.
-export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean }
+// `fact_confirmation`: a person may confirm a model's proposed contract figure here (absent in an app that predates it: not offered).
+export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean; fact_confirmation?: boolean }
 
 export interface Pair { label: string; value: string }
 export interface ApprovalCard {
@@ -74,6 +76,8 @@ export interface DesktopApi {
   importApp(bundle: unknown, digest: string): Promise<{ app_id: string }>;
   /** Present on the real client; the screens that need it are offered only when `features().context` is true. */
   context?: ContextApi;
+  /** Present on the real client; offered only when `features().fact_confirmation` is true. */
+  facts?: FactConfirmationApi;
 }
 
 const enc = encodeURIComponent;
@@ -151,6 +155,7 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     reviewImport: (bundle) => get<ImportReview>("/api/applications-import/review", { bundle }),
     importApp: (bundle, digest) => get<{ app_id: string }>("/api/applications-import", { bundle, digest }),
     context: makeContextApi(base, doFetch),
+    facts: makeFactConfirmationApi(base, "main", doFetch),
   };
 }
 

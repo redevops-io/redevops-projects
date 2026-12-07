@@ -488,3 +488,29 @@ a.chiplink{display:inline-block;text-decoration:none}
 .row.wrap .grow{flex:1 1 13rem}
 .pending-notice{margin:0 0 10px}
 .dismissal{margin:8px 0}
+
+/* Contract figures in a document answer (components/ContractFacts.tsx). A status is always words plus a glyph and a border style of
+   its own; colour only adds to them. The current-value row is the one place a figure may be shown as current. */
+.sk-facts{margin-top:10px;display:grid;gap:8px;min-width:0}
+.fact{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);min-width:0;overflow-wrap:anywhere}
+.fact-hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fact-badge{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;border:1.5px solid currentColor}
+.fact-badge.fact-in_force{color:var(--ok);background:var(--ok-wash)}
+.fact-badge.fact-deleted{color:var(--ok);background:var(--ok-wash);border-style:double;border-width:3px}
+.fact-badge.fact-superseded{color:var(--muted);border-style:dashed}
+.fact-badge.fact-conditional,.fact-badge.fact-unresolved{color:var(--warn);background:var(--warn-wash);border-style:dashed}
+.fact-badge.fact-conflicted{color:var(--bad);background:var(--bad-wash);border-style:dotted}
+.fact-badge.fact-incomplete{color:var(--bad);background:var(--bad-wash)}
+.fact-badge.fact-not_stated{color:var(--muted);border-style:dotted}
+.fact-now{margin:6px 0 2px} .fact-now div{display:flex;gap:8px;flex-wrap:wrap} .fact-now dt{color:var(--muted);font-size:12px} .fact-now dd{margin:0}
+.fact-meaning,.fact-limit,.fact-confirmed,.fact-invalidated{margin:4px 0;font-size:12.5px}
+.fact-limit{border-left:3px solid var(--warn);padding-left:6px}
+.fact-invalidated{border-left:3px solid var(--bad);padding-left:6px}
+.fact-cands ul,.fact-superseded,.fact-chain,.fact-reasons ul,.sk-linestatus{margin:4px 0;padding-left:18px;font-size:12.5px}
+.fact-cand{margin:4px 0}
+.fact-cand-kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;border:1px dashed var(--line-2);border-radius:4px;padding:0 4px}
+.fact-sentence{margin:4px 0;padding-left:8px;border-left:3px solid var(--line-2);font-size:12.5px}
+.fact-review{margin:6px 0;padding:8px;border:1px solid var(--line-2);border-radius:6px}
+.fact-review dl div{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:6px;margin:3px 0} .fact-review dt{color:var(--muted);font-size:12px} .fact-review dd{margin:0}
+.fact-review blockquote{margin:0}
+.sk-added{font-size:11.5px;font-weight:600}

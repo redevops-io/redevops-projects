@@ -42,13 +42,32 @@ export function Citations({ citations, grounded, extractive, modelSelected }: { 
       {grounded && <div className="sk-label">Worded by the model you authorized, from your documents</div>}
       <ol aria-label="Where this comes from">
         {citations.map((c) => (
-          <li key={c.n}>
-            <span>[{c.n}] {c.locator}</span>
-            <details open={extractive === true}><summary>{c.excerpt ? "Lines picked from this passage" : "Show the passage"}</summary><blockquote>{c.passage}</blockquote></details>
+          <li key={c.n ?? c.locator}>
+            <span>{c.n !== undefined ? `[${c.n}] ` : ""}{c.locator}</span>
+            {c.added_by_app && <span className="sk-added" data-testid="added-by-app"> Added by the app: the clause that decides a figure these lines state</span>}
+            <details open={extractive === true || c.added_by_app === true}><summary>{c.excerpt ? "Lines picked from this passage" : "Show the passage"}</summary><blockquote>{c.passage}</blockquote></details>
+            <LineStatus c={c} />
           </li>
         ))}
       </ol>
     </div>
+  );
+}
+
+const LINE_BADGE: Record<string, string> = { in_force: "In force", deleted: "Deleted", superseded: "Superseded", conditional: "Conditional",
+  conflicted: "Conflicting", unresolved: "Unresolved", incomplete: "Withheld", not_stated: "Not checked" };
+
+/** What the app says about each quoted line that states a contract figure: the status in words, never colour alone. */
+function LineStatus({ c }: { c: Citation }) {
+  const rows = (c.line_status ?? []).flatMap((l) => (l.statuses ?? []).map((s) => ({ line: l.line, ...s })));
+  if (rows.length === 0) return null;
+  return (
+    <ul className="sk-linestatus" aria-label="Status of the quoted lines">
+      {rows.map((r, i) => (
+        <li key={i} data-status={r.status}><span className={`fact-badge fact-${r.status}`}>{LINE_BADGE[r.status] ?? r.status}</span>{" "}
+          {r.line ? `Line ${r.line}: ` : ""}{r.note}</li>
+      ))}
+    </ul>
   );
 }
 
