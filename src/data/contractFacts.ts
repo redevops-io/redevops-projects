@@ -119,7 +119,25 @@ export const CLASS_WORDS: Record<string, string> = {
   no_verdict: "the server's check of this figure is missing or did not permit showing it",
   partial_context: "a document of this contract was not read completely",
   legacy_member: "the answer mixes an older form with the checked one",
+  // the whole answer withheld before any figure was checked (agentic-os knowledge/facts.py FactsUnavailable.WORDS, the same words)
+  not_indexed: "a registered folder has not been read completely",
+  not_processed: "a document of your folders changed and is being read again; ask again in a moment",
+  timeout: "reading the facts of your documents took too long",
+  snapshot_changed: "your documents or your access changed twice while this answer was prepared; ask again",
+  not_installed: "the contract-facts component is not installed in this build",
+  error: "the contract facts of your documents could not be resolved",
 };
+
+/** A file of a registered folder that was not read, as the server names it (reply.contract_facts_withheld.unread). */
+export interface UnreadFile { folder: string; file: string; why: string; words: string }
+const MAX_UNREAD = 20;
+/** The unread files the server names when it withheld the whole answer as not_indexed; only well-formed entries, at most 20. */
+export function unreadFilesOf(reply: unknown): UnreadFile[] {
+  const w = get(reply, "contract_facts_withheld");
+  if (!isObj(w) || get(w, "reason") !== "not_indexed") return [];
+  return objs(get(w, "unread")).map((u) => ({ folder: str(get(u, "folder")), file: str(get(u, "file")), why: str(get(u, "why")), words: str(get(u, "why_words")) }))
+    .filter((u) => u.file !== "").slice(0, MAX_UNREAD);
+}
 export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCERTAINTY_WORDS, r) ?? lookup(CLASS_WORDS, r) ?? "a reason this app does not know";
 
 /** A recorded decision about a model's proposal, as agentic-os returns it (#1070 `RECORD_FIELDS`); state active | rejected | invalidated. */
