@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords,
+import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords, unreadFilesOf,
   type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 import type { Citation } from "../data/context";
@@ -311,10 +311,24 @@ export function DocumentAnswer({ reply, api, citations, grounded, extractive, mo
   return (
     <>
       {text ? <AnswerText text={text} reply={reply} views={views} /> : null}
+      <UnreadFiles reply={reply} />
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
       <ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} />
       {citations && <Citations citations={citations} grounded={grounded} extractive={extractive} modelSelected={modelSelected} facts={views} />}
     </>
+  );
+}
+
+/** When the whole answer was withheld because a file of a registered folder was not read: which file, why, and what to do. */
+function UnreadFiles({ reply }: { reply: unknown }) {
+  const unread = unreadFilesOf(reply);
+  if (!unread.length) return null;
+  return (
+    <div className="s" role="note" data-testid="answer-unread">
+      <p>Nothing from this folder is quoted: a file in it was not read.</p>
+      <ul>{unread.map((u, i) => <li key={i}>Not read in {u.folder || "a registered folder"}: {u.file} ({u.words || "it could not be read"}).</li>)}</ul>
+      <p>A file that was not read could change a figure (it could be an amendment). Fix the file or remove it from the folder, then ask again.</p>
+    </div>
   );
 }
 
