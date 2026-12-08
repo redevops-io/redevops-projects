@@ -1,6 +1,6 @@
 {
   "source": "redevops-io/agentic-os",
-  "commit": "aec0a3cb81aff45f2127fdc0b0752a60cdfd1fa1",
+  "commit": "aef6d509511c1916207d5c353612ef4cf7f1710a",
   "path": "tests/fixtures/reply_shapes/",
   "note": "golden replies generated from the real routes. Re-vendor by copying the files at a newer commit and updating this manifest.",
   "sha256": {

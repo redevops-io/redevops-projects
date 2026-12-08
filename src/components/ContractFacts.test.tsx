@@ -122,7 +122,7 @@ describe("confirming a model's proposal", () => {
     const { container } = one(BY_STATUS.unresolved, { api: a });
     fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
     const review = await screen.findByRole("group", { name: /Evidence for the model's proposal for Monthly Fee/ });
-    expect(a.card).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, RV_UNRESOLVED);
+    expect(a.card).toHaveBeenCalledWith(SLOT_REF, PROPOSAL, RV_UNRESOLVED, "2026-12-06");
     for (const t of [/The recurring monthly charge is USD 15,000\./, /A2_Amendment.txt \(in contracts\)/, /qwen-local p5-relations-1/, /deterministic verifier/]) expect(review.textContent).toMatch(t);
     await expectNoViolations(container);
     fireEvent.click(within(review).getByRole("button", { name: "Confirm this proposal" }));
@@ -163,7 +163,7 @@ describe("the client", () => {
   });
   it("turns a server refusal into words, with the status kept", async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ detail: { error: "session_required", detail: "open the app from its window" } }), { status: 401 }));
-    const err = await makeFactConfirmationApi("/", "main", fetcher as never).card(SLOT_REF, PROPOSAL, RV_UNRESOLVED).catch((e) => e);
+    const err = await makeFactConfirmationApi("/", "main", fetcher as never).card(SLOT_REF, PROPOSAL, RV_UNRESOLVED, "2026-12-06").catch((e) => e);
     expect(err).toBeInstanceOf(FactConfirmationError);
     expect(err.status).toBe(401);
   });

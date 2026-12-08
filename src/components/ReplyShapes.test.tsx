@@ -131,7 +131,7 @@ describe("the card, decision and records flows against the exact shapes", () => 
     expect((await screen.findByTestId("review-sentence")).textContent).toBe(cardFx.sentence);
     const q = new URL(calls.find((c) => c.url.startsWith("/api/knowledge/fact-candidate?"))!.url, "http://app").searchParams;
     expect(Object.fromEntries(q)).toEqual({ project: "main", slot: cardFx.slot_ref, candidate: cardFx.candidate_ref, fact_ref: cardFx.fact_ref,
-      resolution_version: cardFx.resolution_version });
+      resolution_version: cardFx.resolution_version, as_of: cardFx.as_of });
     const confirm = screen.getByRole("button", { name: "Confirm this proposal" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(false);
     fireEvent.click(confirm);

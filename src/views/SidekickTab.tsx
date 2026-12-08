@@ -211,9 +211,9 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
-                  {m.text}
+                  {m.extras?.doc === undefined && m.text}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
-                  {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
+                  {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} text={m.text} /></MessageBoundary>}
                   {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
                   {m.actions && (
                     <div className="acts">

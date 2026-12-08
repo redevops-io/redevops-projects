@@ -237,7 +237,8 @@ describe("robustness (P17, P18, N10, N14-N16, M1)", () => {
   it("P18 a malformed reply in the Sidekick panel: the panel stays, the figure is withheld", async () => {
     const client = { askSidekick: vi.fn(async () => answer([D({ reasons: "truncated", citations: 5 })])), getTemplates: vi.fn(async () => []) } as unknown as DataClient;
     render(<PendingProvider store={null} desktop={null}><Sidekick open ctx={{ projectId: "p", section: "Today" }} client={client} onClose={() => {}} seed={{ text: "fee?", send: true, nonce: 1 }} /></PendingProvider>);
-    await screen.findByText("From your documents.");
+    await screen.findByTestId("answer-text-withheld");                       // its written answer is not drawn beside a withheld figure (fifth review)
+    expect(screen.queryByText("From your documents.")).toBeNull();
     expect(cells()).toEqual([NO_VALUE]);
   });
   it("N10 prototype keys never act as reasons or fields", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { FactConfirmationError, makeFactConfirmationApi } from "./factConfirmation";
 
-// The client speaks agentic-os's published shapes (#1070 at f790e367, agentic_os/projects/facts_api.py).
+// The client speaks agentic-os's published shapes (#1070 merged at aef6d509, agentic_os/projects/facts_api.py).
 const SLOT = "fam:0123456789abcdef#slot:monthly fee", CAND = "reg:reg-1/A2.txt@" + "a".repeat(64) + "#p1#c1", RV = "1".repeat(64);
 function fetcher(answer: unknown, status = 200) {
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -10,12 +10,12 @@ function fetcher(answer: unknown, status = 200) {
 }
 
 describe("the fact-confirmation client", () => {
-  it("reads the card by project, slot and candidate, naming the answer by fact_ref + resolution_version", async () => {
+  it("reads the card by project, slot and candidate, naming the answer by fact_ref + resolution_version, at its as-of date", async () => {
     const { f, calls } = fetcher({ fact_ref: SLOT, resolution_version: RV, digest: "d", can_decide: true });
-    const card = await makeFactConfirmationApi("/", "main", f as never).card(SLOT, CAND, RV);
+    const card = await makeFactConfirmationApi("/", "main", f as never).card(SLOT, CAND, RV, "2026-06-30");
     const u = new URL(calls[0].url, "http://x");
     expect(u.pathname).toBe("/api/knowledge/fact-candidate");
-    expect(Object.fromEntries(u.searchParams)).toEqual({ project: "main", slot: SLOT, candidate: CAND, fact_ref: SLOT, resolution_version: RV });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ project: "main", slot: SLOT, candidate: CAND, fact_ref: SLOT, resolution_version: RV, as_of: "2026-06-30" });
     expect(card.can_decide).toBe(true);
   });
   it("sends a decision as {project, slot, candidate, decision, digest, fact_ref, resolution_version, as_of}", async () => {
@@ -31,12 +31,13 @@ describe("the fact-confirmation client", () => {
     expect(err).toBeInstanceOf(FactConfirmationError);
     expect([err.status, err.code]).toEqual([409, code]);
   });
-  it("reads the records of several figures", async () => {
+  it("reads the records of several figures, at the answer's as-of date", async () => {
     const { f, calls } = fetcher({ records: [{ slot_ref: SLOT, state: "rejected" }] });
-    const rs = await makeFactConfirmationApi("/", "main", f as never).records([SLOT, `${SLOT}x`]);
+    const rs = await makeFactConfirmationApi("/", "main", f as never).records([SLOT, `${SLOT}x`], "2026-06-30");
     const u = new URL(calls[0].url, "http://x");
     expect(u.pathname).toBe("/api/knowledge/fact-confirmations");
     expect(u.searchParams.getAll("slot")).toEqual([SLOT, `${SLOT}x`]);
+    expect(u.searchParams.get("as_of")).toBe("2026-06-30");
     expect(rs[0].state).toBe("rejected");
   });
   it("has no export call until an Export control draws it through the same view model (fourth review, F7)", () => {

@@ -2,15 +2,16 @@
 // local gate's shim adds it to same-origin /api/ requests); the server authorizes, issues the confirmation and re-verifies it, and refuses
 // everyone else, whatever this screen shows. Offered only when /api/desktop answers `fact_confirmation: true`.
 //
-// The shapes are agentic-os's (#1070 at f790e367, agentic_os/projects/facts_api.py; golden copies in src/test/reply_shapes/): this module is
+// The shapes are agentic-os's (#1070, merged at aef6d509, agentic_os/projects/facts_api.py; golden copies in src/test/reply_shapes/): this module is
 // the only place that knows them; the screens use FactConfirmationApi alone.
-//   GET  /api/knowledge/fact-candidate?project=&slot=&candidate=&fact_ref=&resolution_version=
-//        the card of the answer named by fact_ref + resolution_version (the figure's, from the verdict), with can_decide;
+//   GET  /api/knowledge/fact-candidate?project=&slot=&candidate=&fact_ref=&resolution_version=&as_of=
+//        the card of the answer named by fact_ref + resolution_version (the figure's, from the verdict), resolved at the answer's as-of
+//        date (without it the server resolves for today, and a dated answer's version never matches), with can_decide;
 //        409 "stale" when that answer is no longer the current one, 422 when no answer is named
 //   POST /api/knowledge/fact-candidate/decision                        {project, slot, candidate, decision, digest, fact_ref, resolution_version, as_of}
 //        409 "stale" (another version, ref or digest), 409 "already_decided"
-//   GET  /api/knowledge/fact-confirmations?project=&slot=...           records: state active | rejected | invalidated (with a reason), each
-//        with the CURRENT fact_ref + resolution_version and the version it was decided at (decided_at_resolution_version)
+//   GET  /api/knowledge/fact-confirmations?project=&slot=...&as_of=    records: state active | rejected | invalidated (with a reason), each
+//        with the fact_ref + resolution_version current at as_of and the version it was decided at (decided_at_resolution_version)
 //   POST /api/knowledge/answer-export                                  {project, question}: NOT called by this app yet. Its reply carries
 //        server-built figure sentences (`facts`); an Export control must draw the answer from `resolution` and `verdict` through the same view
 //        model as Sidekick's answer (buildViews), never from those sentences. Until it does, the client has no call for it.
@@ -46,10 +47,11 @@ export class FactConfirmationError extends Error {
 
 export interface FactConfirmationApi {
   /** the card for one candidate of a figure, of the answer named by the figure's fact ref and resolution version */
-  card(factRef: string, candidateRef: string, resolutionVersion: string): Promise<CandidateCard>;
+  card(factRef: string, candidateRef: string, resolutionVersion: string, asOf: string): Promise<CandidateCard>;
   /** a decision about that card, bound to its digest, fact ref, resolution version and as-of date; stale or already decided: 409 */
   decide(factRef: string, candidateRef: string, decision: "confirm" | "reject", digest: string, resolutionVersion: string, asOf: string): Promise<ConfirmationRecord>;
-  records(slotRefs: string[]): Promise<ConfirmationRecord[]>;
+  /** the records of these figures, each stamped with the decision current at the answer's as-of date */
+  records(slotRefs: string[], asOf: string): Promise<ConfirmationRecord[]>;
 }
 
 const READ_LIMIT_MS = 15_000;
@@ -84,16 +86,17 @@ export function makeFactConfirmationApi(base: string, project = "main", doFetch:
   return {
     // the card is read by slot (the fact ref) and candidate, for the answer the figure belongs to; the screen still checks the card's own
     // fact ref and resolution version against the figure's
-    card: (factRef, candidateRef, resolutionVersion) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ slot: factRef, candidate: candidateRef,
-      fact_ref: factRef, resolution_version: resolutionVersion })}`),
+    card: (factRef, candidateRef, resolutionVersion, asOf) => call<CandidateCard>(`/api/knowledge/fact-candidate?${q({ slot: factRef, candidate: candidateRef,
+      fact_ref: factRef, resolution_version: resolutionVersion, ...(asOf ? { as_of: asOf } : {}) })}`),
     async decide(factRef, candidateRef, decision, digest, resolutionVersion, asOf) {
       return (await call<{ record: ConfirmationRecord }>("/api/knowledge/fact-candidate/decision",
         { project, slot: factRef, candidate: candidateRef, decision, digest, fact_ref: factRef, resolution_version: resolutionVersion, as_of: asOf })).record;
     },
-    async records(slotRefs) {
+    async records(slotRefs, asOf) {
       if (slotRefs.length === 0) return [];
       const p = new URLSearchParams({ project });
       slotRefs.forEach((s) => p.append("slot", s));
+      if (asOf) p.append("as_of", asOf);
       const d = await call<{ records?: ConfirmationRecord[] }>(`/api/knowledge/fact-confirmations?${p}`);
       return Array.isArray(d.records) ? d.records : [];
     },

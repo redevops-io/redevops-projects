@@ -97,7 +97,7 @@ function Review({ fact, cand, api, onDone, onDecidedElsewhere }: { fact: FactVie
   async function load(afterStale = false) {
     if (!afterStale) setProblem(null);
     try {
-      const c = await api.card(fact.slotRef, cand.ref, fact.resolutionVersion);
+      const c = await api.card(fact.slotRef, cand.ref, fact.resolutionVersion, fact.asOf);
       const why = cardProblem(c, fact, cand);
       if (why === "other_figure") { setCard(null); setBlocked(true); setProblem(OTHER_FIGURE); return; }
       setCard(c);
@@ -271,7 +271,10 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
     if (!needed) { setState({ reply, status: "ready", records: given ?? [] }); return; }
     let live = true;
     setState({ reply, status: "loading", records: [] });
-    api!.records([...new Set(base.map((f) => f.slotRef).filter(Boolean))])
+    // read at the answer's as-of date, one read per date (an answer has one), so each record is stamped with the decision of that date
+    const byDate = new Map<string, string[]>();
+    for (const f of base) if (f.slotRef) byDate.set(f.asOf, [...new Set([...(byDate.get(f.asOf) ?? []), f.slotRef])]);
+    Promise.all([...byDate].map(([d, slots]) => api!.records(slots, d))).then((rs) => rs.flatMap((x) => (Array.isArray(x) ? x : [])))
       .then((r) => { if (live) { setState({ reply, status: "ready", records: Array.isArray(r) ? r : [] }); setProblem(null); } })
       .catch((e) => { if (live) { setState({ reply, status: "failed", records: [] }); setProblem(`What was confirmed earlier could not be read: ${(e as Error).message}`); } });
     return () => { live = false; };
@@ -300,17 +303,31 @@ export function AnswerFacts({ reply, api, records }: { reply: unknown; api?: Fac
 }
 
 /** One document answer: its figures and its quotations, both drawn from the same views (records applied once). */
-export function DocumentAnswer({ reply, api, citations, grounded, extractive, modelSelected, records, verifierVersion }: { reply: unknown; api?: FactConfirmationApi | null;
+export function DocumentAnswer({ reply, api, citations, grounded, extractive, modelSelected, records, verifierVersion, text }: { reply: unknown; api?: FactConfirmationApi | null;
   citations?: Citation[]; grounded?: boolean; extractive?: boolean; modelSelected?: boolean; records?: ConfirmationRecord[];
-  /** the verifier version this app accepts, when it pins one (defence in depth) */ verifierVersion?: string }) {
+  /** the verifier version this app accepts, when it pins one (defence in depth) */ verifierVersion?: string;
+  /** the reply's own written answer: it may state figures, so it is drawn only when every figure of the answer is shown here */ text?: string }) {
   const { views, problem, add, reread } = useAnswerViews(reply, api ?? null, records, verifierVersion);
   return (
     <>
+      {text ? <AnswerText text={text} reply={reply} views={views} /> : null}
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
       <ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} />
       {citations && <Citations citations={citations} grounded={grounded} extractive={extractive} modelSelected={modelSelected} facts={views} />}
     </>
   );
+}
+
+/** The reply's written answer states the figures in the server's own words. Drawn only when every figure of the answer is shown with its
+ *  current value here (the verdict permits it, the client's checks pass, the records are read and none withdraws it); otherwise a figure the
+ *  answer withholds would be stated beside it. Then a plain line says why the written answer is not shown, and the figures below say the rest. */
+function AnswerText({ text, reply, views }: { text: string; reply: unknown; views: FactView[] }) {
+  const res = reply && typeof reply === "object" ? (reply as Record<string, unknown>).resolution : undefined;
+  const decisions = res && typeof res === "object" ? (res as Record<string, unknown>).decisions : undefined;
+  const figures = views.length > 0 || (Array.isArray(decisions) && decisions.length > 0) || (reply as Record<string, unknown> | null)?.resolved_context !== undefined;
+  const allShown = views.length > 0 ? views.every((v) => v.current !== null) : !figures;
+  if (allShown) return <>{text}</>;
+  return <p className="s" role="note" data-testid="answer-text-withheld">The written answer is not shown: it states figures that are withheld here. The figures and the quoted passages below are what can be shown.</p>;
 }
 
 /** One message of a conversation that fails to draw says so; the rest of the conversation stays. */
