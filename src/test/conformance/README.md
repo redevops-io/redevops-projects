@@ -1,2 +1,1 @@
-Fixture pack of the cross-consumer conformance suite (runtime-contracts `golden/conformance/`), copied here verbatim when it is
-released. `src/test/conformance.test.tsx` renders every `*.json` file in this folder as a full Sidekick answer (figures and citations).
+Fixture pack of the cross-consumer conformance suite (runtime-contracts `golden/conformance/`), exported with `python -m golden.conformance.export --ui src/test/conformance` and checked against `MANIFEST.json`. `pack.ts` turns `fixtures.json` and `generated.json` into full answers (`loadCases`); `src/test/conformance.test.tsx` and `src/test/conformancePack.test.tsx` render them.
