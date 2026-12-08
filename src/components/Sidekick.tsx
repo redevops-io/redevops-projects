@@ -113,9 +113,9 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.who}`}>
               {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
-              {m.text}
+              {m.extras?.doc === undefined && m.text}
               {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
-              {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
+              {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} text={m.text} /></MessageBoundary>}
               {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
               {(m.extras?.proposals || m.extras?.page) && <Followups proposals={m.extras.proposals ?? []} api={context ?? null} page={m.extras.page} />}
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
