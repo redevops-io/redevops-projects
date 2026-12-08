@@ -289,7 +289,7 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
 function pendingRecords(v: FactView, failed: boolean): FactView {
   if (v.unreadable) return v;
   const why = failed ? "what was confirmed earlier could not be read" : "the app is still reading what was confirmed earlier";
-  return { ...v, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], records: [], candidates: [], superseded: [], cited: [], unbound: [], analysis: null,
+  return { ...v, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], basisBindings: [], confirmedBy: [], records: [], candidates: [], superseded: [], cited: [], unbound: [], analysis: null,
     withheldBecause: [why], meaning: `withheld: ${why}`, awaitingConfirmation: false, lines: {}, withheldClass: failed ? "records_failed" : "records_pending" };
 }
 
