@@ -508,6 +508,7 @@ a.chiplink{display:inline-block;text-decoration:none}
 .fact-badge.fact-not_stated{color:var(--muted);border-style:dotted}
 .fact-now{margin:6px 0 2px} .fact-now div{display:flex;gap:8px;flex-wrap:wrap} .fact-now dt{color:var(--muted);font-size:12px} .fact-now dd{margin:0}
 .fact-meaning,.fact-confirmed,.fact-invalidated{margin:4px 0;font-size:12.5px}
+.fact-next{margin:6px 0 2px;font-size:12.5px;font-weight:600;color:var(--ink)}
 .fact-invalidated{border-left:3px solid var(--bad);padding-left:6px}
 .fact-cands ul,.fact-earlier,.fact-evidence,.fact-unbound,.fact-reasons ul,.sk-linestatus{margin:4px 0;padding-left:18px;font-size:12.5px}
 .fact-cand{margin:4px 0}
