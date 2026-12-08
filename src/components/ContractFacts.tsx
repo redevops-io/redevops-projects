@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, fileOf, personWords, reasonWords, recordWords,
+import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords,
   type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 import type { Citation } from "../data/context";
@@ -22,12 +22,19 @@ export function StatusBadge({ fact }: { fact: Pick<FactView, "status" | "badge">
   );
 }
 
-function UnreadableCard({ label, why, slotRef }: { label: string; why: string; slotRef?: string }) {
+/** What a person can do about a figure with no current value: words only, never a value. */
+function NextStep({ step }: { step: ReturnType<typeof nextStep> }) {
+  if (!step) return null;
+  return <p className={`fact-next fact-next-${step.kind}`} data-testid="fact-next" data-kind={step.kind}>{step.text}</p>;
+}
+
+function UnreadableCard({ label, why, slotRef, step }: { label: string; why: string; slotRef?: string; step?: ReturnType<typeof nextStep> }) {
   return (
     <section className="fact fact-incomplete" aria-label={`${label || "A contract figure"}: ${UNREADABLE_BADGE.words}`} data-testid="fact" data-fact-ref={slotRef ?? ""}>
       <div className="fact-hd"><b>{label || "A contract figure"}</b> <StatusBadge fact={{ status: "incomplete", badge: UNREADABLE_BADGE, unreadable: true }} /></div>
       <dl className="fact-now"><div><dt>Current value</dt><dd data-testid="current-value"><span className="mut">No current value is given</span></dd></div></dl>
       <p className="fact-meaning">This figure could not be read, so no value is given{why ? `: ${why}` : ""}.</p>
+      <NextStep step={step ?? null} />
     </section>
   );
 }
@@ -186,7 +193,7 @@ export function FactCard({ fact, api, onDecided, onDecidedElsewhere }: { fact: F
   const result = useRef<HTMLParagraphElement>(null);
   const [said, setSaid] = useState("");
   useEffect(() => { if (said) result.current?.focus(); }, [said]);
-  if (fact.unreadable) return <UnreadableCard label={fact.label} slotRef={fact.slotRef} why={fact.withheldBecause[0] ?? ""} />;
+  if (fact.unreadable) return <UnreadableCard label={fact.label} slotRef={fact.slotRef} why={fact.withheldBecause[0] ?? ""} step={nextStep(fact, { canReview: false })} />;
   const recs = fact.records;
   // a candidate someone already decided on (a record that still holds) is not offered for review again
   const decided = new Set(recs.filter((r) => r.state === "active" || r.state === "rejected").map((r) => r.candidate_ref));
@@ -229,6 +236,7 @@ export function FactCard({ fact, api, onDecided, onDecidedElsewhere }: { fact: F
         </ul>
       )}
       <Reasons fact={fact} />
+      <NextStep step={nextStep(fact, { canReview: !!api && fact.candidates.some((c) => c.model && !decided.has(c.ref)) })} />
     </section>
   );
 }
@@ -282,7 +290,7 @@ function pendingRecords(v: FactView, failed: boolean): FactView {
   if (v.unreadable) return v;
   const why = failed ? "what was confirmed earlier could not be read" : "the app is still reading what was confirmed earlier";
   return { ...v, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], records: [], candidates: [], superseded: [], cited: [], unbound: [], analysis: null,
-    withheldBecause: [why], meaning: `withheld: ${why}`, awaitingConfirmation: false, lines: {} };
+    withheldBecause: [why], meaning: `withheld: ${why}`, awaitingConfirmation: false, lines: {}, withheldClass: failed ? "records_failed" : "records_pending" };
 }
 
 /** A document answer's figures, from a reply, for screens that show them alone (tests, the screenshot harness). */

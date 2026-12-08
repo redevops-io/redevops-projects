@@ -164,6 +164,8 @@ export interface FactView {
   unreadable: boolean;
   /** every quoted line's label and text, by evidence ref (citations, candidates, history); anything else is unbound */
   lines: Record<string, LineView>;
+  /** the reason class a withheld card was drawn for (no_verdict, unsupported_version, ...), when it was withheld as a whole */
+  withheldClass?: string;
 }
 export const UNREADABLE_BADGE = { words: "Could not be read", glyph: "!" };
 
@@ -218,11 +220,12 @@ function blank(key: string, label: string, slotRef: string, rv: string): FactVie
     records: [], awaitingConfirmation: false, unreadable: false, lines: {} };
 }
 function unreadable(key: string, label: string, slotRef: string, cls: string, rv = ""): FactView {
-  return { ...blank(key, label, slotRef, rv), badge: UNREADABLE_BADGE, meaning: `could not be read, so no value is given: ${reasonWords(cls)}`, withheldBecause: [reasonWords(cls)], unreadable: true };
+  return { ...blank(key, label, slotRef, rv), badge: UNREADABLE_BADGE, meaning: `could not be read, so no value is given: ${reasonWords(cls)}`, withheldBecause: [reasonWords(cls)], unreadable: true,
+    withheldClass: cls };
 }
 function withheld(key: string, label: string, slotRef: string, cls: string, rv = ""): FactView {
   const why = reasonWords(cls);
-  return { ...blank(key, label, slotRef, rv), meaning: fill(RENDERING.incomplete.label, { reason: why }), withheldBecause: [why] };
+  return { ...blank(key, label, slotRef, rv), meaning: fill(RENDERING.incomplete.label, { reason: why }), withheldBecause: [why], withheldClass: cls };
 }
 
 const ENTRY_KINDS: Record<string, string> = { citations: "citation", candidates: "candidate", history: "history", confirmations: "confirmation" };
@@ -585,7 +588,7 @@ export function applyRecords(view: FactView, given: unknown): FactView {
     .map((r) => (candVal.get(str(r.candidate_ref)) === "" || val(r) === "" ? { ...r, value: undefined } : r));
   if (view.current && bound.some((r) => r.state === "invalidated" && view.basisRefs.includes(str(r.candidate_ref)))) {
     const why = reasonWords("stale_confirmation");
-    const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why],
+    const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why], withheldClass: "stale_confirmation",
       meaning: fill(RENDERING.incomplete.label, { reason: why }), superseded: [], cited: [], candidates: [], unbound: [], analysis: null, awaitingConfirmation: false,
       records: bound.filter((r) => r.state === "invalidated") };
     w.lines = linesOf(w);
@@ -627,6 +630,36 @@ export function readableRecords(given: unknown, now = Date.now()): ConfirmationR
     out.push(r);
   }
   return out;
+}
+
+/** Reasons that mean the app does not read this kind of document or change yet (as opposed to something a person can check). */
+const NOT_SUPPORTED = new Set(["unsupported_version", "legacy_member", "no_decision", "lifecycle_wording_unparsed", "unparsed_value", "ambiguous_target",
+  "unread_candidates", "model_not_used", "model_negative", "membership_corroborated_only"]);
+/** Reasons a person settles by deciding on a proposal (again). */
+const CONFIRMATION = new Set(["proposed_only", "unconfirmed", "unconfirmed_model", "stale_confirmation", "confirmation_mismatch"]);
+/** What a person can do about a figure that has no current value, in plain words: "unsupported" (the app does not read this kind of document
+ *  or change yet) or "check" (something needs checking), pointing to the evidence and, where one applies, the confirmation. null for a
+ *  figure with a value, or one whose status already says all there is (superseded, not stated). Words only: nothing here can show a value. */
+export function nextStep(v: FactView, opts: { canReview: boolean }): { kind: "unsupported" | "check"; text: string } | null {
+  if (v.current || ["superseded", "not_stated", "in_force", "deleted"].includes(v.status) || v.withheldClass === "records_pending") return null;
+  const codes = new Set<string>([...(v.withheldClass ? [v.withheldClass] : []), ...v.reasons, ...(v.analysis?.reasons ?? []),
+    ...(v.analysis?.documents ?? []).flatMap((d) => d.reasons)]);
+  if (v.status === "conflicted") codes.add("conflicting_changes");
+  if (v.status === "conditional") codes.add("condition_state_unknown");
+  const evidence = v.cited.length > 0 || v.candidates.length > 0;
+  const where = evidence ? " The evidence is listed with this figure: each document and the clause it comes from." : " Look at the clause in the document itself.";
+  if (v.withheldClass === "records_failed") return { kind: "check", text: "Needs checking: what was confirmed earlier could not be read. Ask again to see the figure as it stands." };
+  const review = opts.canReview && v.awaitingConfirmation && v.candidates.some((c) => c.model);
+  if (review) return { kind: "check", text: `Needs checking: a model proposed a change that a person has not confirmed. Use "Review to confirm or reject" below to see its evidence and decide.` };
+  if ([...codes].some((c) => CONFIRMATION.has(c)))
+    return { kind: "check", text: `Needs checking: ${v.withheldClass === "stale_confirmation" || codes.has("stale_confirmation") ? "a confirmation it rested on no longer applies, so a person needs to confirm it again" : "a model's proposal waits for a person to confirm it"}${opts.canReview ? "; open the proposal's review to decide" : "; someone who may confirm figures in this app can decide"}.${where}` };
+  if ([...codes].some((c) => NOT_SUPPORTED.has(c)) || v.unreadable && !codes.size)
+    return { kind: "unsupported", text: `Not supported yet: the app does not give a figure for this kind of document or change.${where}` };
+  if (codes.has("conflicting_changes")) return { kind: "check", text: `Needs checking: your documents change this figure differently, and nothing in them says which prevails.${where}` };
+  if (codes.has("condition_state_unknown")) return { kind: "check", text: `Needs checking: the figure depends on a condition, and your documents do not say whether it was met.${where}` };
+  if (["partial_context", "partial_coverage", "truncated", "timeout", "not_processed", "model_unavailable"].some((c) => codes.has(c)))
+    return { kind: "check", text: `Needs checking: not every document of this contract was read completely. Ask again later, or check the documents.${where}` };
+  return { kind: "check", text: `Needs checking: the app could not confirm this figure from your documents.${where}` };
 }
 
 /** A clause the answer quoted, with the slots its line notes name (from the reply's citations). */
