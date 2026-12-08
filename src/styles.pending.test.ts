@@ -1,9 +1,7 @@
 // The layout rules the pending-decisions screens depend on at phone width (jsdom has no layout: real widths are checked in a real-browser run).
-// @ts-ignore  (no Node typings in this project; Vitest runs in Node)
-import { readFileSync } from 'node:fs';
+/// <reference types="vite/client" />
+import css from './styles.css?raw';   // the real stylesheet: vite.config.ts processes `?raw` stylesheet imports in tests
 import { describe, expect, it } from 'vitest';
-
-const css = readFileSync('src/styles.css', 'utf8');   // read from disk: Vitest's `?raw` css import is empty
 
 describe('styles.css at phone width', () => {
   it('is read', () => { expect(css.length).toBeGreaterThan(1000); });

@@ -211,7 +211,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       case "inspection": return <Inspection client={api} go={setSection} ask={(t) => askSidekick(t, false)} />;
       case "social": return <SocialIntel client={api} go={setSection} ask={(t) => askSidekick(t, false)} />;
       case "workflows": return <Workflows client={api} go={setSection} />;
-      case "sidekick": return <SidekickTab client={api} go={setSection} ctx={ctx} />;
+      case "sidekick": return <SidekickTab client={api} go={setSection} ctx={ctx} facts={desk?.facts && features?.fact_confirmation === true ? desk.facts : null} />;
       case "attention": return <Attention client={api} go={setSection} />;
       case "discovery": return <Discovery client={api} go={setSection} />;
       case "sources": return <Sources client={api} go={setSection} />;
@@ -239,6 +239,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       <Sidekick open={skOpen} ctx={ctx} client={api} seed={skSeed} onClose={() => setSkOpen(false)}
         go={(s) => { setSection(s); setSkOpen(false); }}
         context={desk?.context && features?.context ? desk.context : null}
+        facts={desk?.facts && features?.fact_confirmation === true ? desk.facts : null}
         openEntry={(id) => { setSection("context", id); setSkOpen(false); }} />
     </div>
     </PendingProvider>

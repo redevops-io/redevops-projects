@@ -10,6 +10,8 @@ import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
 import { AppStateNote, Citations, ProvenanceBadge } from "../components/SidekickExtras";
 import { extrasOf, type Msg as ReplyMsg } from "../components/Sidekick";
+import { DocumentAnswer, MessageBoundary } from "../components/ContractFacts";
+import type { FactConfirmationApi } from "../data/factConfirmation";
 import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/sidekickWords";
 
 // The DEDICATED Sidekick tab (doc §2) — a full-page conversational surface, distinct from
@@ -106,7 +108,7 @@ function TemplateCard({ t, onConnect }: { t: MissionTemplate; onConnect: (label:
   );
 }
 
-export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext }) {
+export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go: (s: Section) => void; ctx: SidekickContext; facts?: FactConfirmationApi | null }) {
   const [tab, setTab] = useState<Tab>("chat");
   const { pending: tick } = usePending();
   const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
@@ -209,9 +211,10 @@ export function SidekickTab({ client, go, ctx }: { client: DataClient; go: (s: S
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
-                  {m.text}
+                  {m.extras?.doc === undefined && m.text}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
-                  {m.extras?.citations && <Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} />}
+                  {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} text={m.text} /></MessageBoundary>}
+                  {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
                   {m.actions && (
                     <div className="acts">
                       {m.actions.map((a, j) => (

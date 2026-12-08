@@ -74,7 +74,10 @@ export function StatTile({ m, onDrill }: { m: DashMetric; onDrill?: (key: string
 
 export function Legend({ series }: { series: { label: string; tone: Health }[] }) {
   if (series.length < 2) return null;
-  return <div className="legend">{series.map((s) => <span key={s.label}><i style={{ background: TONE_VAR[s.tone] }} aria-hidden="true" />{s.label}</span>)}</div>;
+  // a tone the app does not know gets no inline fill: the stylesheet's fallback swatch (as for a chart segment) marks it
+  const own = (t: string) => Object.prototype.hasOwnProperty.call(TONE_VAR, t);
+  return <div className="legend">{series.map((s) => <span key={s.label}>{own(s.tone)
+    ? <i style={{ background: TONE_VAR[s.tone] }} aria-hidden="true" /> : <i className="sw-unknown" aria-hidden="true" />}{s.label}</span>)}</div>;
 }
 
 // Stacked columns over time (one or more series on ONE axis). Hover or focus a column for the exact figures.

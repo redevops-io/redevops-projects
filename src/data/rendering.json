@@ -1,0 +1,61 @@
+{
+ "_source": "runtime-contracts #55 f13ee4fb golden/graph_facts.json \"rendering\" (resolved.RENDERING); copied verbatim, do not edit. No status presents a value by itself: the decision and its server verdict do",
+ "rendering": [
+  {
+   "label": "in force as of {as_of}: {value} (from {controlling}); the chain is listed",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "value",
+   "status": "in_force"
+  },
+  {
+   "label": "replaced by {superseded_by} from {effective_from}; no current value is stated",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "evidence",
+   "status": "superseded"
+  },
+  {
+   "label": "{new} applies from {condition}; whether {condition} happened is not stated in the documents",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "candidates",
+   "status": "conditional"
+  },
+  {
+   "label": "documents change this differently and nothing in them says which prevails",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "candidates",
+   "status": "conflicted"
+  },
+  {
+   "label": "a change in {source} may apply to this; which provision it changes cannot be told",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "evidence",
+   "status": "unresolved"
+  },
+  {
+   "label": "deleted by {controlling} from {effective_from}; no value applies",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "value",
+   "status": "deleted"
+  },
+  {
+   "label": "withheld: {reason}",
+   "may_present_value_as_current": false,
+   "may_show_lines": false,
+   "shows": "nothing",
+   "status": "incomplete"
+  },
+  {
+   "label": "closest passages, not a checked answer",
+   "may_present_value_as_current": false,
+   "may_show_lines": true,
+   "shows": "evidence",
+   "status": "not_stated"
+  }
+ ]
+}
