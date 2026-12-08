@@ -2,6 +2,8 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BY_STATUS, CONFIRMED, REF, SLOT_REF, answer, decideFor, ev, fact, verdictFrom } from "./factFixtures";
 import { drawAnswer } from "./answerHelpers";
+import goldenExport from "./reply_shapes/export.json";
+import goldenRecords from "./reply_shapes/records.json";
 
 // Cross-consumer conformance (owner directive 2026-12-06). Every case is rendered as a whole answer (figures + quoted lines, records applied).
 // The GATE is the server's verdict (runtime-contracts `present()`, attached by agentic-os): without a verdict that validates a decision, only
@@ -345,7 +347,10 @@ function oracle(reply: unknown, records: unknown[], opts: { verifier_version?: u
     }
     if (!good) { out.set(ref, { shows: "card" }); continue; }
     const voided = records.some((r) => own(r, "slot_ref") === ref && own(r, "resolution_version") === rv && own(r, "state") === "invalidated"
-      && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref"))
+      && ctrl.some((x) => own(x, "ref") === own(r, "candidate_ref")
+        // or the record is of the proposal a person's confirmation made this item of: its relation names the item, its binding is that confirmation's
+        || (typeof own(r, "binding") === "string" && own(r, "binding") !== "" && own(r, "binding") === own(own(x, "confirmation"), "binding")
+          && own(own(r, "relation"), "change") === own(x, "ref")))
       // a record that states no value (absent or null) is bound by its refs alone (fourth review: value-less records are accepted); one that
       // states a value must state this one
       && (!hasOwn(r, "value") || own(r, "value") === null || own(r, "value") === raw)
@@ -399,6 +404,21 @@ type Case = { name: string; category: string; reply: O; options?: O; records?: u
 const packModules = import.meta.glob("./conformance/pack.ts", { eager: true }) as Record<string, { loadCases?: (j?: unknown) => Case[] }>;
 const packJson = import.meta.glob("./conformance/*.json", { eager: true, import: "default" }) as Record<string, unknown>;
 const cases: Case[] = Object.values(packModules).flatMap((m) => (m.loadCases ? Object.values(packJson).flatMap((j) => m.loadCases!(j)) : []));
+describe("the golden export and its record (agentic-os's real routes)", () => {
+  // the record names the model's proposal; the figure rests on the item the person's confirmation made of it (relation.change, same binding)
+  const r0 = (goldenRecords.records as O[])[0];
+  const ref = String(r0.fact_ref);
+  it("its figure is shown with the active record, and with none", () => {
+    expect(check(goldenExport as O, [r0])[0].map(([k]) => k)).toContain(ref);
+    expect(check(goldenExport as O, [])[0].map(([k]) => k)).toContain(ref);
+  });
+  it("is withheld when that confirmation is invalidated, and only through its own binding and item", () => {
+    expect(check(goldenExport as O, [{ ...r0, state: "invalidated" }])[0].map(([k]) => k)).not.toContain(ref);
+    expect(check(goldenExport as O, [{ ...r0, state: "invalidated", binding: "0".repeat(64) }])[0].map(([k]) => k)).toContain(ref);
+    expect(check(goldenExport as O, [{ ...r0, state: "invalidated", relation: { change: "z" } }])[0].map(([k]) => k)).toContain(ref);
+  });
+});
+
 describe("the shared conformance fixture pack", () => {
   it("is loaded when present (it arrives in a PR stacked on this one)", () => expect(Array.isArray(cases)).toBe(true));
   const rows: [string, Case | null][] = cases.length ? cases.map((c) => [c.name, c]) : [["(none yet)", null]];
@@ -500,6 +520,12 @@ describe("mutation: a value is shown if and only if the decision permits it", ()
           const e = evs.length ? pick(r, evs) : undefined;
           const rec: O = { slot_ref: r() < 0.8 ? SLOT_REF : "x", candidate_ref: e ? String(e.ref) : "y", decision: "confirm", person: "p",
             at: "2026-12-06T00:00:00Z", state: r() < 0.5 ? "invalidated" : "active", resolution_version: r() < 0.5 ? String(d0.resolution_version) : "2".repeat(64), reason: "document_changed" };
+          if (e && r() < 0.3) {                                                             // a record of the proposal the item was made of
+            rec.candidate_ref = `${String(e.ref)}-proposal`;
+            const b = own(own(e, "confirmation"), "binding");
+            rec.binding = r() < 0.7 && typeof b === "string" ? b : "0".repeat(64);
+            rec.relation = { change: r() < 0.8 ? String(e.ref) : "z", op: "set" };
+          }
           const rv = r();
           if (rv < 0.5 && e && plain(e.value)) rec.value = (e.value as O).raw; else if (rv < 0.6) rec.value = "USD 1"; else if (rv < 0.7) rec.value = null;
           const bad = r();                                                                   // a record that is no record: never counts

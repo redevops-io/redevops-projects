@@ -128,6 +128,8 @@ export interface ConfirmationRecord {
   reason?: string; value?: string | null; file?: string; resolution_version?: string; fact_ref?: string; id?: string;
   /** the resolution version the decision was taken at (history); `resolution_version` is the current one the record is bound to */
   decided_at_resolution_version?: string;
+  /** the confirmation's binding, and the item it made of the proposal (`relation.change`) */
+  binding?: string; relation?: { change?: string };
 }
 
 // ── the view model ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -149,6 +151,9 @@ export interface FactView {
   current: { value: string; from: string } | null;
   /** refs the current value rests on (the controlling evidence) */
   basisRefs: string[];
+  /** for each controlling item a person's confirmation produced: its ref and that confirmation's binding (a record of the proposal it came
+   *  from is bound to the item only through this exact pair) */
+  basisBindings: { ref: string; binding: string }[];
   /** the decision's citations, labelled for THIS view: a value label only beside a current value, else "historical" */
   cited: { ref: string; file: string; shown: string }[];
   superseded: HistoryItem[];
@@ -216,7 +221,7 @@ function derivedReasons(f: Obj, a: Analysis | null): string[] {
 
 function blank(key: string, label: string, slotRef: string, rv: string): FactView {
   return { key, slotRef, resolutionVersion: rv, label: label || "A contract figure", status: "incomplete", asOf: "", badge: BADGE.incomplete, meaning: "",
-    current: null, basisRefs: [], cited: [], superseded: [], candidates: [], unbound: [], reasons: [], analysis: null, withheldBecause: [], confirmedBy: [],
+    current: null, basisRefs: [], basisBindings: [], cited: [], superseded: [], candidates: [], unbound: [], reasons: [], analysis: null, withheldBecause: [], confirmedBy: [],
     records: [], awaitingConfirmation: false, unreadable: false, lines: {} };
 }
 function unreadable(key: string, label: string, slotRef: string, cls: string, rv = ""): FactView {
@@ -535,7 +540,9 @@ function viewOf(d: unknown, f: Obj | null, _quoted: QuotedClause[], key: string,
       // the conditional change's value (the candidate that is a change), never just the first candidate
       new: candidates.find((c) => c.value && get(evOf(c.ref), "kind") === "change")?.value ?? "", condition: "",
       source: candidates[0]?.file ?? "", reason: whyWords[0] ?? "" }),
-    current, basisRefs: current ? controlling.map((e) => str(get(e, "ref"))) : [], cited, superseded: history,
+    current, basisRefs: current ? controlling.map((e) => str(get(e, "ref"))) : [],
+    basisBindings: current ? controlling.filter((e) => str(get(get(e, "confirmation"), "binding"))).map((e) => ({ ref: str(get(e, "ref")), binding: str(get(get(e, "confirmation"), "binding")) })) : [],
+    cited, superseded: history,
     candidates: showCands ? candidates : [], unbound: [...lists.candidates.unbound, ...lists.history.unbound, ...lists.citations.unbound, ...lists.confirmations.unbound],
     reasons, analysis, withheldBecause: shown === "incomplete" ? whyWords : [], confirmedBy, records: [],
     awaitingConfirmation: !current && candidates.some((c) => c.model), unreadable: false, lines: {} };
@@ -580,22 +587,26 @@ export function applyRecords(view: FactView, given: unknown): FactView {
   // from a record; a record that states no value (absent or null) is bound by its refs alone and shows its person, never a value
   const val = (r: ConfirmationRecord) => (has(r as unknown as object, "value") && r.value !== null ? r.value : "");
   const factOf = (r: ConfirmationRecord) => (has(r as unknown as object, "fact_ref") ? get(r, "fact_ref") : get(r, "slot_ref"));
+  // what a record rests on, among the current value's basis: the proposal itself, or the item a person's confirmation made of it (the
+  // record's relation.change), and then only when that item carries this record's own binding
+  const onBasis = (r: ConfirmationRecord) => view.basisRefs.includes(str(r.candidate_ref)) || (str(r.binding) !== ""
+    && view.basisBindings.some((b) => b.ref === str(get(get(r, "relation"), "change")) && b.binding === str(r.binding)));
   const bound = rs.filter((r) => factOf(r) === view.slotRef && get(r, "slot_ref") === view.slotRef && get(r, "resolution_version") === view.resolutionVersion && (
       // a candidate's record: its value must be the decision's value for it; when the decision gives none (a proposal's value is not
       // admissible), the record's value is never drawn
       (candVal.has(str(r.candidate_ref)) && (val(r) === "" || candVal.get(str(r.candidate_ref)) === val(r) || candVal.get(str(r.candidate_ref)) === ""))
-      || (view.current !== null && view.basisRefs.includes(str(r.candidate_ref)) && (val(r) === "" || val(r) === view.current.value))))
+      || (view.current !== null && onBasis(r) && (val(r) === "" || val(r) === view.current.value))))
     .map((r) => (candVal.get(str(r.candidate_ref)) === "" || val(r) === "" ? { ...r, value: undefined } : r));
-  if (view.current && bound.some((r) => r.state === "invalidated" && view.basisRefs.includes(str(r.candidate_ref)))) {
+  if (view.current && bound.some((r) => r.state === "invalidated" && onBasis(r))) {
     const why = reasonWords("stale_confirmation");
-    const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], confirmedBy: [], withheldBecause: [why], withheldClass: "stale_confirmation",
+    const w: FactView = { ...view, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], basisBindings: [], confirmedBy: [], withheldBecause: [why], withheldClass: "stale_confirmation",
       meaning: fill(RENDERING.incomplete.label, { reason: why }), superseded: [], cited: [], candidates: [], unbound: [], analysis: null, awaitingConfirmation: false,
       records: bound.filter((r) => r.state === "invalidated") };
     w.lines = linesOf(w);
     return w;
   }
   // beside a current value, only a confirmation of exactly what it rests on; otherwise the candidates' records
-  return { ...view, records: view.current ? bound.filter((r) => r.state === "active" && view.basisRefs.includes(str(r.candidate_ref))) : bound };
+  return { ...view, records: view.current ? bound.filter((r) => r.state === "active" && onBasis(r)) : bound };
 }
 
 const UTC_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
