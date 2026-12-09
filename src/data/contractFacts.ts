@@ -128,12 +128,34 @@ export const CLASS_WORDS: Record<string, string> = {
   error: "the contract facts of your documents could not be resolved",
 };
 
-/** A file of a registered folder that was not read, as the server names it (reply.contract_facts_withheld.unread). */
+/** The reasons the server withholds every figure of an answer for before it checks any (agentic-os knowledge/facts.py FactsUnavailable). */
+const SERVER_WITHHELD = new Set(["not_indexed", "not_processed", "timeout", "snapshot_changed", "not_installed", "error"]);
+/** Why the server withheld every figure of this answer, in its own words, and what the person does about it. */
+export interface ServerWithheld { reason: string; words: string; recovery: string }
+/** From reply.contract_facts_withheld (nothing quoted) or reply.contract_facts_partial (passages quoted only from folders read in full),
+ *  else from the verdict's withheld_all or contract_facts.unavailable. The words and the recovery are the server's own sentences; one that
+ *  states a number (free text never may) is not drawn, and the reason's known words stand in for missing words. null when the server did
+ *  not withhold the answer for one of these reasons. */
+export function serverWithheldOf(reply: unknown): ServerWithheld | null {
+  const whole = get(reply, "contract_facts_withheld"), part = get(reply, "contract_facts_partial");
+  const src = isObj(whole) ? whole : isObj(part) ? part : undefined;
+  const v = get(reply, "verdict"), cf = get(reply, "contract_facts");
+  const reason = [src ? get(src, "reason") : undefined, isObj(v) ? get(v, "withheld_all") : undefined, isObj(cf) ? get(cf, "unavailable") : undefined]
+    .find((r): r is string => typeof r === "string" && SERVER_WITHHELD.has(r));
+  if (!reason) return null;
+  const own = src !== undefined && get(src, "reason") === reason;
+  const said = (x: unknown) => { const t = typeof x === "string" ? x.trim() : ""; return t && !freeTextProblem(t) ? t : ""; };
+  return { reason, words: (own && said(get(src, "words"))) || CLASS_WORDS[reason], recovery: (own && said(get(src, "recovery"))) || "" };
+}
+
+/** A file of a registered folder that was not read, as the server names it (reply.contract_facts_withheld.unread, or
+ *  reply.contract_facts_partial.unread when passages from other folders are quoted). */
 export interface UnreadFile { folder: string; file: string; why: string; words: string }
 const MAX_UNREAD = 20;
-/** The unread files the server names when it withheld the whole answer as not_indexed; only well-formed entries, at most 20. */
+/** The unread files the server names when it withheld as not_indexed; only well-formed entries, at most 20. */
 export function unreadFilesOf(reply: unknown): UnreadFile[] {
-  const w = get(reply, "contract_facts_withheld");
+  const whole = get(reply, "contract_facts_withheld");
+  const w = isObj(whole) ? whole : get(reply, "contract_facts_partial");
   if (!isObj(w) || get(w, "reason") !== "not_indexed") return [];
   return objs(get(w, "unread")).map((u) => ({ folder: str(get(u, "folder")), file: str(get(u, "file")), why: str(get(u, "why")), words: str(get(u, "why_words")) }))
     .filter((u) => u.file !== "").slice(0, MAX_UNREAD);
@@ -189,6 +211,8 @@ export interface FactView {
   lines: Record<string, LineView>;
   /** the reason class a withheld card was drawn for (no_verdict, unsupported_version, ...), when it was withheld as a whole */
   withheldClass?: string;
+  /** when the server withheld the whole answer before checking any figure: what the person does about it, in the server's words */
+  recovery?: string;
 }
 export const UNREADABLE_BADGE = { words: "Could not be read", glyph: "!" };
 
@@ -246,9 +270,10 @@ function unreadable(key: string, label: string, slotRef: string, cls: string, rv
   return { ...blank(key, label, slotRef, rv), badge: UNREADABLE_BADGE, meaning: `could not be read, so no value is given: ${reasonWords(cls)}`, withheldBecause: [reasonWords(cls)], unreadable: true,
     withheldClass: cls };
 }
-function withheld(key: string, label: string, slotRef: string, cls: string, rv = ""): FactView {
-  const why = reasonWords(cls);
-  return { ...blank(key, label, slotRef, rv), meaning: fill(RENDERING.incomplete.label, { reason: why }), withheldBecause: [why], withheldClass: cls };
+function withheld(key: string, label: string, slotRef: string, cls: string, rv = "", words = "", recovery = ""): FactView {
+  const why = words || reasonWords(cls);
+  return { ...blank(key, label, slotRef, rv), meaning: fill(RENDERING.incomplete.label, { reason: why }), withheldBecause: [why], withheldClass: cls,
+    ...(recovery ? { recovery } : {}) };
 }
 
 const ENTRY_KINDS: Record<string, string> = { citations: "citation", candidates: "candidate", history: "history", confirmations: "confirmation" };
@@ -671,6 +696,7 @@ const CONFIRMATION = new Set(["proposed_only", "unconfirmed", "unconfirmed_model
  *  figure with a value, or one whose status already says all there is (superseded, not stated). Words only: nothing here can show a value. */
 export function nextStep(v: FactView, opts: { canReview: boolean }): { kind: "unsupported" | "check"; text: string } | null {
   if (v.current || ["superseded", "not_stated", "in_force", "deleted"].includes(v.status) || v.withheldClass === "records_pending") return null;
+  if (v.recovery) return { kind: "check", text: v.recovery };            // the server said what to do: the changed document is read again, ask again
   const codes = new Set<string>([...(v.withheldClass ? [v.withheldClass] : []), ...v.reasons, ...(v.analysis?.reasons ?? []),
     ...(v.analysis?.documents ?? []).flatMap((d) => d.reasons)]);
   if (v.status === "conflicted") codes.add("conflicting_changes");
@@ -735,6 +761,12 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   const env = envelopeOf(reply);
   const ctxFacts = arr(get(env !== undefined ? get(env, "context") : get(reply, "resolved_context"), "facts"));
   const labelOf = (f: unknown) => str(get(get(f, "slot"), "label"));
+  // the server withheld every figure before checking any (there may be no envelope at all): its reason and its words, never "malformed"
+  const server = serverWithheldOf(reply);
+  if (server) {
+    const named = ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), server.reason, "", server.words, server.recovery));
+    return named.length ? named : [withheld("env", "Contract figures of this answer", "", server.reason, "", server.words, server.recovery)];
+  }
   if (env === undefined) return ctxFacts.map((f, i) => withheld(`c${i}`, labelOf(f), slotRefOf(f), "no_decision"));
   const ctx = get(env, "context");
   const verdict = verdictOf(reply);

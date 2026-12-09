@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords, unreadFilesOf,
+import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords, serverWithheldOf, unreadFilesOf,
   type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 import type { Citation } from "../data/context";
@@ -310,7 +310,7 @@ export function DocumentAnswer({ reply, api, citations, grounded, extractive, mo
   const { views, problem, add, reread } = useAnswerViews(reply, api ?? null, records, verifierVersion);
   return (
     <>
-      {text ? <AnswerText text={text} reply={reply} views={views} /> : null}
+      {serverWithheldOf(reply) ? <WithheldReason reply={reply} /> : text ? <AnswerText text={text} reply={reply} views={views} /> : null}
       <UnreadFiles reply={reply} />
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
       <ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} />
@@ -319,15 +319,37 @@ export function DocumentAnswer({ reply, api, citations, grounded, extractive, mo
   );
 }
 
-/** When the whole answer was withheld because a file of a registered folder was not read: which file, why, and what to do. */
+/** When the server withheld every figure before checking any: its reason and what to do, in its own words, where the written answer would
+ *  be (that answer says the same; for a folder with unread files the list below says which). */
+function WithheldReason({ reply }: { reply: unknown }) {
+  const w = serverWithheldOf(reply);
+  if (!w) return null;
+  const quoted = typeof reply === "object" && reply !== null && "contract_facts_partial" in reply && !("contract_facts_withheld" in reply);
+  return (
+    <div className="s" role="note" data-testid="answer-withheld-reason" data-reason={w.reason}>
+      <p>{quoted ? "No contract figure is given" : "Nothing from your documents is quoted"}, because {w.words}.</p>
+      {w.recovery && w.reason !== "not_indexed" ? <p>{w.recovery}</p> : null}
+    </div>
+  );
+}
+
+/** When a file of a registered folder was not read: which file, in which folder, why, and what to do (singular or plural, as listed). */
 function UnreadFiles({ reply }: { reply: unknown }) {
   const unread = unreadFilesOf(reply);
   if (!unread.length) return null;
+  const folders = new Set(unread.map((u) => u.folder)).size, files = new Set(unread.map((u) => `${u.folder}\u0000${u.file}`)).size;
+  const head = folders > 1 ? "Nothing from these folders is quoted: files in them were not read."
+    : files > 1 ? "Nothing from this folder is quoted: files in it were not read." : "Nothing from this folder is quoted: a file in it was not read.";
+  const server = serverWithheldOf(reply);
+  const recovery = server && server.reason === "not_indexed" && server.recovery ? server.recovery
+    : folders > 1 ? "A file that was not read could change a figure (it could be an amendment). Fix those files or remove them from their folders, then ask again."
+    : files > 1 ? "A file that was not read could change a figure (it could be an amendment). Fix those files or remove them from the folder, then ask again."
+    : "A file that was not read could change a figure (it could be an amendment). Fix the file or remove it from the folder, then ask again.";
   return (
     <div className="s" role="note" data-testid="answer-unread">
-      <p>Nothing from this folder is quoted: a file in it was not read.</p>
+      <p>{head}</p>
       <ul>{unread.map((u, i) => <li key={i}>Not read in {u.folder || "a registered folder"}: {u.file} ({u.words || "it could not be read"}).</li>)}</ul>
-      <p>A file that was not read could change a figure (it could be an amendment). Fix the file or remove it from the folder, then ask again.</p>
+      <p>{recovery}</p>
     </div>
   );
 }
