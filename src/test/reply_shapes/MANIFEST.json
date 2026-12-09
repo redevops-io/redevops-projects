@@ -1,6 +1,6 @@
 {
   "source": "redevops-io/agentic-os",
-  "commit": "aef6d509511c1916207d5c353612ef4cf7f1710a",
+  "commit": "76524061e208845edb111b01e36dc87efc9718c0",
   "path": "tests/fixtures/reply_shapes/",
   "note": "golden replies generated from the real routes. Re-vendor by copying the files at a newer commit and updating this manifest.",
   "sha256": {
@@ -9,6 +9,8 @@
     "decision.json": "cc17a011799f45cebe31fe2c4d05a0293bf49c96ca23cf07fbe26559c49d5e56",
     "export.json": "81ce60f398c412f9189b57fbc822c442b7d166e6e49c5587f6a2a4597c89e94c",
     "records.json": "a6735515849a6c7d19d71a445c745046ccc3b7bd90a34bedc6085e933b7aaccb",
-    "sidekick_reply.json": "8965d4743e498071886ee3bbdbbd92f91d1af28d58895aa974ffda7ae763ecb6"
+    "sidekick_reply.json": "8965d4743e498071886ee3bbdbbd92f91d1af28d58895aa974ffda7ae763ecb6",
+    "sidekick_reply_withheld_not_processed.json": "a2adfc4eb19e67be54c79c00e4759473b09404f3c822056f6dcc6054b4f27f11",
+    "sidekick_reply_withheld_timeout.json": "89206d28faf55a2eaf6abd780fefb9f5607f796d068e15aff1e26eaa56291506"
   }
 }

@@ -19,6 +19,8 @@ import rawCard from "../test/reply_shapes/card.json?raw";
 import rawDecision from "../test/reply_shapes/decision.json?raw";
 import rawRecords from "../test/reply_shapes/records.json?raw";
 import rawExport from "../test/reply_shapes/export.json?raw";
+import rawWithheldNp from "../test/reply_shapes/sidekick_reply_withheld_not_processed.json?raw";
+import rawWithheldTo from "../test/reply_shapes/sidekick_reply_withheld_timeout.json?raw";
 
 // agentic-os's golden replies (tests/fixtures/reply_shapes/ at the commit in MANIFEST.json), generated from the real routes at the final
 // contract heads, vendored byte for byte. Every test here reads them exactly as they are; a change on either side (a re-vendored file, a
@@ -26,7 +28,8 @@ import rawExport from "../test/reply_shapes/export.json?raw";
 afterEach(cleanup);
 type O = Record<string, unknown>;
 const RAW: Record<string, string> = { "agent_search.json": rawSearch, "card.json": rawCard, "decision.json": rawDecision, "export.json": rawExport,
-  "records.json": rawRecords, "sidekick_reply.json": rawReply };
+  "records.json": rawRecords, "sidekick_reply.json": rawReply, "sidekick_reply_withheld_not_processed.json": rawWithheldNp,
+  "sidekick_reply_withheld_timeout.json": rawWithheldTo };
 const keys = (o: unknown) => Object.keys(o as O).sort();
 const NO_VALUE = "No current value is given";
 const card = (ref: string) => Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fact]")).find((n) => n.dataset.factRef === ref)!;
@@ -39,7 +42,8 @@ describe("the vendored copies", () => {
     expect(manifest.source).toBe("redevops-io/agentic-os");
     expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
     const files = Object.keys(manifest.sha256).sort();
-    expect(files).toEqual(["agent_search.json", "card.json", "decision.json", "export.json", "records.json", "sidekick_reply.json"]);
+    expect(files).toEqual(["agent_search.json", "card.json", "decision.json", "export.json", "records.json", "sidekick_reply.json",
+      "sidekick_reply_withheld_not_processed.json", "sidekick_reply_withheld_timeout.json"]);
     for (const f of files) {
       expect(RAW[f].length, f).toBeGreaterThan(100);                                   // the file's text, not an empty import
       expect(createHash("sha256").update(RAW[f], "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
