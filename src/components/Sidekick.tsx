@@ -88,10 +88,22 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
   }
 
   const drawer = useRef<HTMLElement>(null);
+  const opener = useRef<Element | null>(null);
   useEffect(() => {
     const el = drawer.current;
     if (!el) return;
-    if (open) el.removeAttribute("inert"); else el.setAttribute("inert", "");
+    if (open) {
+      el.removeAttribute("inert");
+      // ⌘K, the top bar and every other way in: the person types next, so the input takes focus (focus stayed in <main>: UIA-16);
+      // closing gives it back to where it was
+      opener.current = typeof document !== "undefined" ? document.activeElement : null;
+      requestAnimationFrame(() => { if (inputRef.current && !inputRef.current.disabled) inputRef.current.focus(); });
+    } else {
+      el.setAttribute("inert", "");
+      const back = opener.current as HTMLElement | null;
+      opener.current = null;
+      if (back && typeof back.focus === "function" && back.isConnected && back !== document.body) back.focus();
+    }
   }, [open]);
 
   const objectLine = ctx.objectRef ? <> · Object <b>{ctx.objectRef}</b></> : null;
@@ -101,10 +113,10 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
       <div className={`backdrop ${open ? "open" : ""}`} onClick={onClose} />
       {/* closed = out of the focus order AND the accessibility tree (it is only slid off-screen, so without this a keyboard user
           tabs into three invisible controls and a screen reader reads a panel nobody can see) */}
-      <aside ref={drawer} className={`sk ${open ? "open" : ""}`} aria-label="Sidekick" aria-hidden={open ? undefined : true}>
+      <aside ref={drawer} className={`sk ${open ? "open" : ""}`} aria-label="Sidekick" aria-hidden={open ? undefined : true}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <div className="hd">
           <span className="logo" aria-hidden="true">◆</span><b>Sidekick</b>
-          <span className="pill mut" style={{ marginLeft: 6 }}><span className="dot" />Mission Supervisor</span>
           <button className="x" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="ctxchip">Project <b>{deployment.projectName}</b> · Section <b>{ctx.section}</b>{objectLine}</div>

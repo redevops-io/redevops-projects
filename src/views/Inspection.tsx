@@ -44,6 +44,16 @@ export function Inspection({ client, ask }:
 
   return (
     <section className="content">
+      <div>
+        <div className="eyebrow">Checks a deployment you run for problems</div>
+        <h1 className="h">Deployment health</h1>
+      </div>
+      {chip.kind === "none" ? (
+        <div className="placeholder" data-testid="inspection-not-connected" style={{ marginBottom: 14 }}>
+          No deployment is connected, so nothing is checked here. When one is (for example a server or a cluster you run), this
+          page lists what is wrong with it and proposes fixes; nothing is changed unless you approve it.
+        </div>
+      ) : null}
       {/* target + connection + the explicit live/simulated boundary */}
       <div className="card">
         <div className="hd">

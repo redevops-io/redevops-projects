@@ -188,7 +188,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
   return (
     <section className="content">
       <div>
-        <div className="eyebrow">Conversational control surface</div>
+        <div className="eyebrow">Ask for something to be done, in your own words</div>
         <h1 className="h">Sidekick</h1>
       </div>
 
@@ -247,7 +247,9 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
       {tab === "templates" ? (
         !templates
           ? (templatesFailed ? <CouldNotLoad what="the mission templates" meaning="so nothing is shown here, which does not mean there is nothing" error={templatesError} onRetry={() => void reloadTemplates()} /> : <div className="placeholder" role="status">Loading…</div>)
-          : <div>{templates.map((t) => <TemplateCard key={t.id} t={t} onConnect={connectDep} />)}</div>
+          : templates.length === 0
+            ? <div className="placeholder" data-testid="templates-empty">No mission template is available here yet. A template is a ready-made request, such as a weekly contract review, with what it needs listed. You can still describe what you want on the Chat tab.</div>
+            : <div>{templates.map((t) => <TemplateCard key={t.id} t={t} onConnect={connectDep} />)}</div>
       ) : null}
 
       {tab === "recent" ? (

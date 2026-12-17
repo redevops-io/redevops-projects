@@ -13,6 +13,7 @@ import type {
 import type { DashAction, DashCatalog, DashDrill, DashFilters, DashLayout, DashView, Dashboard } from "./dashboards";
 import * as mock from "./mock";
 import { MockToday, TodayApiError } from "./mockToday";
+import { appIdentity } from "./appIdentity";
 
 export { TodayApiError };
 
@@ -314,6 +315,13 @@ async function failure(r: Response, path: string): Promise<TodayApiError> {
   return new TodayApiError(r.status, code, msg);
 }
 
+/** The time zone of the computer this page runs on: its name (America/New_York) and its offset east of UTC now, in minutes. */
+export function clockOfThisComputer(): { tz?: string; tz_offset_minutes: number } {
+  let tz: string | undefined;
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { tz = undefined; }
+  return { ...(tz && tz.length <= 64 ? { tz } : {}), tz_offset_minutes: -new Date().getTimezoneOffset() };
+}
+
 export type ConnectionKind = "unavailable" | "unauthenticated" | "incompatible" | "unsupported" | "error";
 export interface ConnectionProblem { kind: ConnectionKind; title: string; detail: string; retryable: boolean }
 // The same words in the browser and the desktop shell. "Unavailable" is the only retryable-by-waiting state.
@@ -322,11 +330,19 @@ export function classifyConnectionError(e: unknown): ConnectionProblem {
   if (!(e instanceof TodayApiError)) return { kind: "error", retryable: true, title: "Something went wrong", detail: (e as Error)?.message || String(e) };
   const a = e, status = a.status, code = a.code;
   if (status === 0 || (status >= 500 && status !== 501))
-    return { kind: "unavailable", retryable: true, title: "The runtime isn't responding",
-             detail: "Your work is safe — everything is saved on the server. We'll keep trying and this will refresh by itself." };
+    return appIdentity.installed
+      // the app on this computer: its data is here, and there is no server or administrator to point at (UIA-12)
+      ? { kind: "unavailable", retryable: true, title: status === 0 ? "The app isn't responding" : "The app ran into a problem",
+          detail: status === 0 ? "Nothing you saved is lost. This page keeps trying and refreshes by itself when the app answers again."
+            : "Nothing you saved is lost. This page tries again by itself; if this stays, quit the app and open it again." }
+      : { kind: "unavailable", retryable: true, title: "The runtime isn't responding",
+          detail: "Your work is safe — everything is saved on the server. We'll keep trying and this will refresh by itself." };
   if (status === 401 || status === 403)
-    return { kind: "unauthenticated", retryable: false, title: "This deployment didn't accept your sign-in",
-             detail: "Check the connection settings or ask your administrator for access. Nothing was changed." };
+    return appIdentity.installed
+      ? { kind: "unauthenticated", retryable: false, title: "This page is no longer signed in",
+          detail: `Go back to the ${appIdentity.name} window and open the app from there to sign in again. Nothing was changed.` }
+      : { kind: "unauthenticated", retryable: false, title: "This deployment didn't accept your sign-in",
+          detail: "Check the connection settings or ask your administrator for access. Nothing was changed." };
   if (status === 501) return { kind: "unsupported", retryable: false, title: "This deployment doesn't provide this feature", detail: a.message || "" };
   if (status === 404 && code === "error")
     return { kind: "incompatible", retryable: false, title: "This deployment is out of date",
@@ -386,7 +402,9 @@ export class HttpDataClient implements DataClient {
   snoozeToday(id: string, itemId: string, seconds: number) { return this.today<TodayDetail>("POST", `/api/projects/${id}/today/${encodeURIComponent(itemId)}/snooze`, { seconds }); }
   dismissToday(id: string, itemId: string) { return this.today<TodayDetail>("POST", `/api/projects/${id}/today/${encodeURIComponent(itemId)}/dismiss`, {}); }
   simulateTodayOutcome(id: string, itemId: string) { return this.today<TodayDetail>("POST", `/api/projects/${id}/today/${encodeURIComponent(itemId)}/simulate-outcome`, {}); }
-  capture(id: string, content: string, source = "manual") { return this.today<CaptureItem>("POST", `/api/projects/${id}/capture`, { content, source }); }
+  // "tomorrow" and "Friday" are the person's own days: the server is told their time zone (and its current offset, for a server that cannot
+  // read zone names), so a reminder is set for 09:00 on their clock, not UTC (UIA-09)
+  capture(id: string, content: string, source = "manual") { return this.today<CaptureItem>("POST", `/api/projects/${id}/capture`, { content, source, ...clockOfThisComputer() }); }
   listCaptures(id: string, status?: string) { return this.today<CaptureItem[]>("GET", `/api/projects/${id}/capture${status ? `?status=${encodeURIComponent(status)}` : ""}`); }
   resolveCapture(id: string, captureId: string, caseId: string) { return this.today<CaptureItem>("POST", `/api/projects/${id}/capture/${encodeURIComponent(captureId)}/resolve`, { case_id: caseId }); }
   archiveCapture(id: string, captureId: string) { return this.today<CaptureItem>("POST", `/api/projects/${id}/capture/${encodeURIComponent(captureId)}/archive`, {}); }
