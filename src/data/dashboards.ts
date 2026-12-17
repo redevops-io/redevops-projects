@@ -35,7 +35,12 @@ export interface CatalogEntry { id: string; title: string; priority: string; gro
  *  desktop line after 0.1.4); an older kernel sends the title and `connect` only. */
 export interface NotOffered {
   id: string; title: string; priority: string; connect: string[]; about?: string; why?: string;
-  needs?: { id: string; label: string; state: SourceState; detail: string; remedy: string }[];
+  needs?: {
+    id: string; label: string; state: SourceState; detail: string; remedy: string;
+    // Said by the desktop app: the app to connect on the Apps screen, or the screen to open, that enables this source; and whether this
+    // app can enable it at all (false: the source is a separate server product this app cannot connect to).
+    connect_app?: string; connect_screen?: string; can_enable?: boolean;
+  }[];
 }
 export interface DashCatalog {
   dashboards: CatalogEntry[]; not_connected: NotOffered[];

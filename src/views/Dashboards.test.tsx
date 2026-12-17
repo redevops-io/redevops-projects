@@ -61,6 +61,32 @@ describe("Dashboards", () => {
     expect(within(qa).getByText(/QA runs\. Connect it under Connections\./)).toBeTruthy();
   });
 
+  it("in the desktop app, says what a person can do there and opens the screen that does it", async () => {
+    const c = new MockDataClient();
+    const go = vi.fn();
+    c.getDashboardCatalog = async () => ({ ...fx.catalog, not_connected: [
+      { id: "revenue", title: "Revenue and sales", priority: "P1", connect: ["Control Tower (Metabase)", "Twenty CRM"],
+        why: "None of the applications it reads is connected yet; connecting any one of them that you can connect here makes it appear.",
+        needs: [{ id: "twenty", label: "Twenty CRM", state: "not_connected", detail: "not connected", connect_app: "twenty", can_enable: true,
+                  remedy: "open Apps, then Available, then Twenty CRM, and enter its address and key." },
+                { id: "metabase", label: "Control Tower (Metabase)", state: "not_connected", detail: "not available in this app", can_enable: false,
+                  remedy: "Control Tower reports come from a Metabase server that an operator sets up. This app cannot connect to it in this version." }] },
+      { id: "knowledge", title: "Knowledge and data quality", priority: "P2", connect: ["Context sources"], why: "The application it reads is not connected yet.",
+        needs: [{ id: "context_sources", label: "Context sources", state: "not_connected", detail: "no folder is added yet", connect_screen: "sources", can_enable: true,
+                  remedy: "open Sources, then Add source, then Local files." }] }] });
+    show(c, { go });
+    const list = await screen.findByRole("list", { name: "Dashboards that are not available here" });
+    const rev = within(list).getByRole("heading", { name: "Revenue and sales" }).closest("li") as HTMLElement;
+    expect(within(rev).getByText("In this app:")).toBeTruthy();
+    expect(within(rev).getByText(/cannot connect to it in this version/)).toBeTruthy();
+    fireEvent.click(within(rev).getByRole("button", { name: "Open Apps to connect Twenty CRM" }));
+    expect(go).toHaveBeenCalledWith("apps");
+    const kn = within(list).getByRole("heading", { name: "Knowledge and data quality" }).closest("li") as HTMLElement;
+    fireEvent.click(within(kn).getByRole("button", { name: "Open Sources" }));
+    expect(go).toHaveBeenCalledWith("sources");
+    expect(list.textContent).not.toMatch(/AGENTIC_OS|dashboards\.yaml|POST \/api|MISSION_PLANE/);
+  });
+
   it("renders the runtime's numbers verbatim and never shows an unknown value as zero", async () => {
     show(undefined, { initial: "qa" });
     const d = fx.dashboards["qa|"];

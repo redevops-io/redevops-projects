@@ -36,7 +36,10 @@ export interface DataClient {
   askSidekick(ctx: SidekickContext, text: string): Promise<SidekickReply>;
   proposeSource(projectId: string, text: string): Promise<SourceProposal>;
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string): Promise<ContextSource[]>;
-  connectApp(provider: string): Promise<ConnectOutcome>;
+  // `fields`: what the person typed on the app's card. The server checks it with the app and keeps it only if the app accepted it.
+  connectApp(provider: string, fields?: Record<string, string>): Promise<ConnectOutcome>;
+  disconnectApp(provider: string): Promise<ConnectOutcome>;
+  checkApp(provider: string): Promise<ConnectOutcome>;
   // Today — outcome-first feed. approve() binds the exact payload_digest the user reviewed; the server refuses
   // (409 stale_approval) if the content, recipients or attempt changed since.
   getToday(projectId: string): Promise<TodayFeed>;
@@ -92,14 +95,24 @@ export class MockDataClient implements DataClient {
   async getDiscovery() { return mock.DISCOVERY; }
   // Live connection set so Connect updates apps + template readiness standalone too.
   private connected = new Set<string>(["whatsapp_business", "hubspot", "slack", "stripe", "polar"]);
-  async getApps() {
+  async getApps(): Promise<AppCapability[]> {
     return mock.APPS.map((a) => this.connected.has(a.provider)
       ? { ...a, state: a.state === "NOT_CONNECTED" ? "VERIFIED_READ" as const : a.state, health: "ok" as const }
       : { ...a, state: "NOT_CONNECTED" as const, health: "mut" as const });
   }
-  async connectApp(provider: string): Promise<ConnectOutcome> {
+  async connectApp(provider: string, fields: Record<string, string> = {}): Promise<ConnectOutcome> {
+    const app = mock.APPS.find((a) => a.provider === provider);
+    const missing = (app?.credential_fields ?? []).filter((f) => f.secret && !f.optional && !(fields[f.name] ?? "").trim());
+    if (missing.length) throw new TodayApiError(422, "invalid", `Fill in: ${missing.map((f) => f.label).join(", ")}.`);
     this.connected.add(provider);
-    return { provider, state: "VERIFIED_READ", connected: true, detail: "connected (mock)" };
+    return { provider, state: "VERIFIED_READ", connected: true, verified: true, detail: `Connected to ${app?.display_name ?? provider} (sample: nothing was checked).` };
+  }
+  async disconnectApp(provider: string): Promise<ConnectOutcome> {
+    this.connected.delete(provider);
+    return { provider, state: "NOT_CONNECTED", connected: false, detail: "Disconnected (sample)." };
+  }
+  async checkApp(provider: string): Promise<ConnectOutcome> {
+    return { provider, state: "VERIFIED_READ", connected: this.connected.has(provider), verified: this.connected.has(provider), detail: "Sample: nothing was checked." };
   }
   async getSources() { return mock.SOURCES; }
   async getRuntime() { return mock.RUNTIME; }
@@ -268,6 +281,8 @@ function newSession(): string {
 const REQUEST_TIMEOUT_MS = 15_000;
 /** A model-backed answer can legitimately take 6 to 30 seconds, so Sidekick waits far longer than an ordinary read. */
 export const SIDEKICK_TIMEOUT_MS = 120_000;
+// Connect & verify waits for the app itself to answer (the server gives each check up to 15 s), so it gets more than a plain request.
+const CONNECT_TIMEOUT_MS = 40_000;
 async function request(url: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
@@ -385,7 +400,11 @@ export class HttpDataClient implements DataClient {
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string) {
     return this.post<ContextSource[]>("/api/sources/confirm", { project_id: projectId, sources, confirmed_by: confirmedBy });
   }
-  connectApp(provider: string) { return this.post<ConnectOutcome>(`/api/apps/${provider}/connect`, {}); }
+  connectApp(provider: string, fields: Record<string, string> = {}) {
+    return this.post<ConnectOutcome>(`/api/apps/${encodeURIComponent(provider)}/connect`, { fields }, CONNECT_TIMEOUT_MS);
+  }
+  disconnectApp(provider: string) { return this.post<ConnectOutcome>(`/api/apps/${encodeURIComponent(provider)}/disconnect`, {}); }
+  checkApp(provider: string) { return this.post<ConnectOutcome>(`/api/apps/${encodeURIComponent(provider)}/check`, {}, CONNECT_TIMEOUT_MS); }
   getDashboardCatalog() { return this.today<DashCatalog>("GET", "/api/dashboards"); }
   getDashboard(id: string, f: DashFilters = {}, fresh = false) { return this.today<Dashboard>("GET", `/api/dashboards/${encodeURIComponent(id)}${dashQuery(f, fresh ? { fresh: "true" } : {})}`); }
   getDashboardDrill(id: string, key: string, f: DashFilters = {}) { return this.today<DashDrill>("GET", `/api/dashboards/${encodeURIComponent(id)}/drill${dashQuery(f, { key })}`); }

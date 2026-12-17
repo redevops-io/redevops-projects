@@ -79,7 +79,8 @@ export interface DiscoveryFinding extends Provenance {
 export type SetupState =
   | "NOT_CONNECTED" | "AUTHORIZING" | "CONNECTED" | "VERIFIED_READ" | "VERIFIED_WRITE" | "MISSION_READY";
 
-export interface CredentialField { name: string; label: string; secret: boolean; }
+// `optional` / `example`: the desktop app's own connection service says which fields a check can do without, and shows an example.
+export interface CredentialField { name: string; label: string; secret: boolean; optional?: boolean; example?: string; }
 
 export interface AppCapability extends Provenance {
   provider: string;
@@ -94,6 +95,14 @@ export interface AppCapability extends Provenance {
   manual_steps: string[];
   required_scopes: string[];
   credential_fields: CredentialField[];
+  // Said by a server that keeps the connection itself (the desktop app): what the connection does here, where the key is kept, and
+  // which follow-up actions it offers. Absent elsewhere; the screen then claims nothing about either.
+  what_it_does?: string;
+  storage_note?: string;
+  account?: string;
+  can_disconnect?: boolean;
+  can_check?: boolean;
+  kind?: "connector" | "business";
 }
 
 export interface ActivityEvent extends Provenance {
@@ -267,6 +276,8 @@ export interface ConnectOutcome {
   scopes?: string[];
   credential_ref?: string;
   detail?: string;
+  // false when a stored connection was checked again and the app refused it (it stays connected until it is removed)
+  verified?: boolean;
 }
 
 // ── External Agent Gateway cards (Phase 9). These mirror the backend projections
