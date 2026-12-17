@@ -221,7 +221,7 @@ export class MockToday {
     const now = this.clock(), low = text.toLowerCase(), ents = this.entities().filter((e) => new RegExp(`\\b${e.toLowerCase()}\\b`).test(low));
     const ws = new Set(words(low));
     let intent = "unclear", confidence = 0.2, due: number | null = null;
-    const rem = low.match(/^\s*(please\s+)?remind me\s+(to|about|that)?\s*(.+)$/);
+    const rem = low.match(/^\s*(please\s+)?remind me\s+(?:(?:to|about|that)\b\s*)?(.+)$/);   // whole words: "tomorrow" is not "to" + "morrow"
     if (rem) { intent = "reminder"; due = parseDue(low, now); confidence = due ? 0.9 : 0.55; }
     else if (/^\s*(please\s+)?(send|email|text|message|whatsapp|forward)\b/.test(low)) { intent = "draft_action"; confidence = 0.8; }
     else if (/^\s*(please\s+)?(investigate|find out|look into|figure out)\b/.test(low) || /^\s*why\b/.test(low)) { intent = "investigation"; confidence = 0.8; }
@@ -235,7 +235,7 @@ export class MockToday {
     if (intent === "reminder") {
       if (due == null) ask("When should I remind you?", [], "reminder");
       else {
-        const body = text.replace(/^\s*(please\s+)?remind me\s+(to|about|that)?\s*/i, "").trim(); const rid = "rem-" + id;
+        const body = text.replace(/^\s*(please\s+)?remind me\s+(?:(?:to|about|that)\b\s*)?/i, "").trim(); const rid = "rem-" + id;
         this.reminders.push({ id: rid, text: body, due, captureId: id, created: now, done: false, snoozedUntil: 0, owner: "You", category: "" });
         item.status = "classified"; item.linked_entity_refs = [rid]; item.suggested_action = { kind: "reminder", due };
         item.routing = { kind: "reminder", item_id: rid, due, in_today_now: due <= now };

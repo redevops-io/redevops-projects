@@ -15,8 +15,15 @@ class Desktop extends MockDataClient {
 
 afterEach(cleanup);
 
+// the test runner's own environment (Node): assigning TZ there changes the zone Date and Intl use from then on
+const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+
 describe("a reminder the person set, on the installed app", () => {
+  const before = env.TZ;
+  afterEach(() => { env.TZ = before; });
+
   it("is theirs, not a connected product's, is not simulated, and is marked done right there", async () => {
+    env.TZ = "America/New_York";                 // a computer that is not on UTC: its reminder is shown in its own zone
     const c = new Desktop();
     const dismiss = vi.spyOn(c, "dismissToday");
     await c.capture("main", "remind me tomorrow to call the bank");
@@ -26,6 +33,9 @@ describe("a reminder the person set, on the installed app", () => {
     expect(pane.textContent).toMatch(/You asked to be reminded, for /);
     expect(pane.textContent).not.toMatch(/connected product|simulated/i);
     expect(pane.textContent).not.toMatch(/UTC/);
+    expect(pane.textContent).toMatch(/E[SD]T|GMT-[45]/);
+    expect(pane.textContent).toMatch(/call the bank/);
+    expect(pane.textContent).not.toMatch(/\bmorrow/);
     fireEvent.click(within(pane).getByRole("button", { name: "Mark done" }));
     await waitFor(() => expect(dismiss).toHaveBeenCalled());
     expect(await within(pane).findByText("Marked done.")).toBeTruthy();
@@ -44,8 +54,6 @@ const ZONES: [string, string, string][] = [
 ];
 
 describe("reminders are read and shown in the computer's own time zone", () => {
-  // the test runner's own environment (Node): assigning TZ there changes the zone Date and Intl use from then on
-  const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
   const before = env.TZ;
   afterEach(() => { env.TZ = before; });
 
