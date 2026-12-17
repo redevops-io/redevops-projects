@@ -4,7 +4,7 @@
 // verify_setup, and Mission/Attention/Discovery projections). Views depend only on this
 // interface, so the Runtime can evolve without a frontend rewrite.
 import type {
-  ActivityEvent, AppCapability, AttentionItem, ConnectOutcome, ContextSource, DeploymentInspection,
+  ActivityEvent, AppCapability, AppsConnectInfo, AttentionItem, ConnectOutcome, ContextSource, DeploymentInspection,
   DiscoveryFinding, MissionSummary, MissionDetail, MissionTemplate, ProjectOverview, ProjectRef,
   RuntimeHealth, SidekickContext, SidekickReply, SocialMissionView, SourceProposal, TodayDetail, TodayFeed,
   TodayItemOptions, WorkflowSummary, CaptureItem, BatchRequest, BatchResult, UndoResult, TodayNotifications,
@@ -28,6 +28,8 @@ export interface DataClient {
   getPriorities?(projectId: string): Promise<{ pending?: unknown }>;
   getDiscovery(projectId: string): Promise<DiscoveryFinding[]>;
   getApps(projectId: string): Promise<AppCapability[]>;
+  /** The desktop app's notes and business applications beside the apps list; null where the server has none (a hosted or sample deployment). */
+  getAppsConnectInfo(): Promise<AppsConnectInfo | null>;
   getSources(projectId: string): Promise<ContextSource[]>;
   getRuntime(projectId: string): Promise<RuntimeHealth>;
   getTemplates(projectId: string): Promise<MissionTemplate[]>;
@@ -101,6 +103,7 @@ export class MockDataClient implements DataClient {
       ? { ...a, state: a.state === "NOT_CONNECTED" ? "VERIFIED_READ" as const : a.state, health: "ok" as const }
       : { ...a, state: "NOT_CONNECTED" as const, health: "mut" as const });
   }
+  async getAppsConnectInfo(): Promise<AppsConnectInfo | null> { return null; }
   async connectApp(provider: string, fields: Record<string, string> = {}): Promise<ConnectOutcome> {
     const app = mock.APPS.find((a) => a.provider === provider);
     const missing = (app?.credential_fields ?? []).filter((f) => f.secret && !f.optional && !(fields[f.name] ?? "").trim());
@@ -417,6 +420,14 @@ export class HttpDataClient implements DataClient {
   proposeSource(projectId: string, text: string) { return this.post<SourceProposal>("/api/sources/propose", { project_id: projectId, text }); }
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string) {
     return this.post<ContextSource[]>("/api/sources/confirm", { project_id: projectId, sources, confirmed_by: confirmedBy });
+  }
+  async getAppsConnectInfo(): Promise<AppsConnectInfo | null> {
+    try {
+      return await this.get<AppsConnectInfo>("/api/apps/connect-info");
+    } catch (e) {
+      if (e instanceof TodayApiError && e.status === 404) return null;     // not the desktop app: the list says everything there is
+      throw e;
+    }
   }
   connectApp(provider: string, fields: Record<string, string> = {}) {
     return this.post<ConnectOutcome>(`/api/apps/${encodeURIComponent(provider)}/connect`, { fields }, CONNECT_TIMEOUT_MS);

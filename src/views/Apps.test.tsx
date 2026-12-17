@@ -95,6 +95,24 @@ describe("Apps view", () => {
     expect(within(card).queryByText(/🔒/)).toBeNull();
   });
 
+  it("adds the desktop app's notes and business applications beside the shipped cards", async () => {
+    setDeployment({ sample: false });
+    const c = new Served();
+    c.apps = [slack({ storage_note: undefined, what_it_does: undefined })];
+    const twenty = slack({ provider: "twenty", display_name: "Twenty CRM", used_for: "Deals for the Revenue dashboard.", storage_note: undefined,
+                           credential_fields: [{ name: "api_key", label: "API key", secret: true }] });
+    c.getAppsConnectInfo = async () => ({ storage_note: "Kept encrypted on this computer.", connector_note: "What a connection does in this version: it is checked and kept.",
+                                          business_apps: [twenty] });
+    render(<Apps client={c} go={() => {}} />);
+    await waitFor(() => expect(screen.getByText("Available")).toBeTruthy());
+    fireEvent.click(screen.getByText("Available"));
+    expect(screen.getByRole("note").textContent).toMatch(/What a connection does in this version/);
+    const card = screen.getByText("Twenty CRM").closest(".appcard") as HTMLElement;
+    fireEvent.click(within(card).getByText("Connect"));
+    expect(within(card).getByText(/Kept encrypted on this computer/)).toBeTruthy();
+    resetDeployment();
+  });
+
   it("the sample build still connects its demo apps", async () => {
     const spy = vi.spyOn(MockDataClient.prototype, "connectApp");
     render(<Apps client={new MockDataClient()} go={() => {}} />);

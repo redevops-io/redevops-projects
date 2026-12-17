@@ -267,6 +267,14 @@ export interface MissionDetail {
   context_plan_note: string;
 }
 
+// What the desktop app adds to the apps list (GET /api/apps/connect-info): the list itself stays the shipped connector catalogue, so
+// where a key is kept and what a connection does in this version are said once here, beside the business applications the dashboards read.
+export interface AppsConnectInfo {
+  storage_note?: string;
+  connector_note?: string;
+  business_apps?: AppCapability[];
+}
+
 // Connect outcome (mirrors agentic_os ConnectOutcome) — what a "Connect <app>" returns.
 export interface ConnectOutcome {
   provider: string;
