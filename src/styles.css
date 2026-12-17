@@ -416,6 +416,10 @@ label.grant{min-width:0;overflow-wrap:anywhere}
 .agent-sources p{margin:0;overflow-wrap:anywhere}
 .agent-source-list{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
 ul.grants{margin:6px 0 0;padding-left:18px}
+.agent-setup{margin:12px 0 0;min-width:0}
+.agent-setup h3{margin:0 0 2px;font-size:13px}
+.agent-setup p{margin:0 0 6px;overflow-wrap:anywhere}
+.agent-setup pre{margin:0 0 6px}
 .prewrap{white-space:pre-wrap}
 .scroll{overflow-x:auto}
 

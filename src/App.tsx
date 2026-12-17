@@ -217,7 +217,8 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       case "sources": return <Sources client={api} go={setSection} />;
       case "apps": return <Apps client={api} go={setSection} />;
       case "activity": return <Activity client={api} go={setSection} />;
-      case "settings": return <Settings client={api} go={setSection} onPrefsChanged={() => void notif.refresh()} models={desk?.context && features?.context ? desk.context : null} />;
+      case "settings": return <Settings client={api} go={setSection} onPrefsChanged={() => void notif.refresh()}
+        models={desk?.context && features?.context ? desk.context : null} desktop={desk && features?.agents ? desk : null} />;
     }
   }
 
