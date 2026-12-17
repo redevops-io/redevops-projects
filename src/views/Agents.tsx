@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useAutoRetry } from "../hooks/useAutoRetry";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import { usePending } from "../hooks/usePending";
-import type { AgentListing, AgentSource, Connected, DesktopApi, LocalAgent } from "../data/desktop";
+import type { AgentListing, AgentSource, ClientSetup, Connected, DesktopApi, LocalAgent } from "../data/desktop";
 
 // The agents on this computer. This is the only place an agent can be given a permission that changes something: it is
 // given by the person, to one agent, for a limited time, and can be taken back at any moment.
-const CLIENT_LABEL: Record<string, string> = { generic: "Another MCP client", "gemini-cli": "Gemini CLI", "claude-desktop": "Claude Desktop", "local-model": "A local model" };
+const CLIENT_LABEL: Record<string, string> = { generic: "Another MCP client", "gemini-cli": "Gemini CLI", "claude-desktop": "Claude Desktop",
+  "claude-code": "Claude Code", cursor: "Cursor", "local-model": "A local model" };
 const day = (s: number) => new Date(s * 1000).toLocaleDateString();
 // The app's label tells two agents whose names read the same apart (it appends the id); the name alone is only for an app that sends no label.
 const shown = (a: LocalAgent) => a.label || a.name;
@@ -63,6 +64,29 @@ function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }
   );
 }
 
+// The settings for each client after a connect, in the build that returns them (the Mac App Store build): the token is in them, shown
+// this once and kept nowhere by this page; leaving the page forgets them.
+function ClientSetups({ setups }: { setups: ClientSetup[] }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  async function copy(s: ClientSetup) {
+    try { await navigator.clipboard.writeText(s.text); setCopied(`Copied the settings for ${s.title}.`); }
+    catch { setCopied(`Copying did not work here. Select the settings for ${s.title} and copy them.`); }
+  }
+  return (
+    <div role="group" aria-label="Settings for each MCP client">
+      {setups.map((s) => (
+        <div className="agent-setup" key={s.client}>
+          <h3 className="t">{s.title}</h3>
+          <p className="s">{s.where}</p>
+          <pre className="technical" tabIndex={0}>{s.text}</pre>
+          <button type="button" className="btn sm" onClick={() => void copy(s)} aria-label={`Copy the settings for ${s.title}`}>Copy</button>
+        </div>
+      ))}
+      <div aria-live="polite">{copied && <p className="ctx-note">{copied}</p>}</div>
+    </div>
+  );
+}
+
 export function Agents({ desktop }: { desktop: DesktopApi }) {
   const { store } = usePending();
   const [listing, setListing] = useState<AgentListing | null>(null);
@@ -113,7 +137,15 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
     <section className="content">
       <div><div className="eyebrow">Each agent has its own permissions, for a limited time</div><h1 className="h">Connected agents</h1></div>
       {error && <div className="card" role="alert"><div className="bd"><p>{error}</p></div></div>}
-      {made && (
+      {made && made.setup && made.setup.length > 0 && (
+        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
+          <p>Copy the settings for your agent's app now. They hold this agent's token, which is shown only this once: the app keeps only a
+            fingerprint of it, and this page forgets it when you leave. If it is lost, revoke this agent and connect it again.</p>
+          <ClientSetups setups={made.setup} />
+          <p className="s">Its permissions end in {made.expires_in_days} days.</p>
+        </div></div>
+      )}
+      {made && !(made.setup && made.setup.length > 0) && (
         <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
           <p>Add this server to the agent's settings. It names the file that holds the token; the token itself is not shown.</p>
           <pre className="technical" tabIndex={0}>{JSON.stringify({ mcpServers: { rails: made.mcp_server } }, null, 2)}</pre>
@@ -141,6 +173,9 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
         ))}
       </div></div>
       <div className="card"><div className="hd"><h2 className="eyebrow">Connect an agent</h2></div><div className="bd">
+        <p className="s">Here you choose each permission yourself. An agent connected from the app's window (AI agents) gets only these
+          three, for 30 days: projects.read, missions.read and sources.read; connect it here to give it more. No agent can approve anything:
+          approving is yours alone, on the Approvals screen.</p>
         <form onSubmit={(e) => void connect(e)} className="form">
           <label>Name <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} /></label>
           <label>Client <select value={client} onChange={(e) => setClient(e.target.value)}>{listing.clients.map((c) => <option key={c} value={c}>{CLIENT_LABEL[c] ?? c}</option>)}</select></label>

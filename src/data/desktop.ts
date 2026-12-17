@@ -34,7 +34,22 @@ export interface LocalAgent { id: string; name: string; label?: string; grants: 
 export interface AgentListing { agents: LocalAgent[]; grantable: Grantable[]; clients: string[]; default_days: number; max_days: number }
 /** One document source this session has registered, and whether the agent may read passages of it now. */
 export interface AgentSource { source_id: string; name: string; kind: string; allowed: boolean }
-export interface Connected { agent: LocalAgent; token_file: string; expires_in_days: number; mcp_server: unknown }
+/** One client's settings for connecting it (the Mac App Store build): `text` is what is pasted or run, with the token in it. */
+export interface ClientSetup { client: string; title: string; kind: "json" | "command"; where: string; text: string }
+/** What connecting returned. The default build names a token file and never returns the token. The Store build writes no file and
+ * returns the token once (`token_shown_once`), inside `setup`, one entry per client. */
+export interface Connected {
+  agent: LocalAgent; token_file: string; expires_in_days: number; mcp_server: unknown;
+  token?: string; token_shown_once?: boolean; mcp_http?: unknown; setup?: ClientSetup[];
+}
+/** One agent's authority as the authority store holds it (Settings, Authority). `authority` is null when the store holds none. */
+export interface AgentAuthority {
+  id: string; label: string; client: string; grants: string[]; connected_at: number; last_used_at: number | null; revoked_at: number | null;
+  state: "active" | "expired" | "revoked" | "missing";
+  authority: null | { issued_at: number; expires_at: number; may_delegate: boolean; max_actions: number; max_parallel: number; spend_usd: number;
+    digest: string; capabilities: { capability: string; max_tier: number }[] };
+}
+export interface AuthorityListing { available: boolean; reason?: string; agents: AgentAuthority[]; default_days?: number; max_days?: number }
 
 export interface AppField { name: string; type: "text" | "long_text" | "number" | "boolean" | "date" | "choice"; required?: boolean; choices?: string[] }
 export interface AppBlock { type: "text" | "records" | "form" | "approvals"; text?: string; collection?: string; columns?: string[]; submit?: string }
@@ -65,6 +80,8 @@ export interface DesktopApi {
   agents(): Promise<AgentListing>;
   connect(name: string, grants: string[], days: number, client: string): Promise<Connected>;
   revoke(id: string): Promise<void>;
+  /** Each agent's authority, read from the authority store. Absent in a client made for an app that predates it. */
+  authority?(): Promise<AuthorityListing>;
   /** the sources registered in this session, each with this agent's current permission */
   agentSources(id: string): Promise<AgentSource[]>;
   /** replaces the whole set the agent may read; an empty list withdraws all */
@@ -143,6 +160,7 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     agents: () => get<AgentListing>("/api/local-agents"),
     connect: (name, grants, days, client) => get<Connected>("/api/local-agents", { name, grants, days, client }),
     async revoke(id) { await get(`/api/local-agents/${enc(id)}/revoke`, {}); },
+    authority: () => get<AuthorityListing>("/api/local-agents/authority"),
     async agentSources(id) { return (await get<{ sources: AgentSource[] }>(`/api/local-agents/${enc(id)}/sources`)).sources ?? []; },
     async setAgentSources(id, sourceIds) { await get(`/api/local-agents/${enc(id)}/sources`, { source_ids: sourceIds }, "PUT"); },
     applications: async () => (await get<{ applications: InstalledApp[] }>("/api/applications")).applications,

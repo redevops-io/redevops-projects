@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { MockDataClient } from "./data/client";
-import { DesktopError, makeDesktopApi, type ApprovalCard, type DesktopApi, type LocalAgent } from "./data/desktop";
+import { DesktopError, makeDesktopApi, type AgentAuthority, type ApprovalCard, type DesktopApi, type LocalAgent } from "./data/desktop";
 
 const card = (over: Partial<ApprovalCard> = {}): ApprovalCard => ({
   source: "writes", id: "mission_a1", ref: "writes/mission_a1", title: "Install the application Field notes", application: "Applications",
@@ -120,6 +120,94 @@ describe("the installed app's screens", () => {
     expect(document.body.textContent).not.toMatch(/rla_/);
   });
 
+  it("says what an agent connected from the app's window may do, the same as that window says, and that no agent approves", async () => {
+    await show(fake(), "#/agents");
+    const words = (await screen.findByRole("button", { name: "Connect" })).closest(".card")!.textContent!;
+    expect(words).toMatch(/An agent connected from the app's window \(AI agents\) gets only these\s+three, for 30 days: projects\.read, missions\.read and sources\.read/);
+    expect(words).toMatch(/No agent can approve anything/);
+  });
+
+  describe("the Mac App Store build, which returns each client's settings once", () => {
+    const TOKEN = "rla_TESTONLY_not_a_real_token";
+    const storeConnect = () => vi.fn(async () => ({
+      agent: { id: "agent-9", name: "N", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "claude-code", active: true },
+      token_file: "", expires_in_days: 30, token: TOKEN, token_shown_once: true,
+      mcp_server: { command: "/Applications/rAIls Apps.app/Contents/MacOS/rails-mcp", args: [], env: { RAILS_TOKEN: TOKEN } },
+      mcp_http: { url: "http://127.0.0.1:47615/api/agent-gateway/mcp-http", headers: { Authorization: `Bearer ${TOKEN}` } },
+      setup: [
+        { client: "claude-code", title: "Claude Code", kind: "command" as const, where: "Run this once in a terminal.",
+          text: `claude mcp add --transport http rails http://127.0.0.1:47615/api/agent-gateway/mcp-http --header "Authorization: Bearer ${TOKEN}"` },
+        { client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, where: "Claude Desktop: Settings, Developer, Edit Config.",
+          text: JSON.stringify({ mcpServers: { rails: { command: "/Applications/rAIls Apps.app/Contents/MacOS/rails-mcp", env: { RAILS_TOKEN: TOKEN } } } }) },
+      ] }));
+
+    it("shows each client's settings with the token once, offers a copy, names no token file, and forgets them when the page is left", async () => {
+      const desktop = fake({ connect: storeConnect() });
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      await show(desktop, "#/agents");
+      fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Notes agent" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: /projects.read/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      const group = await screen.findByRole("group", { name: "Settings for each MCP client" });
+      expect(within(group).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Claude Code", "Claude Desktop"]);
+      expect(group.textContent).toContain(TOKEN);
+      expect(document.body.textContent).toMatch(/shown only this once/);
+      expect(document.body.textContent).not.toMatch(/Token file/);
+      fireEvent.click(within(group).getByRole("button", { name: "Copy the settings for Claude Code" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining(`Bearer ${TOKEN}`)));
+      expect(await screen.findByText("Copied the settings for Claude Code.")).toBeTruthy();
+      act(() => { window.location.hash = "#/approvals"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
+      act(() => { window.location.hash = "#/agents"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
+      await screen.findByRole("button", { name: "Connect" });
+      expect(document.body.textContent).not.toContain(TOKEN);
+    });
+  });
+
+  describe("Settings, Authority", () => {
+    const now = Math.floor(Date.now() / 1000);
+    const env = { issued_at: now - 60, expires_at: now + 30 * 86400, may_delegate: false, max_actions: 1000, max_parallel: 1, spend_usd: 0,
+      digest: "a".repeat(64), capabilities: [{ capability: "projects.read", max_tier: 0 }, { capability: "missions.read", max_tier: 0 }] };
+    const row = (over: Partial<AgentAuthority>): AgentAuthority => ({ id: "agent-1", label: "Notes agent", client: "claude-code",
+      grants: ["projects.read", "missions.read"], connected_at: now - 60, last_used_at: null, revoked_at: null, state: "active", authority: env, ...over });
+    const open = async (desktop: DesktopApi) => {
+      await show(desktop, "#/settings");
+      fireEvent.click(await screen.findByRole("tab", { name: "Authority" }));
+    };
+
+    it("shows each agent's grants as the authority store holds them, and what ended apart", async () => {
+      const authority = vi.fn(async () => ({ available: true, default_days: 30, max_days: 90, agents: [
+        row({}), row({ id: "agent-2", label: "Old agent", state: "revoked", revoked_at: now, authority: null }),
+        row({ id: "agent-3", label: "Lost agent", state: "missing", authority: null }),
+        row({ id: "agent-4", label: "Taken agent", state: "revoked", revoked_at: now })] }));
+      await open(fake({ authority }));
+      const list = await screen.findByRole("list", { name: "What Notes agent may do" });
+      expect(authority).toHaveBeenCalled();
+      expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["projects.read", "missions.read"]);
+      const words = document.body.textContent!;
+      expect(words).toMatch(/In force/);
+      expect(words).toMatch(/At most 1000 actions, 1 at a time/);
+      expect(words).toMatch(/No agent can approve anything/);
+      expect(words).toMatch(/No authority: every call is refused/);
+      expect(words).toMatch(/Ended or revoked \(2\)/);
+      // a revoked authority says when it was taken back, not the end date it no longer has
+      const taken = screen.getByText(/^Taken agent/).closest("[data-testid=authority-agent]")!.textContent!;
+      expect(taken).toMatch(/revoked \d/);
+      expect(taken).not.toMatch(/ends|ended/);
+      expect(words).not.toMatch(/Managed by the operator/);
+    });
+
+    it("says when the app keeps no authority, and shows no agent grants where the app does not answer for agents", async () => {
+      await open(fake({ authority: async () => ({ available: false, reason: "this installation keeps no agent authority", agents: [] }) }));
+      expect(await screen.findByText("this installation keeps no agent authority")).toBeTruthy();
+      cleanup();
+      await open(fake({ features: async () => ({ approvals: true, agents: false, applications: true }) }));
+      // the standalone (sample) build's own words; nothing claims to come from an authority store
+      expect(await screen.findByText(/Per-capability authority envelopes/)).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/In force|No agent is connected now/);
+    });
+  });
+
   describe("documents an agent may read", () => {
     const agent: LocalAgent = { id: "agent-1", name: "Notes agent", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true };
     const listing = (agents = [agent]) => async () => ({ agents, clients: ["generic"], default_days: 30, max_days: 90, grantable: [{ grant: "projects.read", meaning: "Read projects", changes: false }] });
@@ -234,6 +322,16 @@ describe("the desktop client", () => {
     expect(calls.map((c) => [c.method, c.url])).toEqual([["GET", "/api/local-agents/a%2F1/sources"], ["PUT", "/api/local-agents/a%2F1/sources"], ["PUT", "/api/local-agents/a%2F1/sources"]]);
     expect(calls[1].body).toEqual({ source_ids: ["s1"] });
     expect(calls[2].body).toEqual({ source_ids: [] });
+  });
+
+  it("reads the agents' authority with a GET of /api/local-agents/authority", async () => {
+    const seen: string[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      seen.push(`${init?.method ?? "GET"} ${url}`);
+      return new Response(JSON.stringify({ available: true, agents: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await makeDesktopApi("/", f).authority!()).toEqual({ available: true, agents: [] });
+    expect(seen).toEqual(["GET /api/local-agents/authority"]);
   });
 
   it("answers no features on a deployment that is not the installed app, and keeps the app's own refusal words", async () => {
