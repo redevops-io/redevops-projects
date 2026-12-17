@@ -23,7 +23,9 @@ function AgentAuthorityRow({ a }: { a: AgentAuthority }) {
       <div className="grow">
         <div className="t">{a.label} <Pill tone={st.tone}>{st.words}</Pill></div>
         {env ? (<>
-          <div className="s">Issued {when(env.issued_at)} · {a.state === "active" ? "ends" : "ended"} {when(env.expires_at)}</div>
+          <div className="s">Issued {when(env.issued_at)} · {a.state === "revoked"
+            ? (a.revoked_at ? `revoked ${when(a.revoked_at)}` : "revoked")
+            : `${a.state === "expired" ? "ended" : "ends"} ${when(env.expires_at)}`}</div>
           <ul className="grants" aria-label={`What ${a.label} may do`}>
             {env.capabilities.map((c) => <li key={c.capability}><code>{c.capability}</code></li>)}
           </ul>

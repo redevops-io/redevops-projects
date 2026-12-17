@@ -178,7 +178,8 @@ describe("the installed app's screens", () => {
     it("shows each agent's grants as the authority store holds them, and what ended apart", async () => {
       const authority = vi.fn(async () => ({ available: true, default_days: 30, max_days: 90, agents: [
         row({}), row({ id: "agent-2", label: "Old agent", state: "revoked", revoked_at: now, authority: null }),
-        row({ id: "agent-3", label: "Lost agent", state: "missing", authority: null })] }));
+        row({ id: "agent-3", label: "Lost agent", state: "missing", authority: null }),
+        row({ id: "agent-4", label: "Taken agent", state: "revoked", revoked_at: now })] }));
       await open(fake({ authority }));
       const list = await screen.findByRole("list", { name: "What Notes agent may do" });
       expect(authority).toHaveBeenCalled();
@@ -188,7 +189,11 @@ describe("the installed app's screens", () => {
       expect(words).toMatch(/At most 1000 actions, 1 at a time/);
       expect(words).toMatch(/No agent can approve anything/);
       expect(words).toMatch(/No authority: every call is refused/);
-      expect(words).toMatch(/Ended or revoked \(1\)/);
+      expect(words).toMatch(/Ended or revoked \(2\)/);
+      // a revoked authority says when it was taken back, not the end date it no longer has
+      const taken = screen.getByText(/^Taken agent/).closest("[data-testid=authority-agent]")!.textContent!;
+      expect(taken).toMatch(/revoked \d/);
+      expect(taken).not.toMatch(/ends|ended/);
       expect(words).not.toMatch(/Managed by the operator/);
     });
 
