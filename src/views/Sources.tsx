@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
 import { CouldNotLoad } from "../components/CouldNotLoad";
@@ -7,6 +7,8 @@ import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
 import type { ContextSource, Health, SourceHealthState, SourceProposal } from "../data/types";
 import { deployment } from "../data/deployment";
+import type { AllowedFolders, DesktopApi } from "../data/desktop";
+import { appIdentity } from "../data/appIdentity";
 
 type Tab = "connected" | "add" | "indexes" | "permissions" | "health";
 
@@ -110,11 +112,20 @@ function chip(text: string, kind: "allow" | "deny") {
 }
 
 // The Add-source entry screen (doc §7). Local files must actually call confirmSources.
-function AddSource({ client, go, onConnected }: {
-  client: DataClient; go: (s: Section) => void; onConnected: (s: ContextSource) => void;
+function AddSource({ client, go, onConnected, desktop }: {
+  client: DataClient; go: (s: Section) => void; onConnected: (s: ContextSource) => void; desktop?: DesktopApi | null;
 }) {
   const [choice, setChoice] = useState<AddChoice | null>(null);
-  const [path, setPath] = useState("~/company-docs");
+  // empty: a pre-filled example would be connected (or refused) as if the person had written it
+  const [path, setPath] = useState("");
+  // the folders this app may read, when the app says (the Mac App Store build reads only folders the person allowed)
+  const [folders, setFolders] = useState<AllowedFolders | null>(null);
+  useEffect(() => {
+    if (choice !== "Local files" || !desktop?.folders) return;
+    let live = true;
+    desktop.folders().then((f) => { if (live) setFolders(f); }, () => { if (live) setFolders(null); });
+    return () => { live = false; };
+  }, [choice, desktop]);
   const [types, setTypes] = useState<Record<string, boolean>>(
     Object.fromEntries(CONTENT_TYPES.map((c) => [c.id, c.def])),
   );
@@ -190,8 +201,28 @@ function AddSource({ client, go, onConnected }: {
 
         {choice === "Local files" ? (
           <div className="setup" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 8 }}>
+            {folders?.store ? (
+              <div className="s" data-testid="allowed-folders" style={{ marginBottom: 8 }}>
+                {folders.granted.length > 0 ? (
+                  <>
+                    <div>{folders.app.name} may read these folders, and folders inside them:</div>
+                    <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+                      {folders.granted.map((g) => (
+                        <li key={g}>
+                          <code>{g}</code>{" "}
+                          <button className="btn sm" onClick={() => setPath(g)} aria-label={`Use ${g}`}>Use this folder</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div>To read another folder, allow it first. {folders.how}</div>
+                  </>
+                ) : (
+                  <div role="status">{folders.app.name} has not been allowed to read any folder yet. {folders.how}</div>
+                )}
+              </div>
+            ) : null}
             <div className="field">
-              <input aria-label="Folder path" type="text" value={path} onChange={(e) => setPath(e.target.value)} />
+              <input aria-label="Folder path" type="text" value={path} placeholder="The folder's full path, for example /Users/you/Documents/Contracts" onChange={(e) => setPath(e.target.value)} />
             </div>
 
             <div className="eyebrow" style={{ marginTop: 8 }}>Content types</div>
@@ -233,7 +264,7 @@ function AddSource({ client, go, onConnected }: {
               </label>
             </div>
 
-            <div className="lock" style={{ marginTop: 10 }}>🔒 Evidence is read as context only — a context grant, separate from an app's capability grant.</div>
+            <div className="lock" style={{ marginTop: 10 }}>🔒 Files here are only read, as background for answers. Connecting a folder does not let any app change it or act on it.</div>
             <div className="act" style={{ padding: "12px 0 0" }}>
               <button className="btn pri sm" disabled={busy} onClick={() => void connectAndScan()}>Connect &amp; scan</button>
             </div>
@@ -323,7 +354,7 @@ function AddSource({ client, go, onConnected }: {
   );
 }
 
-export function Sources({ client, go }: { client: DataClient; go: (s: Section) => void }) {
+export function Sources({ client, go, desktop }: { client: DataClient; go: (s: Section) => void; desktop?: DesktopApi | null }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(() => client.getSources(deployment.projectId), [client]);
   const { data: sources, error: loadError, failed: loadFailed, reload: reloadIt, set: setIt } = useLiveRead<ContextSource[]>(readIt, tick);
@@ -337,7 +368,7 @@ export function Sources({ client, go }: { client: DataClient; go: (s: Section) =
   return (
     <section className="content">
       <div>
-        <div className="eyebrow">Evidence plane — what may be used as context</div>
+        <div className="eyebrow">What {appIdentity.name} may read for context</div>
         <h1 className="h">Sources</h1>
       </div>
 
@@ -358,7 +389,7 @@ export function Sources({ client, go }: { client: DataClient; go: (s: Section) =
       ) : null}
 
       {tab === "add" ? (
-        <AddSource client={client} go={go} onConnected={(s) => setSources((prev) => [...(prev ?? []), s])} />
+        <AddSource client={client} go={go} desktop={desktop} onConnected={(s) => setSources((prev) => [...(prev ?? []), s])} />
       ) : null}
 
       {tab === "indexes" ? (
@@ -381,10 +412,10 @@ export function Sources({ client, go }: { client: DataClient; go: (s: Section) =
 
       {tab === "permissions" ? (
         <div className="card">
-          <div className="hd"><span className="eyebrow">Context grants</span></div>
+          <div className="hd"><span className="eyebrow">What may be read</span></div>
           <div className="bd">
             <div className="s" style={{ marginBottom: 6 }}>
-              Context grants (what may be read as evidence) are separate from app capability grants (what actions an app may take).
+              Allowing a source to be read for context is separate from allowing an app to act: reading a folder never lets an app change it.
             </div>
             {sources.map((s) => (
               <div className="row" key={s.source_id}>

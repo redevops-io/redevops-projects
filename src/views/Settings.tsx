@@ -10,6 +10,8 @@ import type { ContextApi } from "../data/context";
 import { ContextEndpoints } from "./ContextPlaces";
 import type { DesktopApi } from "../data/desktop";
 import { SettingsAuthority } from "./SettingsAuthority";
+import { appIdentity } from "../data/appIdentity";
+import { LocalSettingsTab } from "./SettingsLocal";
 
 // Settings — project-level durable configuration. No Runtime projection to load; these are
 // the project's standing policy facts. Kept on the same ({ client, go }) prop signature as
@@ -62,17 +64,20 @@ function NotificationSettings({ client, onChanged }: { client: DataClient; onCha
 }
 
 // desktop: the installed app's own routes, given only where it answers for its agents; Authority then shows the real agent grants.
+// local: the installed app, given only where it answers Members, Security and Retention itself (there the person at the app is its operator).
 export function Settings(props: { client: DataClient; go: (s: Section) => void; onPrefsChanged?: () => void; models?: ContextApi | null;
-  desktop?: DesktopApi | null }) {
+  desktop?: DesktopApi | null; local?: DesktopApi | null }) {
   const [tab, setTab] = useState<Tab>("General");
   // In the installed app the model that answers Sidekick is the person's own choice: shown and changed here as well
   const ownModels = !!props.models;
   const authority = props.desktop?.authority ? props.desktop : null;
+  const local = props.local?.settings ? props.local : null;
+  const localTab = local && (tab === "Members" || tab === "Security" || tab === "Retention") ? tab : null;
 
   return (
     <section className="content">
       <div>
-        <div className="eyebrow">Project-level durable configuration</div>
+        <div className="eyebrow">{local ? `How ${appIdentity.name} works for you` : "Project settings"}</div>
         <h1 className="h">Settings</h1>
       </div>
 
@@ -91,6 +96,14 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
                 <div className="grow"><div className="t">Project</div></div>
                 <div className="s">{deployment.projectName}</div>
               </div>
+              {local && (
+                // About and licences inside the app, not only behind the sign-in panel (UIA-20); relative, so it follows the base path
+                <div className="row">
+                  <div className="grow"><div className="t">About and licences</div>
+                    <div className="s">The app's name, version and the licences of the software it includes.</div></div>
+                  <a className="btn sm" href="./about/">Open About</a>
+                </div>
+              )}
               {deployment.sample ? (
               <div className="row">
                 <div className="grow"><div className="t">Approval policy</div>
@@ -109,7 +122,9 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
 
           {tab === "Authority" && authority && <SettingsAuthority desktop={authority} onAgents={() => props.go("agents")} />}
 
-          {!deployment.sample && ["Members", "Authority", "Models", "Security", "Retention"]
+          {localTab && local && <LocalSettingsTab tab={localTab} desktop={local} go={props.go} />}
+
+          {!deployment.sample && !localTab && ["Members", "Authority", "Models", "Security", "Retention"]
             .filter((t) => !(ownModels && t === "Models") && !(authority && t === "Authority")).includes(tab) && (<div className="row"><div className="grow s">Managed by the operator of this deployment. Nothing is shown here that the server did not report.</div></div>)}
 
           {deployment.sample && tab === "Members" && (

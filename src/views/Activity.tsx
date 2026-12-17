@@ -35,7 +35,7 @@ export function Activity({ client }: { client: DataClient; go: (s: Section) => v
   return (
     <section className="content">
       <div>
-        <div className="eyebrow">Projection of the event ledger across Runtimes</div>
+        <div className="eyebrow">What has happened here, newest first</div>
         <h1 className="h">Activity</h1>
       </div>
 
@@ -49,7 +49,9 @@ export function Activity({ client }: { client: DataClient; go: (s: Section) => v
         <div className="hd"><span className="eyebrow">{FILTERS.find((f) => f.id === filter)!.label}</span>
           <span className="eyebrow" style={{ marginLeft: "auto" }}>{shown.length}</span></div>
         <div className="bd">
-          {shown.length === 0 ? <div className="placeholder">No events for this Runtime.</div> : shown.map((e) => (
+          {shown.length === 0 ? <div className="placeholder">{filter === "all"
+            ? "Nothing has happened here yet. Missions, approvals and connected apps record what they do here."
+            : `Nothing recorded under ${FILTERS.find((f) => f.id === filter)!.label} yet.`}</div> : shown.map((e) => (
             <div className="row" key={e.id}>
               <div className="mono s" style={{ width: 56 }}>{e.time}</div>
               <div className="grow">{e.text}</div>

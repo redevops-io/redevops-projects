@@ -37,10 +37,12 @@ import { useLiveRead } from "./hooks/useLiveRead";
 import { makeClient, type DataClient } from "./data/client";
 import type { ProjectOverview, SidekickContext } from "./data/types";
 import { deployment, recallDeployment, rememberDeployment, setDeployment } from "./data/deployment";
+import { pageTitle, setAppIdentity } from "./data/appIdentity";
+import { TodayApiError } from "./data/client";
 
 const SECTION_LABEL: Record<Section, string> = {
-  today: "Today", dashboards: "Dashboards", overview: "Overview", missions: "Missions", inspection: "Deployment Inspection",
-  social: "Social Intelligence", workflows: "Workflows", sidekick: "Sidekick",
+  today: "Today", dashboards: "Dashboards", overview: "Summary", missions: "Missions", inspection: "Deployment health",
+  social: "Social signals", workflows: "Workflows", sidekick: "Sidekick",
   attention: "Attention", discovery: "Discovery", sources: "Sources", apps: "Apps",
   activity: "Activity", settings: "Settings", approvals: "Approvals", applications: "Applications", agents: "Agents", context: "Your context",
 };
@@ -63,6 +65,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
     try {
       const f = await desk.features();
       if (f === null && installed) { setFeaturesError({ status: 404 }); setUnreachable(true); return; }
+      setAppIdentity(f ? f.app ?? {} : null);           // the wordmark and the tab title name the installed app as its window does
       setFeatures(f); setUnreachable(false);
     } catch (e) { setFeaturesError(e); setUnreachable(true); }
   }, [desk, installed]);
@@ -76,7 +79,14 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
   }, [unreachable, askFeatures]);
   // Place comes from the URL hash (deep link / refresh), else the last place, else Today — identical in the browser and
   // the desktop shell, which just points its window at the deployment and (for deep links) sets this hash.
-  const start = useMemo(() => initialRoute(typeof window === "undefined" ? "" : window.location.hash), []);
+  const start = useMemo(() => {
+    const hash = typeof window === "undefined" ? "" : window.location.hash;
+    const r = initialRoute(hash);
+    // an address whose hash names no screen (#/nope) opens the start screen AND says so in the address bar, so a reload or a copied
+    // link is not a dead address (UIA-21)
+    if (hash && hash !== "#" && !parseHash(hash) && !/(?:^#|&)lc=/.test(hash)) { try { window.history.replaceState(null, "", formatHash(r)); } catch { /* ignore */ } }
+    return r;
+  }, []);
   const [section, setSectionState] = useState<Section>(start.section);
   const [deskItem, setDeskItem] = useState<string | null>(HOLDS_ITEM.includes(start.section) ? start.item ?? null : null);
   const setSection = useCallback((s: Section, item?: string) => {
@@ -123,7 +133,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
   const pending = useSnapshot(store);
   const unknown = cannotTell(pending) !== null;
   // The installed app's Today badge, pill and title come from this count, so there it is read as often as what waits (the 10-second promise).
-  const notif = useNotifications(api, deployment.projectId, approvalsDesk ? POLL_MS : 30_000, ready, unknown);
+  const notif = useNotifications(api, deployment.projectId, approvalsDesk ? POLL_MS : 30_000, ready);
   useEffect(() => { if (pending.rev > 0) void notif.refresh(); }, [pending.rev]);   // eslint-disable-line react-hooks/exhaustive-deps
   // The shell's own projection: the Summary and the health pill. It was read once at startup and kept for the life of the page.
   const readOverview = useCallback(() => api.getOverview(deployment.projectId), [api, depRev]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -150,6 +160,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
   const approvalsBadge = badgeOf(pending) ?? (unknownApp && pending.state !== "ok" ? cannotSay : undefined);
   const todayBadge = unknown || (unknownApp && pending.state !== "ok") ? approvalsBadge : Math.max(notif.state?.count ?? todayCount ?? 0, pending.count ?? 0);
   const menu = unknownApp ? { approvals: true, agents: true, applications: true } : features;
+  const signedOut = useRef(false);
   useEffect(() => {
     let live = true;
     api.listProjects().then((ps) => {
@@ -159,14 +170,25 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       const changed = next.projectId !== deployment.projectId || next.sample !== deployment.sample || next.projectName !== deployment.projectName;
       setDeployment(next); rememberDeployment();
       if (changed && live) setDepRev((n) => n + 1);          // what was remembered is stale: redraw the screen with the truth
-    }).catch(() => { setDeployment({ sample: false }); /* unknown server: show no demo content; the connection banner explains the rest */ })
-      .finally(() => { if (live) setReady(true); });
+    }).catch((e) => {
+      // Not signed in (the sign-in panel owns the page): nothing more is asked, and above all not about a project this app may not have
+      // (the hidden screens used to ask for a built-in demo project id, about 9 refused requests per load: UIA-23)
+      if (e instanceof TodayApiError && e.status === 401) { signedOut.current = true; return; }
+      setDeployment({ sample: false }); /* unknown server: show no demo content; the connection banner explains the rest */
+    })
+      .finally(() => { if (live && !signedOut.current) setReady(true); });
     return () => { live = false; };
   }, [api]);
   useEffect(() => {     // back/forward and desktop deep links (hash changes) navigate without a reload
     const onHash = () => {
       const r = parseHash(window.location.hash);
-      if (!r) return;
+      if (!r) {
+        // a hash that names no screen: back to Today, with the address saying so (the previous screen stayed, with no rail item lit: UIA-21)
+        if (/(?:^#|&)lc=/.test(window.location.hash)) return;
+        setSectionState("today"); rememberPlace("today"); setFocusItem(null); setDeskItem(null);
+        try { window.history.replaceState(null, "", formatHash({ section: "today" })); } catch { /* ignore */ }
+        return;
+      }
       setSectionState(r.section); rememberPlace(r.section);
       setFocusItem(r.section === "today" ? r.item ?? null : null);
       if (r.section === "dashboards") setDashItem(r.item ?? null);
@@ -182,6 +204,14 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // The tab title says where the person is, and names the app (WCAG 2.4.2; it was "Today · ReDevOps" on every screen: UIA-11). Only a count
+  // of what needs them is added, never content; "?" while that is not known.
+  const titleCount = notif.state?.count;
+  const titleUnknown = unknown && !!notif.state;
+  useEffect(() => {
+    try { document.title = pageTitle(SECTION_LABEL[section], titleCount, titleUnknown); } catch { /* no document */ }
+  }, [section, titleCount, titleUnknown, features]);
 
   const ctx: SidekickContext = section === "dashboards"
     ? { projectId: dashProject || deployment.projectId, section: SECTION_LABEL[section], objectRef: dashRef }
@@ -214,11 +244,12 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       case "sidekick": return <SidekickTab client={api} go={setSection} ctx={ctx} facts={desk?.facts && features?.fact_confirmation === true ? desk.facts : null} />;
       case "attention": return <Attention client={api} go={setSection} />;
       case "discovery": return <Discovery client={api} go={setSection} />;
-      case "sources": return <Sources client={api} go={setSection} />;
+      case "sources": return <Sources client={api} go={setSection} desktop={desk && features?.folders ? desk : null} />;
       case "apps": return <Apps client={api} go={setSection} />;
       case "activity": return <Activity client={api} go={setSection} />;
       case "settings": return <Settings client={api} go={setSection} onPrefsChanged={() => void notif.refresh()}
-        models={desk?.context && features?.context ? desk.context : null} desktop={desk && features?.agents ? desk : null} />;
+        models={desk?.context && features?.context ? desk.context : null} desktop={desk && features?.agents ? desk : null}
+        local={desk && features?.settings ? desk : null} />;
     }
   }
 
@@ -226,7 +257,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
     <PendingProvider store={store} desktop={approvalsDesk}>
     <div className={`app${skOpen ? " sk-open" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
-      <Rail section={section} onNavigate={setSection} features={menu} badges={{ today: todayBadge, approvals: approvalsBadge }} />
+      <Rail section={section} onNavigate={setSection} features={menu} badges={{ today: todayBadge, approvals: approvalsBadge }} installed={installed || !!features} />
       <div className="main">
         <Topbar project={project} projectName={overview.failed ? deployment.projectName : undefined} health={health} onAsk={(t) => askSidekick(t, true)} onOpen={() => setSkOpen(true)}
           onDashboards={() => setSection("dashboards")} onDashboardsNow={section === "dashboards"} />

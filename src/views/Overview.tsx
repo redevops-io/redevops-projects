@@ -104,6 +104,7 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
         <div className="hd"><span className="eyebrow">Connected apps</span><button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => go("apps")}>Manage</button></div>
         <div className="bd">
           <div className="row" style={{ flexWrap: "wrap" }}>
+            {data.apps.length === 0 ? <span className="s">No app is connected yet.</span> : null}
             {data.apps.map((a) => (
               <Pill key={a.provider} tone={a.health}>{a.display_name}{a.health === "mut" ? " · not connected" : ""}</Pill>
             ))}
@@ -114,6 +115,7 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
       <div className="card">
         <div className="hd"><span className="eyebrow">Context sources</span><button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => go("sources")}>Manage</button></div>
         <div className="bd">
+          {data.sources.length === 0 ? <div className="s">Nothing is connected for context yet.</div> : null}
           {data.sources.map((s) => (
             <div className="row" key={s.source_id}>
               <div className="grow"><div className="t">{s.name}</div><div className="s">{s.location}</div></div>
@@ -129,18 +131,22 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
           <div className="stackgrid">
             <div>
               <div className="eyebrow">Apps</div>
+              {data.runtime.apps.length === 0 ? <div className="s">None connected yet</div> : null}
               {data.runtime.apps.map((a) => <div className="row" key={a.name}><span className="grow t">{a.name}</span><Pill tone={a.state}>{a.state === "ok" ? "Connected" : a.state === "warn" ? "Attention" : "—"}</Pill></div>)}
             </div>
             <div>
               <div className="eyebrow">Context</div>
+              {data.runtime.sources.length === 0 ? <div className="s">None connected yet</div> : null}
               {data.runtime.sources.map((s) => <div className="row" key={s.name}><span className="grow t">{s.name}</span><Pill tone={s.state}>{s.state === "ok" ? "Ready" : "Stale"}</Pill></div>)}
             </div>
             <div>
               <div className="eyebrow">Models</div>
+              {data.runtime.models.length === 0 ? <div className="s">No model is set up yet</div> : null}
               {data.runtime.models.map((m) => <div className="row" key={m.name}><span className="grow t">{m.name}</span><Pill tone={m.state}>{m.role === "primary" ? "Primary" : "Fallback"}</Pill></div>)}
             </div>
             <div>
-              <div className="eyebrow">Runtimes</div>
+              <div className="eyebrow">Services</div>
+              {data.runtime.runtimes.length === 0 ? <div className="s">None reported</div> : null}
               {data.runtime.runtimes.map((r) => <div className="row" key={r.name}><span className="grow t">{r.name}</span><Pill tone={r.state}>{r.detail}</Pill></div>)}
             </div>
           </div>

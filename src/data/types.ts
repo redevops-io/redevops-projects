@@ -368,6 +368,8 @@ export interface TodayItem {
   category?: string;
   epoch?: number;
   simulated?: boolean;
+  /** "you": the person's own note (a reminder they captured), not something a connected product reported. Absent from older servers. */
+  origin?: "you" | (string & {});
   domain?: string;
   channel?: string;
   status_line?: string;

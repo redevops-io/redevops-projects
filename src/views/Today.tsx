@@ -40,6 +40,14 @@ function normalizeDetail(d: Partial<TodayDetail> & TodayItem): TodayDetail {
     source_refs: Array.isArray(d.source_refs) ? d.source_refs : [] } as TodayDetail;
 }
 
+/** A moment in the person's own clock: "Fri 18 Dec, 09:00 EST" (the Mac's time zone, not UTC: UIA-09). */
+export function localWhen(at: number): string {
+  const d = new Date(at * 1000);
+  const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+  return `${day}, ${time}`;
+}
+
 function due(deadline: number | null, now: number): string {
   if (deadline == null) return "";
   const d = deadline - now;
@@ -131,6 +139,9 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
   const [unsupported, setUnsupported] = useState<{ capture?: boolean; detail?: boolean }>({});
   const canCapture = feed?.supports?.capture !== false && !unsupported.capture;
   const canDetail = feed?.supports?.detail !== false && !unsupported.detail;
+  // Selecting many items at once needs the same governed ledger as the full detail; without it the app refuses a batch (501), so the
+  // Select control is not offered there (a reminder is marked done or snoozed from its own pane instead).
+  const canBatch = canDetail;
   const is501 = (e: unknown) => (e as { status?: number } | null)?.status === 501;
   const isCapDown = (e: unknown) => (e as { code?: string } | null)?.code === "capture_unavailable";
   const loadIntake = useCallback(async () => {
@@ -211,7 +222,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       const r = c.routing;
       if (c.duplicate) setCapNote({ tone: "mut", text: "You already captured this — kept the original." });
       else if (r?.kind === "case") setCapNote({ tone: "ok", text: `Linked to “${r.title}”. It needs your attention — review it on the right. Nothing has been sent.`, open: r.item_id });
-      else if (r?.kind === "reminder") setCapNote({ tone: "ok", text: `Reminder set for ${new Date((r.due ?? 0) * 1000).toUTCString().slice(0, 22)} UTC. It will appear here when it's due.`, open: r.in_today_now ? r.item_id : undefined });
+      else if (r?.kind === "reminder") setCapNote({ tone: "ok", text: `Reminder set for ${localWhen(r.due ?? 0)}. It will appear here when it's due.`, open: r.in_today_now ? r.item_id : undefined });
       else if (r?.kind === "investigation_candidate") setCapNote({ tone: "ok", text: "Saved as something to investigate. It stays in Intake until there's a next action." });
       else setCapNote({ tone: "warn", text: c.question?.text ?? "Saved to Intake — I need one detail from you." });
       await loadFeed(); await loadIntake();
@@ -280,7 +291,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "c") { e.preventDefault(); capRef.current?.focus(); return; }
       if (e.key === "/") { e.preventDefault(); findRef.current?.focus(); return; }
-      if (e.key === "x" && sel) {
+      if (e.key === "x" && sel && canBatch) {
         const it = flat.find((f) => f.id === sel);
         if (it && selectable(it)) { e.preventDefault(); setSelectMode(true); togglePick(sel); }
         return;
@@ -293,7 +304,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flat, sel]);
+  }, [flat, sel, canBatch]);
 
   const refreshAll = async (id: string) => { await loadFeed(); await loadDetail(id, targets, identity); };
 
@@ -435,7 +446,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
 
       <div className="split">
         <section className="queue" aria-label="Work that needs attention">
-          {items.length > 0 && (
+          {items.length > 0 && canBatch && (
             <div className="batchbar">
               <button className="btn sm" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); setPicked([]); setBatchNote(null); }}>
                 {selectMode ? "Done selecting" : "Select items"}
@@ -513,6 +524,29 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
         <aside className="detail card" aria-label="Item details">
           {!canDetail ? (() => {
             const it = feed.items.find((i) => i.id === sel);
+            // A reminder the person captured is theirs: it says so, and it is marked done (or snoozed) right here. It used to say
+            // "comes from a connected product" with "Mark done" as plain text (UIA-10).
+            if (it && it.kind === "reminder") return (
+              <div className="bd" data-testid="own-reminder">
+                <div className="hd2"><h2 className="dt">{it.user_title}</h2>{it.deadline != null && <span className="due">{due(it.deadline, feed.generated_at)}</span>}</div>
+                <div className="sec"><div className="eyebrow">Why this matters</div><p>You asked to be reminded{it.deadline != null ? `, for ${localWhen(it.deadline)}` : ""}.</p>
+                  <p className="s">You captured this in Quick capture. Nothing is sent to anyone.</p></div>
+                {note && <div className={`banner ${note.tone}`} role={note.tone === "bad" ? "alert" : "status"}>{note.text}</div>}
+                <div className="actions">
+                  {it.state !== "dismissed" && (
+                    <button className="btn pri" disabled={busy} onClick={() => run(() => client.dismissToday(deployment.projectId, it.id), () => "Marked done.")}>Mark done</button>
+                  )}
+                  {it.state !== "dismissed" && (
+                    <label className="snooze s">Snooze this reminder
+                      <select aria-label="Snooze" disabled={busy} value="" onChange={(e) => { const v = Number(e.target.value); if (v) void run(() => client.snoozeToday(deployment.projectId, it.id, v), () => "Snoozed — it will come back."); }}>
+                        <option value="">…</option>{SNOOZES.map((s) => <option key={s.seconds} value={s.seconds}>{s.label}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {it.state === "dismissed" && <span className="s">Done.</span>}
+                </div>
+              </div>
+            );
             return it ? (
               <div className="bd">
                 <div className="hd"><h2 className="dt">{it.user_title}</h2></div>

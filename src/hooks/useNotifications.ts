@@ -7,7 +7,7 @@ import { deployment } from "../data/deployment";
 // Notifications are DERIVED from Today (same stable ids and state, no second workflow). The server decides what is
 // actionable, what is already acknowledged, and what quiet hours suppress; this hook only polls and relays.
 // A snoozed item is silent until it wakes. The window title uses the content-free summary only.
-export function useNotifications(client: DataClient, projectId = deployment.projectId, intervalMs = 30_000, enabled = true, unknown = false) {
+export function useNotifications(client: DataClient, projectId = deployment.projectId, intervalMs = 30_000, enabled = true) {
   const [state, setState] = useState<TodayNotifications | null>(null);
   // null = reachable. Otherwise why not — shown as a slim banner while the last known state stays on screen.
   const [problem, setProblem] = useState<ConnectionProblem | null>(null);
@@ -43,12 +43,7 @@ export function useNotifications(client: DataClient, projectId = deployment.proj
     return () => clearInterval(t);
   }, [refresh, intervalMs, problem?.retryable, enabled]);
 
-  useEffect(() => {
-    if (!state) return;
-    const base = "Today · ReDevOps";
-    // "?" while what waits is not known: a bare title reads as "nothing waits"
-    try { document.title = unknown ? `(?) ${base}` : state.count > 0 ? `(${state.count}) ${base}` : base; } catch { /* no document */ }
-  }, [state, unknown]);
+  // The window title (a count only, never content) is set by the app shell with the section the person is on (App.tsx, pageTitle).
 
   const ack = useCallback(async (keys: string[]) => {
     if (!keys.length) return;

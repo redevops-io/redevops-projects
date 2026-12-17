@@ -51,7 +51,7 @@ const SOURCE_PILLS: { name: string; tone: "ok" | "warn" }[] = [
   { name: "Support Postgres", tone: "ok" },
 ];
 
-export function Workflows({ client }: { client: DataClient; go: (s: Section) => void }) {
+export function Workflows({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(() => client.getWorkflows(deployment.projectId), [client]);
   const { data: workflows, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<WorkflowSummary[]>(readIt, tick);
@@ -206,6 +206,12 @@ export function Workflows({ client }: { client: DataClient; go: (s: Section) => 
         <div className="hd"><span className="eyebrow">Patterns</span>
           <span className="eyebrow" style={{ marginLeft: "auto" }}>{workflows.length}</span></div>
         <div className="bd">
+          {workflows.length === 0 ? (
+            <div className="placeholder" data-testid="workflows-empty">
+              No workflow is saved yet. A workflow is a set of steps you want done the same way each time, such as reviewing
+              a new contract. <button className="btn sm" onClick={() => go("sidekick")}>Ask Sidekick to set one up</button>
+            </div>
+          ) : null}
           {workflows.map((w) => {
             const sp = STATE_PILL[w.state];
             return (

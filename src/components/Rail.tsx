@@ -1,9 +1,10 @@
 import { destinationOf, offered, type DesktopFeature, type Section } from "../nav";
+import { appIdentity } from "../data/appIdentity";
 export type { Section } from "../nav";
 
 // Five primary destinations + Settings. Only Today carries a count, and it is the real count of actionable items —
 // no placeholder badges. Sidekick is not here: it is global (top bar / ⌘K).
-export function Rail({ section, onNavigate, badges, features }: { section: Section; onNavigate: (s: Section) => void; badges?: Partial<Record<string, number | { text: string; label: string }>>; features?: Partial<Record<DesktopFeature, boolean>> | null }) {
+export function Rail({ section, onNavigate, badges, features, installed }: { section: Section; onNavigate: (s: Section) => void; badges?: Partial<Record<string, number | { text: string; label: string }>>; features?: Partial<Record<DesktopFeature, boolean>> | null; installed?: boolean }) {
   const here = destinationOf(section).id;
   const all = offered(features);
   const primary = all.filter((d) => !d.secondary), secondary = all.filter((d) => d.secondary);
@@ -21,10 +22,11 @@ export function Rail({ section, onNavigate, badges, features }: { section: Secti
   };
   return (
     <aside className="rail">
-      <div className="brand"><span className="logo" aria-hidden="true">◆</span><span className="txt">ReDevOps</span></div>
+      {/* the installed app's wordmark is its own name ("rAIls Apps" in the Mac App Store build), as its window and its About page say (UIA-11) */}
+      <div className="brand"><span className="logo" aria-hidden="true">◆</span><span className="txt">{appIdentity.name}</span></div>
       <nav aria-label="Primary">{primary.map(btn)}</nav>
       <nav aria-label="Settings" className="rail-bottom">{secondary.map(btn)}</nav>
-      <div className="foot">Projects renders truth · Sidekick proposes.</div>
+      {!installed && <div className="foot">Projects renders truth · Sidekick proposes.</div>}
     </aside>
   );
 }

@@ -23,7 +23,7 @@ const ACTIONS: Record<string, { label: string; prompt: string; primary?: boolean
   "Track topic": { label: "Track topic", prompt: "Track the recurring topic across sources" },
 };
 
-export function SocialIntel({ client, ask }:
+export function SocialIntel({ client, go, ask }:
   { client: DataClient; go: (s: Section) => void; ask?: (p: string) => void }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(() => client.getSocialIntelligence(deployment.projectId), [client]);
@@ -43,8 +43,19 @@ export function SocialIntel({ client, ask }:
     { label: "Market signals", value: data.market_signals, tone: "mut" },
   ];
 
+  const notConnected = socialSourceChip(data.data_source ?? "").kind === "none";
   return (
     <section className="content">
+      <div>
+        <div className="eyebrow">What people say in public about the problems you solve</div>
+        <h1 className="h">Social signals</h1>
+      </div>
+      {notConnected ? (
+        <div className="placeholder" data-testid="social-not-connected" style={{ marginBottom: 14 }}>
+          No social source is connected, so nothing is read and every count below is 0. A source is a public forum or
+          network account this app may read. <button className="btn sm" onClick={() => go("apps")}>Open Connections</button>
+        </div>
+      ) : null}
       <div className="card">
         <div className="hd">
           <b>{data.mission}</b>
@@ -62,7 +73,7 @@ export function SocialIntel({ client, ask }:
       </div>
 
       <div className="card" style={{ marginTop: 14 }}>
-        <div className="hd"><b>Signals</b><span className="s" style={{ marginLeft: "auto" }}>a complaint is not solution-seeking; solution-seeking is not purchase intent</span></div>
+        <div className="hd"><b>Signals</b>{data.observations > 0 ? <span className="s" style={{ marginLeft: "auto" }}>Counted separately: a complaint is not a request for a solution, and a request is not an intent to buy.</span> : null}</div>
         <div className="bd">
           {counts.map((c, i) => (
             <div className="row" key={i}>

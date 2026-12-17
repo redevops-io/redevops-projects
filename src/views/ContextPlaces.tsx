@@ -3,6 +3,7 @@ import { useAutoRetry } from "../hooks/useAutoRetry";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import { deployment } from "../data/deployment";
+import { appIdentity } from "../data/appIdentity";
 import type { Authorize, ContextApi, ContextState, Egress, Endpoint, EndpointTest, LocalModels, Place } from "../data/context";
 import type { Env } from "./ContextShared";
 
@@ -48,7 +49,9 @@ export function ContextPlaces({ api, client, knowledge }: { api: ContextApi; cli
 
   return (
     <div className="card"><div className="hd"><h2 className="eyebrow">Your folders</h2></div><div className="bd">
-      <p>These are places you used before. <strong>Remembering a place does not give access.</strong> You confirm each time you start the app.</p>
+      <p>These are places you used before. <strong>Remembering a place does not give access.</strong> {appIdentity.store
+        ? `${appIdentity.name} reads only folders you allowed in the ${appIdentity.name} window, under Folders; they stay allowed until you remove them there.`
+        : "You confirm each time you start the app."}</p>
       {knowledge && typeof knowledge.pdf === "boolean" && <p className="s">Documents: {knowledge.pdf ? "PDF supported" : "PDF not available in this build"}.</p>}
       <div aria-live="polite">{message && <p className="ctx-note">{message}</p>}</div>
       {error && <p role="alert" className="ctx-err">{error}</p>}

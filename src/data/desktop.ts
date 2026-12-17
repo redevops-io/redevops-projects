@@ -9,7 +9,27 @@ import type { PendingStatus } from "./pending";
 // installed app that predates it, and then nothing of it is offered or requested.
 // `fact_confirmation`: a person may confirm a model's proposed contract figure here (absent in an app that predates it: not offered).
 // `answer_export`: the server offers an answer as a record to keep (same envelope and verdict as the answer); this app has no Export control yet.
-export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean; fact_confirmation?: boolean; answer_export?: boolean }
+// `app`: how the installed app is named and whether it is the Mac App Store build. `settings`: Members, Security and Retention are answered by
+// the app itself (/api/desktop/settings). `folders`: the folders allowed in the app's window can be listed (/api/desktop/folders). Absent in an
+// app that predates them: then nothing of it is offered or requested.
+export interface DesktopFeatures { approvals: boolean; agents: boolean; applications: boolean; context?: boolean; fact_confirmation?: boolean; answer_export?: boolean;
+  app?: { name: string; store: boolean }; settings?: boolean; folders?: boolean }
+
+/** One row of Settings, Security: a protection in force, in the app's own words. */
+export interface SecurityRow { label: string; value: string; detail: string; tone: "ok" | "warn" | "mut" | (string & {}) }
+/** One thing the app keeps on this computer, with its size and how it is cleared (here, on its own page, or not at all and why). */
+export interface KeptItem {
+  id: string; label: string; where: string; bytes: number; files: number; complete: boolean; count: number | null; count_words: string | null;
+  clear: { here: boolean; words: string; warning?: string; section?: string } | null; kept_because?: string;
+}
+export interface Retention { items: KeptItem[]; total: { bytes: number; files: number; complete: boolean }; sentences: string[] }
+export interface LocalSettings {
+  app: { name: string; store: boolean };
+  members: { person: { full_name: string; login: string }; agents_active: number; sentences: string[] };
+  security: { rows: SecurityRow[] };
+  retention: Retention;
+}
+export interface AllowedFolders { store: boolean; granted: string[]; how?: string; app: { name: string; store: boolean } }
 
 export interface Pair { label: string; value: string }
 export interface ApprovalCard {
@@ -96,6 +116,12 @@ export interface DesktopApi {
   context?: ContextApi;
   /** Present on the real client; offered only when `features().fact_confirmation` is true. */
   facts?: FactConfirmationApi;
+  /** Settings for the person at the app (offered only when `features().settings` is true). */
+  settings?(): Promise<LocalSettings>;
+  /** Deletes what one Retention item keeps; `confirm` repeats the item (the second step of the person's confirmation). */
+  clearKept?(item: string): Promise<{ cleared: string; removed: number; said: string; retention: Retention }>;
+  /** The folders allowed in the app's window (offered only when `features().folders` is true). */
+  folders?(): Promise<AllowedFolders>;
 }
 
 const enc = encodeURIComponent;
@@ -173,6 +199,9 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     },
     reviewImport: (bundle) => get<ImportReview>("/api/applications-import/review", { bundle }),
     importApp: (bundle, digest) => get<{ app_id: string }>("/api/applications-import", { bundle, digest }),
+    settings: () => get<LocalSettings>("/api/desktop/settings"),
+    clearKept: (item) => get<{ cleared: string; removed: number; said: string; retention: Retention }>("/api/desktop/settings/clear", { item, confirm: item }),
+    folders: () => get<AllowedFolders>("/api/desktop/folders"),
     context: makeContextApi(base, doFetch),
     facts: makeFactConfirmationApi(base, "main", doFetch),
   };

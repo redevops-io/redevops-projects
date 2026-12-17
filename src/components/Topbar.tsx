@@ -11,7 +11,8 @@ export function Topbar({ project, projectName, health, onAsk, onOpen, onDashboar
   const [q, setQ] = useState("");
   return (
     <header className="topbar">
-      <div className="proj">{project ? project.name : projectName ?? "Loading…"} <span className="chev">▾</span></div>
+      {/* the project's name, as a label: there is one project and nothing to switch to, so no chevron that suggests a menu (UIA-15) */}
+      <div className="proj" title="Project">{project ? project.name : projectName ?? "Loading…"}</div>
       <form
         className="ask"
         onSubmit={(e) => {

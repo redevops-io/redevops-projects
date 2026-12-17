@@ -53,16 +53,18 @@ const STOP = new Set(["the", "a", "an", "and", "or", "to", "of", "for", "on", "i
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const words = (s: string) => (s.toLowerCase().match(/[a-z0-9#-]+/g) ?? []);
 
-// Mirrors agentic_os/capture.py: deterministic, rule-based, labelled as such.
-function parseDue(text: string, now: number): number | null {
-  const t = text.toLowerCase(); const day0 = now - (now % DAY);
+// Mirrors agentic_os/capture.py: deterministic, rule-based, labelled as such. Days are this computer's days and 09:00 is 09:00 on its
+// clock (local midnight, then the wall-clock hour: right across a daylight-saving change), as the server does with the person's zone.
+export function parseDue(text: string, now: number): number | null {
+  const t = text.toLowerCase();
+  const at = (daysAhead: number, hour: number) => { const d = new Date(now * 1000); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + daysAhead); d.setHours(hour, 0, 0, 0); return d.getTime() / 1000; };
   const rel = t.match(/\bin\s+(\d{1,3})\s*(minute|min|hour|hr|day|week)s?\b/);
   if (rel) return now + Number(rel[1]) * ({ minute: 60, min: 60, hour: 3600, hr: 3600, day: DAY, week: 7 * DAY } as Record<string, number>)[rel[2]];
-  if (/\btomorrow\b/.test(t)) return day0 + DAY + 9 * 3600;
-  if (/\b(today|tonight)\b/.test(t)) { const d = day0 + 17 * 3600; return d > now ? d : day0 + DAY + 9 * 3600; }
-  if (/\bnext week\b/.test(t)) return day0 + 7 * DAY + 9 * 3600;
+  if (/\btomorrow\b/.test(t)) return at(1, 9);
+  if (/\b(today|tonight)\b/.test(t)) { const d = at(0, 17); return d > now ? d : at(1, 9); }
+  if (/\bnext week\b/.test(t)) return at(7, 9);
   for (let i = 0; i < 7; i++) if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t) || new RegExp(`\\b${WEEKDAYS[i].slice(0, 3)}\\b`).test(t)) {
-    const wd = (new Date(now * 1000).getUTCDay() + 6) % 7; return day0 + (((i - wd) % 7 + 7) % 7 || 7) * DAY + 9 * 3600;
+    const wd = (new Date(now * 1000).getDay() + 6) % 7; return at((((i - wd) % 7 + 7) % 7) || 7, 9);
   }
   return null;
 }
@@ -188,7 +190,8 @@ export class MockToday {
     const now = this.clock();
     const state: TodayState = r.done ? "dismissed" : r.snoozedUntil > now ? "scheduled" : now < r.due ? "scheduled" : "needs_action";
     const reason = r.done ? "Done." : state === "needs_action" ? "Your reminder is due." : "Reminder set.";
-    return { id: r.id, kind: "reminder", user_title: `Reminder: ${r.text}`, reason, state, simulated: true,
+    // the person's own note: nothing about it is simulated, and it is theirs (origin "you"), as the server says
+    return { id: r.id, kind: "reminder", user_title: `Reminder: ${r.text}`, reason, state, simulated: false, origin: "you",
       priority: { tier: "medium", score: 0.6, reason, policy_version: "static-0" },
       next_action: { capability_id: null, plain_language_label: "Mark done", preview_ref: null, executable: false },
       lifecycle: { suggested: true, approved: false, sent: false, delivery_verified: false, outcome_observed: false },
