@@ -463,7 +463,7 @@ export function Sources({ client, go, desktop }: { client: DataClient; go: (s: S
 
       {deployment.sample
         ? <div className="demoflag">Sources define what evidence is available — Context Runtime decides how to retrieve and represent it. Example data via the mock Projects API client.</div>
-        : <div className="demoflag">Sources are the places Projects may read as evidence. Nothing is read from a place until you add it.</div>}
+        : <div className="demoflag">Sources are the places {appIdentity.name} may read for context. Nothing is read from a place until you add it.</div>}
     </section>
   );
 }

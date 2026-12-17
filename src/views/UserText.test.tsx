@@ -48,7 +48,7 @@ describe("a real installation (sample is false)", () => {
     real();
     render(<Sources client={new Empty()} go={() => {}} />);
     await waitFor(() => expect(screen.getByText(/Nothing is connected yet\. Open the Add source tab/)).toBeTruthy());
-    expect(screen.getByText(/Sources are the places Projects may read as evidence/)).toBeTruthy();
+    expect(screen.getByText(/Sources are the places ReDevOps may read for context/)).toBeTruthy();
     noNotes();
     expect(document.body.textContent).not.toMatch(/Example data/);
   });

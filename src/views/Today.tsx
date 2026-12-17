@@ -518,7 +518,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
               </div>
             </div>
           )}
-          <div className="s hint">Tips: j / k move through the queue{canCapture ? " · c captures" : ""} · / finds · x selects.</div>
+          <div className="s hint">Tips: j / k move through the queue{canCapture ? " · c captures" : ""} · / finds{canBatch ? " · x selects" : ""}.</div>
         </section>
 
         <aside className="detail card" aria-label="Item details">
