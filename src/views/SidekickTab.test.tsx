@@ -32,15 +32,17 @@ describe("SidekickTab (doc §2)", () => {
     await waitFor(() => expect(screen.getByText(/Added/)).toBeTruthy());
   });
 
-  it("connects a missing dependency and readiness updates", async () => {
-    render(<SidekickTab client={new MockDataClient()} go={() => {}} ctx={CTX} />);
+  it("sends a missing app dependency to the Apps screen instead of claiming a connection", async () => {
+    const went: string[] = [];
+    render(<SidekickTab client={new MockDataClient()} go={(s) => went.push(s)} ctx={CTX} />);
     fireEvent.click(screen.getByRole("tab", { name: "Mission templates" }));
 
     const connectGmail = await screen.findByRole("button", { name: "Connect Gmail" });
     fireEvent.click(connectGmail);
 
-    // After connecting, readiness updates: the Gmail Connect button is gone (now ready).
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Connect Gmail" })).toBeNull());
+    // Nothing is connected from here: the person is taken to Apps, where the key is entered and checked.
+    await waitFor(() => expect(went).toEqual(["apps"]));
+    expect(screen.queryByText(/Connected Gmail/)).toBeNull();
   });
 
   it("sends a chat message and renders the scripted reply", async () => {

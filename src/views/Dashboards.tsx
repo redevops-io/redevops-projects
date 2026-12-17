@@ -181,7 +181,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
           {catalog.access.scoped ? "You have not been given access to any dashboard on this deployment." : "A dashboard appears as soon as the application it reads is connected."}
           <div><button className="btn pri" onClick={() => go("apps")}>Open Connections</button></div>
         </div></div>
-        <Unavailable list={catalog.not_connected} open />
+        <Unavailable list={catalog.not_connected} open go={go} />
       </section>
     );
   }
@@ -270,7 +270,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
         </div>
       )}
       {!customize && hidden.size > 0 && dash && <div className="demoflag">{hidden.size} panel{hidden.size === 1 ? "" : "s"} hidden in this view · <button className="linkish" onClick={() => setCustomize(true)}>Customize</button></div>}
-      <Unavailable list={catalog.not_connected} />
+      <Unavailable list={catalog.not_connected} go={go} />
       {!catalog.history.durable && <div className="demoflag">History is kept in memory on this deployment and starts again after a restart.</div>}
 
       {drill && dash && <DrillDrawer client={client} dashboard={dash} at={drill} filters={filters} onClose={() => setDrill(null)} go={go} ask={ask} />}
@@ -423,7 +423,7 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
 /** The dashboards this deployment does not offer: for each, why it is missing, which application(s) it needs, and how each is
  *  enabled, in the server's own words. A line of titles ("3 more dashboards appear when their applications are connected")
  *  told a person that something was missing and nothing about what to do. */
-export function Unavailable({ list, open = false }: { list: NotOffered[]; open?: boolean }) {
+export function Unavailable({ list, open = false, go }: { list: NotOffered[]; open?: boolean; go?: (s: Section) => void }) {
   if (list.length === 0) return null;
   return (
     <details className="card unavail" open={open}>
@@ -439,7 +439,11 @@ export function Unavailable({ list, open = false }: { list: NotOffered[]; open?:
                 <p><b>{d.needs.length === 1 ? "It needs:" : "It needs one of:"}</b></p>
                 <ul className="connectlist">
                   {d.needs.map((n) => (
-                    <li key={n.id}><b>{n.label}</b>{n.detail ? ` — ${n.detail}` : ""}{n.remedy ? <><br /><span className="unavail-how"><b>To enable it:</b> {n.remedy}</span></> : null}</li>
+                    <li key={n.id}><b>{n.label}</b>{n.detail ? ` — ${n.detail}` : ""}
+                      {n.remedy ? <><br /><span className="unavail-how"><b>{n.can_enable === false ? "In this app:" : "To enable it:"}</b> {n.remedy}</span></> : null}
+                      {go && n.connect_app ? <><br /><button className="btn sm" onClick={() => go("apps")}>Open Apps to connect {n.label}</button></> : null}
+                      {go && !n.connect_app && n.connect_screen === "sources" ? <><br /><button className="btn sm" onClick={() => go("sources")}>Open Sources</button></> : null}
+                    </li>
                   ))}
                 </ul>
               </>

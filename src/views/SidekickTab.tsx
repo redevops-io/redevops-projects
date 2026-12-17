@@ -112,7 +112,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
   const [tab, setTab] = useState<Tab>("chat");
   const { pending: tick } = usePending();
   const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
-  const { data: templates, error: templatesError, failed: templatesFailed, reload: reloadTemplates, set: setTemplates } = useLiveRead<MissionTemplate[]>(readTemplates, tick);
+  const { data: templates, error: templatesError, failed: templatesFailed, reload: reloadTemplates } = useLiveRead<MissionTemplate[]>(readTemplates, tick);
   const [msgs, setMsgs] = useState<Msg[]>([
     { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Describe an outcome — I connect the apps, verify them, and run the work under governance." },
   ]);
@@ -174,14 +174,13 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
     setMsgs((m) => [...m, { who: "sk", text: `✓ ${a.label}` }]);
   }
 
-  // Connect a template's missing dependency: an app connects via the API (readiness then
-  // updates); a source dependency routes to Add source.
+  // Connect a template's missing dependency: an app is connected on the Apps screen, where its key is entered and checked with the app
+  // (a one-click "connected" here would claim a connection nobody made); a source dependency routes to Add source.
   async function connectDep(label: string) {
     const provider = APP_ID[label];
     if (!provider) { go("sources"); return; }
-    await client.connectApp(provider);
-    setTemplates(await client.getTemplates(ctx.projectId));
-    setMsgs((m) => [...m, { who: "sk", text: `✓ Connected ${label} — the Mission's readiness is updated.` }]);
+    setMsgs((m) => [...m, { who: "sk", text: `${label} is connected on the Apps screen: open it under Available, enter its key, and press Connect & verify.` }]);
+    go("apps");
   }
 
   const objectLine = ctx.objectRef ? <> · Object <b>{ctx.objectRef}</b></> : null;

@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
-import type { AppCapability, Health, SetupState } from "../data/types";
+import type { AppCapability, ConnectOutcome, Health } from "../data/types";
 import { deployment } from "../data/deployment";
 
 type Tab = "connected" | "available" | "health" | "permissions";
@@ -21,6 +21,7 @@ const TABS: { id: Tab; label: string }[] = [
 // app's live health dot; NOT_CONNECTED is a muted "Not connected".
 function statePill(a: AppCapability): { tone: Health; label: string } {
   if (a.state === "NOT_CONNECTED") return { tone: "mut", label: "Not connected" };
+  if (a.health === "bad") return { tone: "bad", label: "Check failed" };
   const label =
     a.state === "MISSION_READY" ? "Mission ready"
     : a.state === "VERIFIED_WRITE" ? "Verified · read+write"
@@ -30,7 +31,7 @@ function statePill(a: AppCapability): { tone: Health; label: string } {
 }
 
 // Which apps also provide EVIDENCE (doc §13) — connecting an app as an action provider does
-// NOT imply permission to ingest all its data; the evidence grant lives under Sources.
+// NOT imply permission to ingest all its data; the evidence grant lives under Sources. Illustrative: sample deployments only.
 const CONTEXT_EVIDENCE: Record<string, string[]> = {
   hubspot: ["Customer records", "Deal history"],
   slack: ["Message history"],
@@ -43,11 +44,36 @@ const CONTEXT_GRANTS: Record<string, { allow: string[]; deny: string[] }> = {
   slack: { allow: ["#support history"], deny: ["DMs"] },
 };
 
-function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (provider: string) => void; onContext: () => void }) {
+/** What the server said about a connect, a check or a removal, kept on the card until the next action. */
+interface Note { ok: boolean; text: string }
+
+function errorText(e: unknown): string {
+  const m = (e as Error)?.message;
+  return m && m.trim() ? m : "The app did not answer. Nothing was changed.";
+}
+
+interface CardProps {
+  a: AppCapability;
+  busy: boolean;
+  note?: Note;
+  onConnect: (provider: string, fields: Record<string, string>) => Promise<boolean>;
+  onDisconnect: (provider: string) => void;
+  onCheck: (provider: string) => void;
+  onContext: () => void;
+}
+
+function AppCard({ a, busy, note, onConnect, onDisconnect, onCheck, onContext }: CardProps) {
   const [open, setOpen] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const connected = a.state !== "NOT_CONNECTED";
   const pill = statePill(a);
+  const idBase = `app-${a.provider}`;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (await onConnect(a.provider, fields)) setFields({});      // a key that was accepted is not kept in the page
+  }
 
   return (
     <div className="appcard">
@@ -58,9 +84,10 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
       </div>
       <div className="uf">{a.used_for}</div>
       {a.verified ? <div className="verified">{a.verified}</div> : null}
+      {note ? <div className={note.ok ? "s" : "banner warn"} role={note.ok ? "status" : "alert"}>{note.text}</div> : null}
 
       <div className="act">
-        <button className="btn sm" onClick={() => setOpen((o) => !o)}>
+        <button className="btn sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {connected ? "Details" : "Connect"}
         </button>
       </div>
@@ -69,15 +96,24 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
         <div className="setup">
           {connected ? (
             <>
-              <ul className="steps-trace">
-                {a.capabilities.map((c) => (
-                  <li key={c}>
-                    <span className="mk done">✓</span>
-                    <span className="grow mono">{c}</span>
-                  </li>
-                ))}
-              </ul>
-              {CONTEXT_EVIDENCE[a.provider] ? (
+              {a.what_it_does ? <p className="s">{a.what_it_does}</p> : null}
+              {a.capabilities.length ? (
+                <>
+                  <div className="eyebrow">What it may be used for</div>
+                  <ul className="steps-trace">
+                    {a.capabilities.map((c) => (
+                      <li key={c}><span className="grow mono">{c}</span></li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {(a.can_check || a.can_disconnect) ? (
+                <div className="act" style={{ padding: "10px 0 0" }}>
+                  {a.can_check ? <button className="btn sm" disabled={busy} onClick={() => onCheck(a.provider)}>{busy ? "Checking…" : "Check again"}</button> : null}
+                  {a.can_disconnect ? <button className="btn sm" disabled={busy} onClick={() => onDisconnect(a.provider)}>Disconnect</button> : null}
+                </div>
+              ) : null}
+              {deployment.sample && CONTEXT_EVIDENCE[a.provider] ? (
                 <div style={{ marginTop: 10 }}>
                   <div className="eyebrow">Available as context</div>
                   <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
@@ -93,7 +129,7 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
               ) : null}
             </>
           ) : (
-            <>
+            <form onSubmit={(e) => void submit(e)}>
               <ol className="steps">
                 {a.manual_steps.map((s, i) => <li key={i}>{s}</li>)}
               </ol>
@@ -104,20 +140,25 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
               ) : null}
               {a.credential_fields.map((f) => (
                 <div className="field" key={f.name}>
+                  <label htmlFor={`${idBase}-${f.name}`} className="s">{f.label}{f.optional ? " (optional)" : ""}</label>
                   <input
+                    id={`${idBase}-${f.name}`}
                     aria-label={f.label}
                     type={f.secret ? "password" : "text"}
-                    placeholder={f.label + (f.secret ? "" : " (not secret)")}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={f.example || (f.secret ? "" : f.label)}
                     value={fields[f.name] ?? ""}
                     onChange={(e) => setFields((prev) => ({ ...prev, [f.name]: e.target.value }))}
                   />
                 </div>
               ))}
-              <div className="lock">🔒 Stored in the ReDevOps credential broker — Sidekick and the model never see the raw key.</div>
+              {/* Only what the server says it does with the key; a server that says nothing gets no promise here. */}
+              {a.storage_note ? <div className="lock">🔒 {a.storage_note}</div> : null}
               <div className="act" style={{ padding: "12px 0 0" }}>
-                <button className="btn pri sm" onClick={() => onConnect(a.provider)}>Connect &amp; verify</button>
+                <button type="submit" className="btn pri sm" disabled={busy}>{busy ? "Checking…" : "Connect & verify"}</button>
               </div>
-            </>
+            </form>
           )}
         </div>
       ) : null}
@@ -128,30 +169,68 @@ function AppCard({ a, onConnect, onContext }: { a: AppCapability; onConnect: (pr
 export function Apps({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(() => client.getApps(deployment.projectId), [client]);
-  const { data: apps, error: loadError, failed: loadFailed, reload: reloadIt, set: setIt } = useLiveRead<AppCapability[]>(readIt, tick);
-  const setApps = (next: AppCapability[] | null | ((before: AppCapability[] | null) => AppCapability[] | null)) => { const v = typeof next === "function" ? next(apps) : next; if (v) setIt(v); };
+  const { data: apps, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<AppCapability[]>(readIt, tick);
   const [tab, setTab] = useState<Tab>("connected");
   const [demoStatus, setDemoStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, Note>>({});
+  const [banner, setBanner] = useState<Note | null>(null);
 
   if (!apps) {
     return <section className="content">{loadFailed ? <CouldNotLoad what="the apps" meaning="so it is not known what is connected" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
-  // Flip an app to a verified-read state locally, so the demo reflects the connect action
-  // without a round trip.
-  async function connect(provider: string) {
-    await client.connectApp(provider);  // served: hosted OAuth; mock: simulated
-    setApps((prev) =>
-      (prev ?? []).map((a) =>
-        a.provider === provider
-          ? { ...a, state: "VERIFIED_READ" as SetupState, health: "ok" as Health, verified: "Verified just now" }
-          : a,
-      ),
-    );
+  const nameOf = (provider: string) => apps.find((a) => a.provider === provider)?.display_name ?? provider;
+  const note = (provider: string, n: Note) => setNotes((prev) => ({ ...prev, [provider]: n }));
+
+  // The screen shows what the server answered and then reads the list again: a connection is shown as connected only when the server
+  // says it is (it used to be flipped to "Verified just now" here, whatever the server answered).
+  async function run(provider: string, call: () => Promise<ConnectOutcome>): Promise<ConnectOutcome | null> {
+    setBusy(provider);
+    try {
+      return await call();
+    } catch (e) {
+      note(provider, { ok: false, text: errorText(e) });
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function connect(provider: string, fields: Record<string, string>): Promise<boolean> {
+    const out = await run(provider, () => client.connectApp(provider, fields));
+    if (!out) return false;
+    if (!out.connected) {
+      note(provider, { ok: false, text: out.detail || `${nameOf(provider)} did not accept it. Nothing was saved.` });
+      return false;
+    }
+    setNotes((prev) => { const { [provider]: _gone, ...rest } = prev; return rest; });
+    setBanner({ ok: true, text: out.detail || `Connected to ${nameOf(provider)}.` });
+    await reloadIt();
+    setTab("connected");
+    return true;
+  }
+
+  async function disconnect(provider: string) {
+    const out = await run(provider, () => client.disconnectApp(provider));
+    if (!out) return;
+    setBanner({ ok: true, text: out.detail || `${nameOf(provider)} is disconnected.` });
+    await reloadIt();
+  }
+
+  async function check(provider: string) {
+    const out = await run(provider, () => client.checkApp(provider));
+    if (!out) return;
+    note(provider, { ok: out.verified !== false, text: out.detail || "" });
+    await reloadIt();
   }
 
   const connected = apps.filter((a) => a.state !== "NOT_CONNECTED");
   const available = apps.filter((a) => a.state === "NOT_CONNECTED");
+  const card = (a: AppCapability) => (
+    <AppCard key={a.provider} a={a} busy={busy === a.provider} note={notes[a.provider]} onConnect={connect}
+             onDisconnect={(p) => void disconnect(p)} onCheck={(p) => void check(p)} onContext={() => go("sources")} />
+  );
 
   return (
     <section className="content">
@@ -159,6 +238,8 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
         <div className="eyebrow">Connected capabilities</div>
         <h1 className="h">Apps</h1>
       </div>
+
+      {banner ? <div className="banner" role="status">{banner.text} <button className="btn sm" onClick={() => setBanner(null)}>Dismiss</button></div> : null}
 
       {/* Killer-demo readiness card: a demo chain and a demo button, so only on a sample deployment */}
       {deployment.sample ? (
@@ -195,7 +276,7 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
         <div className="apps">
           {connected.length === 0
             ? <div className="placeholder" style={{ gridColumn: "1 / -1" }}>Nothing is connected yet. Open the Available tab to connect an app.</div>
-            : connected.map((a) => <AppCard key={a.provider} a={a} onConnect={connect} onContext={() => go("sources")} />)}
+            : connected.map(card)}
         </div>
       ) : null}
 
@@ -203,7 +284,7 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
         <div className="apps">
           {available.length === 0
             ? <div className="placeholder">{apps.length === 0 ? "No apps are offered on this installation yet." : "Every discovered app is connected."}</div>
-            : available.map((a) => <AppCard key={a.provider} a={a} onConnect={connect} onContext={() => go("sources")} />)}
+            : available.map(card)}
         </div>
       ) : null}
 
@@ -231,6 +312,7 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
           <div className="card">
             <div className="hd"><span className="eyebrow">Capability grants · what each app may do</span></div>
             <div className="bd">
+              {apps.every((a) => a.capabilities.length === 0) ? <div className="s">No app has a capability grant on this installation.</div> : null}
               {apps.flatMap((a) => a.capabilities.map((c) => (
                 <div className="row" key={a.provider + c}>
                   <div className="grow mono">{c}</div>
