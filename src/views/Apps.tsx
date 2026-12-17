@@ -5,7 +5,7 @@ import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
-import type { AppCapability, ConnectOutcome, Health } from "../data/types";
+import type { AppCapability, AppsConnectInfo, ConnectOutcome, Health } from "../data/types";
 import { deployment } from "../data/deployment";
 
 type Tab = "connected" | "available" | "health" | "permissions";
@@ -166,10 +166,25 @@ function AppCard({ a, busy, note, onConnect, onDisconnect, onCheck, onContext }:
   );
 }
 
+/** The apps list with what the desktop app says beside it: the business applications, and where a key is kept on a card that does not say. */
+export function withConnectInfo(list: AppCapability[], info: AppsConnectInfo | null): AppCapability[] {
+  if (!info) return list;
+  const known = new Set(list.map((a) => a.provider));
+  const all = list.concat((info.business_apps ?? []).filter((a) => !known.has(a.provider)));
+  return info.storage_note ? all.map((a) => (a.storage_note ? a : { ...a, storage_note: info.storage_note })) : all;
+}
+
+type AppsRead = { apps: AppCapability[]; info: AppsConnectInfo | null };
+
 export function Apps({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const { pending: tick } = usePending();
-  const readIt = useCallback(() => client.getApps(deployment.projectId), [client]);
-  const { data: apps, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<AppCapability[]>(readIt, tick);
+  const readIt = useCallback(async (): Promise<AppsRead> => {
+    const [list, info] = await Promise.all([client.getApps(deployment.projectId), client.getAppsConnectInfo()]);
+    return { apps: withConnectInfo(list, info), info };
+  }, [client]);
+  const { data, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<AppsRead>(readIt, tick);
+  const apps = data?.apps;
+  const info = data?.info ?? null;
   const [tab, setTab] = useState<Tab>("connected");
   const [demoStatus, setDemoStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -280,6 +295,7 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
         </div>
       ) : null}
 
+      {tab === "available" && info?.connector_note ? <p className="s" role="note">{info.connector_note}</p> : null}
       {tab === "available" ? (
         <div className="apps">
           {available.length === 0
