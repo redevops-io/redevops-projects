@@ -6,6 +6,8 @@ import type { Section } from "../nav";
 import type { NotificationPrefs } from "../data/types";
 import { Pill } from "../components/Pill";
 import { deployment } from "../data/deployment";
+import type { ContextApi } from "../data/context";
+import { ContextEndpoints } from "./ContextPlaces";
 
 // Settings — project-level durable configuration. No Runtime projection to load; these are
 // the project's standing policy facts. Kept on the same ({ client, go }) prop signature as
@@ -57,8 +59,10 @@ function NotificationSettings({ client, onChanged }: { client: DataClient; onCha
   );
 }
 
-export function Settings(props: { client: DataClient; go: (s: Section) => void; onPrefsChanged?: () => void }) {
+export function Settings(props: { client: DataClient; go: (s: Section) => void; onPrefsChanged?: () => void; models?: ContextApi | null }) {
   const [tab, setTab] = useState<Tab>("General");
+  // In the installed app the model that answers Sidekick is the person's own choice: shown and changed here as well
+  const ownModels = !!props.models;
 
   return (
     <section className="content">
@@ -94,7 +98,11 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
 
           {tab === "Notifications" && <NotificationSettings client={props.client} onChanged={props.onPrefsChanged} />}
 
-          {!deployment.sample && ["Members", "Authority", "Models", "Security", "Retention"].includes(tab) && (<div className="row"><div className="grow s">Managed by the operator of this deployment. Nothing is shown here that the server did not report.</div></div>)}
+          {ownModels && tab === "Models" && (
+            <div className="row"><div className="grow s">Which model answers Sidekick and what may be sent to it. The same as Your context, Where your words may go.</div></div>
+          )}
+
+          {!deployment.sample && ["Members", "Authority", "Models", "Security", "Retention"].filter((t) => !(ownModels && t === "Models")).includes(tab) && (<div className="row"><div className="grow s">Managed by the operator of this deployment. Nothing is shown here that the server did not report.</div></div>)}
 
           {deployment.sample && tab === "Members" && (
             <div className="row">
@@ -108,7 +116,7 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
             </div>
           )}
 
-          {deployment.sample && tab === "Models" && (
+          {deployment.sample && !ownModels && tab === "Models" && (
             <div className="row">
               <div className="grow">Adaptive model · local-first where possible.</div>
             </div>
@@ -129,6 +137,8 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
           )}
         </div>
       </div>
+
+      {ownModels && tab === "Models" && props.models && <ContextEndpoints api={props.models} />}
 
       {deployment.sample ? <div className="demoflag">Durable project configuration — example values in this standalone build.</div> : null}
     </section>
