@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { MockDataClient, TodayApiError } from "./data/client";
+import { MockDataClient, TodayApiError, classifyConnectionError } from "./data/client";
 import type { AllowedFolders, DesktopApi, LocalSettings, Retention } from "./data/desktop";
 import { pageTitle, resetAppIdentity, setAppIdentity } from "./data/appIdentity";
 
@@ -155,6 +155,25 @@ describe("Local files in the Store build", () => {
     await openLocal(storeDesktop({ folders: vi.fn(async () => ({ store: false, granted: [], app: { name: "Agentic Apps", store: false } })) }));
     await act(async () => { await Promise.resolve(); });
     expect(screen.queryByTestId("allowed-folders")).toBeNull();
+  });
+});
+
+describe("failure words in the installed app", () => {
+  it("speak of the app on this computer, not of a server or an administrator", () => {
+    setAppIdentity({ name: "rAIls Apps", store: true });
+    for (const status of [0, 500, 503]) {
+      const p = classifyConnectionError(new TodayApiError(status, "x", "x"));
+      expect(`${p.title} ${p.detail}`).not.toMatch(/server|runtime|administrator/i);
+      expect(p.title).toMatch(/The app/);
+    }
+    const signedOut = classifyConnectionError(new TodayApiError(401, "unauthenticated", "x"));
+    expect(signedOut.detail).toMatch(/rAIls Apps window/);
+    expect(signedOut.detail).not.toMatch(/administrator/);
+  });
+
+  it("keep the hosted words where no installed app answers", () => {
+    expect(classifyConnectionError(new TodayApiError(500, "x", "x")).title).toBe("The runtime isn't responding");
+    expect(classifyConnectionError(new TodayApiError(401, "x", "x")).title).toBe("This deployment didn't accept your sign-in");
   });
 });
 
