@@ -3,7 +3,7 @@ import { useAutoRetry } from "../hooks/useAutoRetry";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import { deployment } from "../data/deployment";
-import type { Authorize, ContextApi, ContextState, Egress, Endpoint, Place } from "../data/context";
+import type { Authorize, ContextApi, ContextState, Egress, Endpoint, EndpointTest, LocalModels, Place } from "../data/context";
 import type { Env } from "./ContextShared";
 
 // Three small screens that are not about entries: the folders Sidekick remembers, the model addresses it may use,
@@ -92,25 +92,32 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const [eg, setEg] = useState<Egress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [url, setUrl] = useState(""), [model, setModel] = useState(""), [keyEnv, setKeyEnv] = useState("");
+  const [url, setUrl] = useState(""), [model, setModel] = useState(""), [keyEnv, setKeyEnv] = useState(""), [key, setKey] = useState("");
   const [cats, setCats] = useState<Set<string>>(new Set());
   const [outside, setOutside] = useState(false), [allow, setAllow] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [local, setLocal] = useState<LocalModels | null>(null), [looking, setLooking] = useState(false);
+  const [tests, setTests] = useState<Record<string, EndpointTest | "busy">>({});
 
   const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
     try { setEg(await api.egress()); setError(null); setBroken(null); } catch (e) { setBroken(e); }
   }, [api]);
+  // An app that reports `credentials` keeps a key itself (the key is typed here and never shown again) and can look for a
+  // model server on this computer and test an address; an older app only reads a key from a named environment variable.
+  const newer = eg?.credentials !== undefined;
+  const keeps = eg?.credentials?.available === true;
   useEffect(() => { void load(); }, [load]);
   useAutoRetry(broken !== null, load);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault(); setError(null); setMessage(null);
-    if (keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
+    if (!keeps && keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
     const body: Authorize = { url: url.trim(), categories: [...cats] };
     if (model.trim()) body.model = model.trim();
-    if (keyEnv.trim()) body.key_env = keyEnv.trim();
+    if (keeps && key.trim()) body.key = key.trim();
+    if (!keeps && keyEnv.trim()) body.key_env = keyEnv.trim();
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
     setBusy(true);
     try {
@@ -118,8 +125,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       // the app stores the address in its own form (for example without a trailing /v1): say what it kept
       const kept = r?.authorization?.url;
       setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.`);
-      setUrl(""); setModel(""); setKeyEnv(""); setCats(new Set()); setOutside(false); setAllow(false);
+      setUrl(""); setModel(""); setKeyEnv(""); setKey(""); setCats(new Set()); setOutside(false); setAllow(false);
       await load();
+      if (local) setLocal(await api.localModels().catch(() => local));
     } catch (e) {
       if ((e as { code?: string }).code === "external_not_allowed") { setOutside(true); setAllow(false); setError((e as Error).message); }
       else setError((e as Error).message);
@@ -128,6 +136,21 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   async function revoke(id: string) {
     setRevoking(null); setError(null); setMessage(null);
     try { await api.revokeEndpoint(id); setMessage("Revoked. Nothing more goes there, starting with your next question."); await load(); } catch (e) { setError((e as Error).message); }
+  }
+  async function test(id: string) {
+    setTests((t) => ({ ...t, [id]: "busy" }));
+    let r: EndpointTest;
+    try { r = await api.testEndpoint(id); } catch (e) { r = { ok: false, words: (e as Error).message }; }
+    setTests((t) => ({ ...t, [id]: r }));
+  }
+  async function look() {
+    setLooking(true); setError(null);
+    try { setLocal(await api.localModels()); } catch (e) { setError((e as Error).message); } finally { setLooking(false); }
+  }
+  function pick(base: string, m: string) {
+    setUrl(base); setModel(m); setKey(""); setKeyEnv(""); setOutside(false); setAllow(false); setError(null);
+    setMessage(`Tick what may be sent to ${m}, then Authorize.`);
+    document.getElementById("ctx-egress-url")?.focus();
   }
   const words = (c: string) => eg?.categories?.[c] ?? c.replace(/_/g, " ");
   const tick = (c: string) => setCats((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
@@ -149,8 +172,13 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
                 {inUse(eg, e) !== undefined && <div className="s"><span className={`pill ${inUse(eg, e) ? "ok" : "mut"}`}><span className="dot" />{inUse(eg, e) ? "In use" : "Authorized, not in use"}</span></div>}
                 <div className="s">{e.boundary === "outside" ? "Outside your network" : "Inside your network"}</div>
                 <ul className="grants">{e.categories.map((c) => <li key={c}>{words(c)}</li>)}</ul>
+                {e.key_stored && <div className="s">Key: saved. This app keeps it on this computer and never shows it again.</div>}
                 {e.key_env && <div className="s">Its key is read from the variable named {e.key_env}.</div>}
+                {tests[e.id] && tests[e.id] !== "busy" && (
+                  <div className="s" role="status"><span className={`pill ${(tests[e.id] as EndpointTest).ok ? "ok" : "warn"}`}><span className="dot" />{(tests[e.id] as EndpointTest).ok ? "Answered" : "Did not answer"}</span>{" "}{(tests[e.id] as EndpointTest).words}</div>
+                )}
               </div>
+              {newer && <><button className="btn sm" aria-label={`Test ${e.url}`} disabled={tests[e.id] === "busy"} onClick={() => void test(e.id)}>{tests[e.id] === "busy" ? "Testing…" : "Test"}</button>{" "}</>}
               {revoking === e.id ? (
                 <span role="group" aria-label={`Revoke ${e.url}?`}>
                   <button className="btn sm pri" onClick={() => void revoke(e.id)}>Revoke now</button>{" "}
@@ -167,6 +195,25 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
           ))}
         </>)}
       </div></div>
+      {newer && (
+        <div className="card"><div className="hd"><h2 className="eyebrow">A model server on this computer</h2></div><div className="bd">
+          <p className="s">Ollama and LM Studio serve models on this computer. Nothing you send to them leaves it, and they need no key.</p>
+          <button className="btn sm" disabled={looking} onClick={() => void look()}>{looking ? "Looking…" : "Look for a model server on this computer"}</button>
+          <div aria-live="polite">
+            {local && local.found.length === 0 && (
+              <p className="s">No model server answered on this computer{local.checked.length ? ` (asked ${local.checked.map((c) => `${c.server} at ${c.url}`).join(" and ")})` : ""}. Start one, then look again.</p>
+            )}
+            {local?.found.map((f) => f.models.map((m) => (
+              <div className="row" key={f.url + m}>
+                <div className="grow"><div className="t">{m}</div><div className="s">{f.server} at {f.url}</div></div>
+                {f.authorized?.includes(m)
+                  ? <span className="pill ok"><span className="dot" />Authorized</span>
+                  : <button className="btn sm" aria-label={`Use ${m} from ${f.server}`} onClick={() => pick(f.url, m)}>Use this model</button>}
+              </div>
+            )))}
+          </div>
+        </div></div>
+      )}
       <div className="card"><div className="hd"><h2 className="eyebrow">Authorize a model address</h2></div><div className="bd">
         <form className="form" aria-label="Authorize a model address" onSubmit={(e) => void submit(e)}>
           <label>Address<input id="ctx-egress-url" value={url} required onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); }} /></label>
@@ -176,7 +223,10 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
               <label className="grant" key={c}><input type="checkbox" checked={cats.has(c)} onChange={() => tick(c)} /> {words(c)}</label>
             ))}
           </fieldset>
-          <label>Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>
+          {keeps
+            ? <label>API key (optional; this app keeps it on this computer and never shows it again)<input type="password" value={key} autoComplete="off" spellCheck={false} onChange={(e) => setKey(e.target.value)} /></label>
+            : <label>Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>}
+          {newer && !keeps && <p className="s">This app cannot keep a key itself here, so a key is read from an environment variable you name.</p>}
           {outside && (
             <label className="grant ctx-warn"><input type="checkbox" checked={allow} onChange={(e) => setAllow(e.target.checked)} />
               This address is outside your network. I understand what I authorize would leave this computer.</label>

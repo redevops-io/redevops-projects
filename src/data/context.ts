@@ -64,16 +64,31 @@ export interface Endpoint {
   id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null;
   /** whether this address is the one that answers questions now */
   serves_questions?: boolean; in_use?: boolean;
+  /** a key for this address is kept in the app's credential store (the key itself is never sent back) */
+  key_stored?: boolean;
 }
 export interface EnvEndpoint { name: string; url: string; state: string }
 export interface Egress {
   /** the id of the authorized address that answers questions; null when none does */
   serving?: string | null;
   state: string; endpoints: Endpoint[]; environment: EnvEndpoint[]; categories: Record<string, string>; note: string; local_only: boolean;
+  /** present when the app can keep a key itself (then a key is typed here, not named by an environment variable) */
+  credentials?: { available: boolean };
 }
+/** Model servers found on this computer (loopback only): what a person may pick. */
+export interface LocalModels {
+  found: { server: string; url: string; models: string[]; authorized?: string[] }[];
+  checked: { server: string; url: string; answered: boolean }[];
+}
+/** One real, minimal request to an authorized address, and what came of it in plain words. */
+export interface EndpointTest { ok: boolean; words: string; status?: number | null; ms?: number }
 /** What the app answers to an authorization: the address as it was stored (it may differ from what was typed). */
 export interface Authorized { authorization?: { id?: string; url?: string } }
-export interface Authorize { url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string }
+export interface Authorize {
+  url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string;
+  /** the key itself, kept by the app in its credential store; only sent when the app said it can keep one */
+  key?: string; keep_key?: boolean;
+}
 
 export interface FollowupStep {
   step_id: string; app: string; collection: string; values: Record<string, unknown>; record_id: string;
@@ -125,6 +140,8 @@ export interface ContextApi {
   egress(): Promise<Egress>;
   authorize(body: Authorize): Promise<Authorized>;
   revokeEndpoint(id: string): Promise<void>;
+  localModels(): Promise<LocalModels>;
+  testEndpoint(id: string): Promise<EndpointTest>;
   followupPropose(recordId?: string): Promise<FollowupProposed>;
   followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
 }
@@ -198,6 +215,15 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
     egress: () => json<Egress>("GET", "/api/model-egress"),
     authorize: (body) => json<Authorized>("POST", "/api/model-egress", body),
     async revokeEndpoint(id) { await json("DELETE", `/api/model-egress/${enc(id)}`); },
+    async localModels() {
+      const d = await json<Partial<LocalModels>>("GET", "/api/model-egress/local");
+      return { found: Array.isArray(d.found) ? d.found : [], checked: Array.isArray(d.checked) ? d.checked : [] };
+    },
+    async testEndpoint(id) {
+      const d = await json<{ test?: EndpointTest }>("POST", `/api/model-egress/${enc(id)}/test`, {});
+      if (!d.test || typeof d.test.words !== "string") throw new ContextError(200, "unreadable", "The app's answer could not be read.");
+      return d.test;
+    },
     followupPropose: (recordId) => json<FollowupProposed>("POST", "/api/workflows/followup/propose", recordId ? { record_id: recordId } : {}),
     followupApply: (proposalId, digest, approve, acknowledge) =>
       json<FollowupApplied>("POST", "/api/workflows/followup/apply", { proposal_id: proposalId, digest, approve, acknowledge }),

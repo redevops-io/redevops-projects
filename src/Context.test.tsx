@@ -666,6 +666,99 @@ describe("where your words may go", () => {
   });
 });
 
+describe("where your words may go, in an app that keeps the key itself", () => {
+  const KEY = ["fake", "model", "key", "1234"].join("-");                                // made up; never a real key
+  const kept = (over: Record<string, unknown> = {}) => ({ ...EGRESS(), credentials: { available: true }, ...over });
+
+  it("asks for the key itself (never an environment variable), sends it once, clears it and shows only that it is saved", async () => {
+    const w = world({ egress: kept() });
+    w.w.on("POST /api/model-egress", (b) => {
+      w.w.egress = kept({ local_only: false, serving: "ep9", endpoints: [{ id: "ep9", url: b.url, model: b.model, boundary: "inside", categories: b.categories, key_env: "", note: "", authorized_at: 1, key_stored: true, serves_questions: true, in_use: true }] });
+      return { authorization: { id: "ep9", url: b.url } };
+    });
+    await open(w);
+    tab("Where your words may go");
+    await screen.findByText("Nothing leaves this computer.");
+    expect(screen.queryByLabelText(/^Environment variable that holds the key/)).toBeNull();
+    const box = screen.getByLabelText(/^API key/) as HTMLInputElement;
+    expect(box.type).toBe("password");
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "https://models.example.com/v1" } });
+    fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: "m1" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.change(box, { target: { value: KEY } });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByText(/^Key: saved\./)).toBeTruthy();
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: "https://models.example.com/v1", categories: ["question"], model: "m1", key: KEY });
+    expect((screen.getByLabelText(/^API key/) as HTMLInputElement).value).toBe("");
+    expect(document.body.textContent).not.toContain(KEY);
+  });
+
+  it("tests an authorized address and says what came of it in plain words", async () => {
+    const ep = { id: "ep1", url: "https://models.example.com", model: "m1", boundary: "outside", categories: ["question"], key_env: "", note: "", authorized_at: 1, key_stored: true };
+    const w = world({ egress: kept({ local_only: false, endpoints: [ep] }) });
+    let ok = true;
+    w.w.on("POST /api/model-egress/ep1/test", () => ({ test: ok ? { ok: true, words: "The model answered (42 ms).", status: 200, ms: 42 } : { ok: false, words: "The server refused the key.", status: 401, ms: 3 } }));
+    await open(w);
+    tab("Where your words may go");
+    fireEvent.click(await screen.findByRole("button", { name: "Test https://models.example.com" }));
+    expect(await screen.findByText("The model answered (42 ms).")).toBeTruthy();
+    expect(screen.getByText("Answered")).toBeTruthy();
+    ok = false;
+    fireEvent.click(screen.getByRole("button", { name: "Test https://models.example.com" }));
+    expect(await screen.findByText("The server refused the key.")).toBeTruthy();
+    expect(screen.getByText("Did not answer")).toBeTruthy();
+    expect(w.w.to("POST /api/model-egress/ep1/test")).toHaveLength(2);
+  });
+
+  it("finds a model server on this computer and fills the form from the model picked; an allowed one says so", async () => {
+    const w = world({ egress: kept() });
+    let found: any = { found: [], checked: [{ server: "Ollama", url: "http://127.0.0.1:11434", answered: false }, { server: "LM Studio", url: "http://127.0.0.1:1234", answered: false }] };
+    w.w.on("GET /api/model-egress/local", () => found);
+    await open(w);
+    tab("Where your words may go");
+    await screen.findByText("Nothing leaves this computer.");
+    expect(w.w.to("GET /api/model-egress/local")).toHaveLength(0);                         // only when asked
+    fireEvent.click(screen.getByRole("button", { name: "Look for a model server on this computer" }));
+    expect(await screen.findByText(/^No model server answered on this computer \(asked Ollama at http:\/\/127\.0\.0\.1:11434 and LM Studio/)).toBeTruthy();
+    found = { found: [{ server: "Ollama", url: "http://127.0.0.1:11434", models: ["llama-a", "qwen-b"], authorized: ["qwen-b"] }], checked: [] };
+    fireEvent.click(screen.getByRole("button", { name: "Look for a model server on this computer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use llama-a from Ollama" }));
+    expect(screen.queryByRole("button", { name: "Use qwen-b from Ollama" })).toBeNull();
+    expect(screen.getByText("Authorized", { selector: ".pill" })).toBeTruthy();
+    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("http://127.0.0.1:11434");
+    expect((screen.getByLabelText("Model name (optional)") as HTMLInputElement).value).toBe("llama-a");
+    expect(screen.getByText("Tick what may be sent to llama-a, then Authorize.")).toBeTruthy();
+  });
+
+  it("an app that cannot keep a key says so and still asks for the variable's name; an older app shows no new controls", async () => {
+    const w = world({ egress: { ...EGRESS(), credentials: { available: false } } });
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText(/cannot keep a key itself here/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Environment variable that holds the key/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^API key/)).toBeNull();
+    cleanup();
+    const old = world();
+    await open(old);
+    tab("Where your words may go");
+    await screen.findByText("Nothing leaves this computer.");
+    expect(screen.queryByRole("button", { name: "Look for a model server on this computer" })).toBeNull();
+    expect(screen.queryByText(/cannot keep a key itself here/)).toBeNull();
+  });
+
+  it("Settings, Models shows and changes the same configuration in the installed app instead of 'Managed by the operator'", async () => {
+    const ep = { id: "ep1", url: "http://127.0.0.1:11434", model: "llama-a", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, serves_questions: true, in_use: true };
+    const w = world({ egress: kept({ local_only: false, serving: "ep1", endpoints: [ep] }) });
+    await show(makeDesktopApi("/", w.fetchMock), "#/settings");
+    fireEvent.click(await screen.findByRole("tab", { name: "Models" }));
+    expect(await screen.findByText("Your questions are answered through http://127.0.0.1:11434 (llama-a).")).toBeTruthy();
+    expect(screen.queryByText(/Managed by the operator/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Revoke http://127.0.0.1:11434" })).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Authorize a model address" })).toBeTruthy();
+    expect(screen.queryByText(/Adaptive model/)).toBeNull();                                  // no example words over the real choice
+  });
+});
+
 describe("remove everything", () => {
   it("needs the exact words typed, and says how many were removed", async () => {
     const w = world();
