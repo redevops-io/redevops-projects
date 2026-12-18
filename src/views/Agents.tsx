@@ -65,23 +65,30 @@ function AgentSources({ desktop, agent }: { desktop: DesktopApi; agent: string }
 }
 
 // The settings for each client after a connect, in the build that returns them (the Mac App Store build): the token is in them, shown
-// this once and kept nowhere by this page; leaving the page forgets them.
-function ClientSetups({ setups }: { setups: ClientSetup[] }) {
+// this once and kept nowhere by this page; leaving the page forgets them. Every client's settings start the app's helper, which checks
+// it is talking to the app before it sends the token; the bare web address (advanced) is folded away with its warning.
+function ClientSetups({ setups, notes }: { setups: ClientSetup[]; notes?: string[] }) {
   const [copied, setCopied] = useState<string | null>(null);
   async function copy(s: ClientSetup) {
     try { await navigator.clipboard.writeText(s.text); setCopied(`Copied the settings for ${s.title}.`); }
     catch { setCopied(`Copying did not work here. Select the settings for ${s.title} and copy them.`); }
   }
+  const block = (s: ClientSetup) => (
+    <div className="agent-setup" key={s.client}>
+      <h3 className="t">{s.title}</h3>
+      <p className="s">{s.where}</p>
+      <pre className="technical" tabIndex={0}>{s.text}</pre>
+      <button type="button" className="btn sm" onClick={() => void copy(s)} aria-label={`Copy the settings for ${s.title}`}>Copy</button>
+    </div>
+  );
+  const advanced = setups.filter((s) => s.advanced);
   return (
     <div role="group" aria-label="Settings for each MCP client">
-      {setups.map((s) => (
-        <div className="agent-setup" key={s.client}>
-          <h3 className="t">{s.title}</h3>
-          <p className="s">{s.where}</p>
-          <pre className="technical" tabIndex={0}>{s.text}</pre>
-          <button type="button" className="btn sm" onClick={() => void copy(s)} aria-label={`Copy the settings for ${s.title}`}>Copy</button>
-        </div>
-      ))}
+      {setups.filter((s) => !s.advanced).map(block)}
+      {(notes ?? []).map((n) => <p className="s" key={n}>{n}</p>)}
+      {advanced.length > 0 && (
+        <details className="agent-advanced"><summary>Advanced: a web address instead of the helper</summary>{advanced.map(block)}</details>
+      )}
       <div aria-live="polite">{copied && <p className="ctx-note">{copied}</p>}</div>
     </div>
   );
@@ -141,7 +148,7 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
         <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
           <p>Copy the settings for your agent's app now. They hold this agent's token, which is shown only this once: the app keeps only a
             fingerprint of it, and this page forgets it when you leave. If it is lost, revoke this agent and connect it again.</p>
-          <ClientSetups setups={made.setup} />
+          <ClientSetups setups={made.setup} notes={made.setup_notes} />
           <p className="s">Its permissions end in {made.expires_in_days} days.</p>
         </div></div>
       )}

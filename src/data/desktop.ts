@@ -55,12 +55,14 @@ export interface AgentListing { agents: LocalAgent[]; grantable: Grantable[]; cl
 /** One document source this session has registered, and whether the agent may read passages of it now. */
 export interface AgentSource { source_id: string; name: string; kind: string; allowed: boolean }
 /** One client's settings for connecting it (the Mac App Store build): `text` is what is pasted or run, with the token in it. */
-export interface ClientSetup { client: string; title: string; kind: "json" | "command"; where: string; text: string }
+/** One client's settings. `advanced` marks the bare web address: it sends the token to whatever holds the agent port, so it is
+ * folded away with its warning (in `where`); every other entry starts the app's helper, which checks the app before it sends it. */
+export interface ClientSetup { client: string; title: string; kind: "json" | "command"; where: string; text: string; advanced?: boolean }
 /** What connecting returned. The default build names a token file and never returns the token. The Store build writes no file and
- * returns the token once (`token_shown_once`), inside `setup`, one entry per client. */
+ * returns the token once (`token_shown_once`), inside `setup`, one entry per client; `setup_notes` says what is not offered, and why. */
 export interface Connected {
   agent: LocalAgent; token_file: string; expires_in_days: number; mcp_server: unknown;
-  token?: string; token_shown_once?: boolean; mcp_http?: unknown; setup?: ClientSetup[];
+  token?: string; token_shown_once?: boolean; mcp_http?: unknown; setup?: ClientSetup[]; setup_notes?: string[];
 }
 /** One agent's authority as the authority store holds it (Settings, Authority). `authority` is null when the store holds none. */
 export interface AgentAuthority {

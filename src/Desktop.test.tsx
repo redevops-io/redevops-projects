@@ -129,17 +129,23 @@ describe("the installed app's screens", () => {
 
   describe("the Mac App Store build, which returns each client's settings once", () => {
     const TOKEN = "rla_TESTONLY_not_a_real_token";
-    const storeConnect = () => vi.fn(async () => ({
+    const HELPER = "/Applications/rAIls Apps.app/Contents/MacOS/rails-mcp";
+    const WEB = { url: "http://127.0.0.1:47615/api/agent-gateway/mcp-http", headers: { Authorization: `Bearer ${TOKEN}` } };
+    const storeConnect = (portHeld = true) => vi.fn(async () => ({
       agent: { id: "agent-9", name: "N", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "claude-code", active: true },
       token_file: "", expires_in_days: 30, token: TOKEN, token_shown_once: true,
-      mcp_server: { command: "/Applications/rAIls Apps.app/Contents/MacOS/rails-mcp", args: [], env: { RAILS_TOKEN: TOKEN } },
-      mcp_http: { url: "http://127.0.0.1:47615/api/agent-gateway/mcp-http", headers: { Authorization: `Bearer ${TOKEN}` } },
+      mcp_server: { command: HELPER, args: [], env: { RAILS_TOKEN: TOKEN } },
+      mcp_http: portHeld ? WEB : null,
       setup: [
-        { client: "claude-code", title: "Claude Code", kind: "command" as const, where: "Run this once in a terminal.",
-          text: `claude mcp add --transport http rails http://127.0.0.1:47615/api/agent-gateway/mcp-http --header "Authorization: Bearer ${TOKEN}"` },
-        { client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, where: "Claude Desktop: Settings, Developer, Edit Config.",
-          text: JSON.stringify({ mcpServers: { rails: { command: "/Applications/rAIls Apps.app/Contents/MacOS/rails-mcp", env: { RAILS_TOKEN: TOKEN } } } }) },
-      ] }));
+        { client: "claude-code", title: "Claude Code", kind: "command" as const, advanced: false, where: "Run this once in a terminal.",
+          text: `claude mcp add --transport stdio --env RAILS_TOKEN=${TOKEN} rails -- '${HELPER}'` },
+        { client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, advanced: false, where: "Claude Desktop: Settings, Developer, Edit Config.",
+          text: JSON.stringify({ mcpServers: { rails: { command: HELPER, args: [], env: { RAILS_TOKEN: TOKEN } } } }) },
+        ...(portHeld ? [{ client: "http", title: "Advanced: web address (only for a client that cannot start a local command)", kind: "json" as const,
+          advanced: true, where: "Use this only for a client that cannot start a local command. Any program on this Mac that takes the port first receives the token.",
+          text: JSON.stringify({ mcpServers: { rails: WEB } }) }] : []),
+      ],
+      setup_notes: portHeld ? [] : ["No web address is offered: the app holds none of its agent ports (47615, 47616, 47617) right now."] }));
 
     it("shows each client's settings with the token once, offers a copy, names no token file, and forgets them when the page is left", async () => {
       const desktop = fake({ connect: storeConnect() });
@@ -150,17 +156,38 @@ describe("the installed app's screens", () => {
       fireEvent.click(screen.getByRole("checkbox", { name: /projects.read/ }));
       fireEvent.click(screen.getByRole("button", { name: "Connect" }));
       const group = await screen.findByRole("group", { name: "Settings for each MCP client" });
-      expect(within(group).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Claude Code", "Claude Desktop"]);
+      // every client's settings start the helper; the bare web address is folded under Advanced, last, with its warning
+      expect(within(group).getAllByRole("heading").map((h) => h.textContent)).toEqual(
+        ["Claude Code", "Claude Desktop", "Advanced: web address (only for a client that cannot start a local command)"]);
+      const advanced = group.querySelector("details.agent-advanced") as HTMLDetailsElement;
+      expect(advanced.open).toBe(false);
+      expect(advanced.querySelector("summary")!.textContent).toMatch(/^Advanced/);
+      expect(advanced.textContent).toMatch(/takes the port first receives the token/);
+      for (const pre of Array.from(group.querySelectorAll("pre")).filter((p) => !advanced.contains(p))) {
+        expect(pre.textContent).not.toMatch(/http:\/\/|Authorization/);
+      }
       expect(group.textContent).toContain(TOKEN);
       expect(document.body.textContent).toMatch(/shown only this once/);
       expect(document.body.textContent).not.toMatch(/Token file/);
       fireEvent.click(within(group).getByRole("button", { name: "Copy the settings for Claude Code" }));
-      await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining(`Bearer ${TOKEN}`)));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(`claude mcp add --transport stdio --env RAILS_TOKEN=${TOKEN} rails -- '${HELPER}'`));
       expect(await screen.findByText("Copied the settings for Claude Code.")).toBeTruthy();
       act(() => { window.location.hash = "#/approvals"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
       act(() => { window.location.hash = "#/agents"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
       await screen.findByRole("button", { name: "Connect" });
       expect(document.body.textContent).not.toContain(TOKEN);
+    });
+
+    it("offers no web address when the app holds no agent port, and says why", async () => {
+      await show(fake({ connect: storeConnect(false) }), "#/agents");
+      fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Notes agent" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: /projects.read/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      const group = await screen.findByRole("group", { name: "Settings for each MCP client" });
+      expect(within(group).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Claude Code", "Claude Desktop"]);
+      expect(group.querySelector("details")).toBeNull();
+      expect(group.textContent).not.toMatch(/http:\/\/|Authorization/);
+      expect(group.textContent).toMatch(/No web address is offered: the app holds none of its agent ports/);
     });
   });
 
