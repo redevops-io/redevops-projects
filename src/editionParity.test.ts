@@ -16,7 +16,8 @@ const EXPECTED: Record<string, { uses: number; why: string }> = {
   "data/appIdentity.ts": { uses: 1, why: "reads the app's answer (`app.store` of /api/desktop) once; every other page asks appIdentity" },
   "components/SetupChecklist.tsx": { uses: 1, why: "the folder step says where a folder is allowed: the Store build's own window, or a data source" },
   "views/Sources.tsx": { uses: 1, why: "the Store build reads only folders the person allowed in its window; the list says so" },
-  "views/ContextPlaces.tsx": { uses: 1, why: "a remembered place gives no access; in the Store build access is given in the app's window" },
+  "views/ContextPlaces.tsx": { uses: 2, why: "a remembered place gives no access (in the Store build access is given in the app's window); "
+    + "and the Store build, which writes no model.env outside its own folder, shows the Suite services card with the lines to put there (#81 F-2)" },
 };
 
 // a comment that only talks about the build is not a question
