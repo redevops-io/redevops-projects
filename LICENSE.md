@@ -7,7 +7,7 @@
 - Full AGPL text: [LICENSE](LICENSE)
 - The added condition: [LICENSE-COMMONS-CLAUSE](LICENSE-COMMONS-CLAUSE)
 
-Copyright (c) RedevOps.
+Copyright (c) 2025-2026 ReDevOps.io.
 
     SPDX-License-Identifier: LicenseRef-AGPL-3.0-or-later-with-Commons-Clause
 
