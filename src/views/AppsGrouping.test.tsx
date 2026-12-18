@@ -95,7 +95,8 @@ describe("Dashboards explainer (TF-6)", () => {
 describe("Sidekick is told the person's time zone (NEW-2)", () => {
   it("sends the zone name and the offset east of UTC", () => {
     const z = browserZone(new Date());
-    expect(z.tz_offset_minutes).toBe(-new Date().getTimezoneOffset());
+    expect(z.tz_offset_minutes).toBe(0 - new Date().getTimezoneOffset() || 0);
+    expect(Object.is(browserZone(new Date(Date.UTC(2026, 0, 1))).tz_offset_minutes, -0)).toBe(false);
     expect(typeof z.tz === "string" || z.tz === undefined).toBe(true);
   });
 
@@ -107,7 +108,7 @@ describe("Sidekick is told the person's time zone (NEW-2)", () => {
     try {
       const c = new HttpDataClient("http://127.0.0.1:9");
       await c.askSidekick({ projectId: "p", section: "today" }, "what time is it");
-      expect(sent[0]).toMatchObject({ text: "what time is it", ctx: { projectId: "p", section: "today", tz_offset_minutes: -new Date().getTimezoneOffset() } });
+      expect(sent[0]).toMatchObject({ text: "what time is it", ctx: { projectId: "p", section: "today", tz_offset_minutes: 0 - new Date().getTimezoneOffset() || 0 } });
     } finally { vi.unstubAllGlobals(); }
   });
 });

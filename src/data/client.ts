@@ -460,5 +460,5 @@ export function makeClient(): DataClient {
 export function browserZone(now: Date = new Date()): { tz?: string; tz_offset_minutes: number } {
   let tz: string | undefined;
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { tz = undefined; }
-  return { ...(tz ? { tz } : {}), tz_offset_minutes: -now.getTimezoneOffset() };
+  return { ...(tz ? { tz } : {}), tz_offset_minutes: 0 - now.getTimezoneOffset() || 0 };   // never -0 (in UTC)
 }
