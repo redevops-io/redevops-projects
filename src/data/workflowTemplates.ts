@@ -12,6 +12,8 @@ export interface WorkflowTemplate {
   id: string; title: string; summary: string; subject: string; needs: Need[]; steps: TemplateStep[];
   model: { need: "none" | "optional" | "required"; why: string }; ready: boolean; missing: string[]; sample_hint?: string;
   capability_id?: string; context_keys?: { key: string; description: string }[];
+  /** "team_only": needs a second approver, so this app (one person) does not offer it; it runs on a team deployment. */
+  availability?: "available" | "team_only"; second_approver?: boolean; unavailable_title?: string; unavailable_why?: string;
 }
 export interface Candidate { id: string; label: string; detail?: string; sample?: boolean; link?: string }
 export interface Fact { step: string; app: string; label: string; value: unknown; link?: string }

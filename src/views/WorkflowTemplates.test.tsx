@@ -59,6 +59,24 @@ describe("WorkflowTemplates", () => {
     expect(within(corr).getByText(/different person/)).toBeTruthy();
   });
 
+  it("on the installed app a template that needs a second approver offers no Run, and says it is for team deployments", async () => {
+    const teamOnly: WorkflowTemplate = { ...CORRECTION, ready: false, missing: [], availability: "team_only", second_approver: true,
+      unavailable_title: "Needs a second approver \u2014 available on team deployments",
+      unavailable_why: "Another person must approve this change, and on this app you are the only person." };
+    const api = fakeApi({ templates: vi.fn(async () => [LEAD, teamOnly]) });
+    render(<WorkflowTemplates api={api} go={() => {}} />);
+    const corr = (await screen.findByText("Month-end payment correction", { selector: ".t" })).closest("[data-template-id]") as HTMLElement;
+    expect(within(corr).getByText("Needs a second approver \u2014 available on team deployments")).toBeTruthy();
+    expect(within(corr).getByText(/only person/)).toBeTruthy();
+    expect(within(corr).queryByRole("button", { name: "Run" })).toBeNull();
+    expect(within(corr).queryByRole("button", { name: "Run with sample data" })).toBeNull();
+    expect(within(corr).queryByRole("button", { name: "Connect apps" })).toBeNull();
+    const lead = (await screen.findByText("Lead to follow-up", { selector: ".t" })).closest("[data-template-id]") as HTMLElement;
+    expect((within(lead).getByRole("button", { name: "Run" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(lead).getByRole("button", { name: "Run with sample data" })).toBeTruthy();
+    expect(api.candidates).not.toHaveBeenCalled();
+  });
+
   it("runs with sample data: shows what was read, the context and the draft, then launches with the digest shown", async () => {
     const api = fakeApi();
     const go = vi.fn();

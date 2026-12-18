@@ -196,10 +196,11 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
       {error ? <div className="s" role="alert">{error}</div> : null}
       {templates.map((t) => {
         const isOpen = open?.id === t.id;
+        const teamOnly = t.availability === "team_only";
         return (
           <div className="card" key={t.id} data-template-id={t.id}>
             <div className="hd"><span className="eyebrow">{t.title}</span>
-              <span style={{ marginLeft: "auto" }}><Pill tone={t.ready ? "ok" : "mut"}>{t.ready ? "Ready" : `Connect ${t.missing.map(appName).join(", ")}`}</Pill></span></div>
+              <span style={{ marginLeft: "auto" }}><Pill tone={t.ready ? "ok" : "mut"}>{teamOnly ? "Team deployments" : t.ready ? "Ready" : `Connect ${t.missing.map(appName).join(", ")}`}</Pill></span></div>
             <div className="bd">
               <div className="t">{t.title}</div>
               <div className="s">{t.summary}</div>
@@ -212,7 +213,12 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
                 <span className="s">{MODEL_WORDS[t.model?.need] ?? ""}</span>
                 {t.steps.some((s) => s.separation_of_duties) ? <span className="s">Approved by a different person than the one who runs it.</span> : null}
               </div>
-              {isOpen ? (
+              {teamOnly ? (
+                <div className="s" data-team-only>
+                  <strong>{t.unavailable_title || "Needs a second approver \u2014 available on team deployments"}</strong>
+                  <div>{t.unavailable_why || "Another person must approve this change, and on this app you are the only person."}</div>
+                </div>
+              ) : isOpen ? (
                 <Launcher api={api} t={t} sample={open!.sample}
                   onLaunched={(r) => { setOpen(null); setRuns((xs) => [r, ...xs.filter((x) => x.run_id !== r.run_id)]); }}
                   onClose={() => setOpen(null)} />
