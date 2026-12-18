@@ -409,6 +409,9 @@ aside.drill{position:fixed;top:0;right:0;height:100vh;width:min(760px,96vw);back
 fieldset{min-width:0}
 .form fieldset{margin:0;border:1px solid var(--line-2);border-radius:8px;width:100%;max-width:720px;display:flex;flex-direction:column;gap:6px}
 label.grant{min-width:0;overflow-wrap:anywhere}
+/* a permission id (projects.read, apps.records.write) is one word: it is never broken ("missions.rea/d"); its description takes the rest of the line and wraps */
+label.grant>code{flex:none;white-space:nowrap;margin-right:6px}
+label.grant>.s{flex:1 1 0;min-width:0}
 .agent-row{flex-wrap:wrap}
 .agent-row .grow{min-width:min(100%,240px)}
 .agent-sources legend{overflow-wrap:anywhere;max-width:100%}

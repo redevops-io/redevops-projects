@@ -114,7 +114,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
   const readTemplates = useCallback(() => client.getTemplates(ctx.projectId), [client, ctx.projectId]);
   const { data: templates, error: templatesError, failed: templatesFailed, reload: reloadTemplates } = useLiveRead<MissionTemplate[]>(readTemplates, tick);
   const [msgs, setMsgs] = useState<Msg[]>([
-    { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Describe an outcome — I connect the apps, verify them, and run the work under governance." },
+    { who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Ask a question, or describe in your own words what you want done." },
   ]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(0);
