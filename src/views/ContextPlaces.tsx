@@ -132,6 +132,8 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const [outside, setOutside] = useState(false), [allow, setAllow] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Save tests the address first; when that test failed, the person may keep it anyway (the words of what failed are shown)
+  const [failed, setFailed] = useState(false);
   const [local, setLocal] = useState<LocalModels | null>(null), [looking, setLooking] = useState(false);
   const [tests, setTests] = useState<Record<string, EndpointTest | "busy">>({});
   // the models the server at the typed address listed (a picker; typing a model name stays possible)
@@ -151,7 +153,11 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   useAutoRetry(broken !== null, load);
 
   async function submit(ev: React.FormEvent) {
-    ev.preventDefault(); setError(null); setMessage(null);
+    ev.preventDefault();
+    await save(false);
+  }
+  async function save(anyway: boolean) {
+    setError(null); setMessage(null); setFailed(false);
     if (!keeps && keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
     const body: Authorize = { url: url.trim(), categories: [...cats] };
     if (model.trim()) body.model = model.trim();
@@ -159,17 +165,21 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     if (!keeps && keyEnv.trim()) body.key_env = keyEnv.trim();
     if (roles.size > 0) body.roles = ROLES.filter((r) => roles.has(r));
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
+    if (anyway) body.save_anyway = true;                     // only after the test failed and the person chose to keep it
     setBusy(true);
     try {
       const r = await api.authorize(body);
       // the app stores the address in its own form (for example without a trailing /v1): say what it kept
       const kept = r?.authorization?.url;
-      setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.`);
+      const tested = r?.check?.words ? (anyway ? ` It was kept although its test did not pass: ${r.check.words}` : ` Test: ${r.check.words}`) : "";
+      setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.${tested}`);
       setUrl(""); setModel(""); setKeyEnv(""); setKey(""); setCats(new Set()); setRoles(new Set()); setOutside(false); setAllow(false); setListed(null);
       await load();
       if (local) setLocal(await api.localModels().catch(() => local));
     } catch (e) {
-      if ((e as { code?: string }).code === "external_not_allowed") { setOutside(true); setAllow(false); setError((e as Error).message); }
+      const code = (e as { code?: string }).code;
+      if (code === "external_not_allowed") { setOutside(true); setAllow(false); setError((e as Error).message); }
+      else if (code === "test_failed") { setFailed(true); setError(`Not saved: the test failed. ${(e as Error).message} Check the address, the model name and the key, or choose Save anyway.`); }
       else setError((e as Error).message);
     } finally { setBusy(false); }
   }
@@ -189,8 +199,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   }
   async function listModels() {
     setListing(true); setError(null); setListed(null);
-    const body: { url: string; key?: string } = { url: url.trim() };
+    const body: { url: string; key?: string; allow_external?: boolean } = { url: url.trim() };
     if (keeps && key.trim()) body.key = key.trim();       // used for this one request; the app does not keep it
+    if (outside && allow) body.allow_external = true;     // an address outside your network is asked only after you confirmed it
     try {
       const r = await api.listModels(body);
       setListed(r);
@@ -198,6 +209,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     } catch (e) {
       // an app that cannot list a server's models answers 404: the model name is typed instead
       if ((e as { status?: number }).status === 404 && !(e as { code?: string }).code) setNoList(true);
+      else if ((e as { code?: string }).code === "external_not_allowed") { setOutside(true); setAllow(false); setError((e as Error).message); }
       else setError((e as Error).message);
     } finally { setListing(false); }
   }
@@ -254,15 +266,15 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       <div className="card"><div className="hd"><h2 className="eyebrow">Authorize a model address</h2></div><div className="bd">
         <p className="s">Any OpenAI-compatible server: one on this computer or your network, or a hosted one. Give its address and, if it needs one, its key.</p>
         <form className="form" aria-label="Authorize a model address" onSubmit={(e) => void submit(e)}>
-          <label>Address<input id="ctx-egress-url" value={url} required placeholder="http://127.0.0.1:8000" onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); setListed(null); }} /></label>
+          <label>Address<input id="ctx-egress-url" value={url} required placeholder="http://127.0.0.1:8000" onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); setListed(null); setFailed(false); }} /></label>
           {keeps
-            ? <label>API key (optional; this app keeps it on this computer and never shows it again)<input type="password" value={key} autoComplete="off" spellCheck={false} aria-describedby="ctx-egress-store" onChange={(e) => setKey(e.target.value)} /></label>
+            ? <label>API key (optional; this app keeps it on this computer and never shows it again)<input type="password" value={key} autoComplete="off" spellCheck={false} aria-describedby="ctx-egress-store" onChange={(e) => { setKey(e.target.value); setFailed(false); }} /></label>
             : <label>Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>}
           {keeps && storeWords && (store === "key-file"
             ? <p id="ctx-egress-store" role="note" className="ctx-warn"><strong>Caution:</strong> {storeWords}</p>
             : <p id="ctx-egress-store" className="s">{storeWords}</p>)}
           {newer && !keeps && <p className="s">This app cannot keep a key itself here, so a key is read from an environment variable you name.</p>}
-          <label>Model name (optional)<input value={model} list="ctx-egress-models" autoComplete="off" spellCheck={false} onChange={(e) => setModel(e.target.value)} /></label>
+          <label>Model name (optional)<input value={model} list="ctx-egress-models" autoComplete="off" spellCheck={false} onChange={(e) => { setModel(e.target.value); setFailed(false); }} /></label>
           <datalist id="ctx-egress-models">{(listed?.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
           {newer && !noList && (
             <div>
@@ -299,6 +311,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
               This address is outside your network. I understand what I authorize would leave this computer.</label>
           )}
           <button className="btn pri" type="submit" disabled={busy || !url.trim() || cats.size === 0 || (outside && !allow)}>Authorize</button>
+          {failed && <>{" "}<button className="btn" type="button" disabled={busy} onClick={() => void save(true)}>Save anyway</button></>}
         </form>
       </div></div>
       {newer && (

@@ -847,6 +847,48 @@ describe("Settings › Models: any OpenAI-compatible server, entered by hand", (
     expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "http://127.0.0.1:1234", categories: ["question"], roles: ["sidekick", "planner"] });
   });
 
+  it("Save tests first: a failing address is not kept until the person chooses Save anyway, and the test's words are shown", async () => {
+    const w = world({ egress: kept() });
+    w.w.on("POST /api/model-egress", (b) => (b.save_anyway ? { authorization: { id: "ep6", url: b.url }, check: { ok: false, words: "The model did not answer (HTTP 404)." } }
+      : b.model === "broken" ? new Fail(422, "test_failed", "The model list answered, but the model did not: HTTP 404.")
+      : { authorization: { id: "ep7", url: b.url }, check: { ok: true, words: "The model answered." } }));
+    await openModels(w);
+    const fill = (model: string) => {
+      fireEvent.change(screen.getByLabelText("Address"), { target: { value: "http://127.0.0.1:8000" } });
+      fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: model } });
+      fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    };
+    fill("broken");
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Not saved: the test failed. The model list answered, but the model did not: HTTP 404. Check the address, the model name and the key, or choose Save anyway.");
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: "http://127.0.0.1:8000", categories: ["question"], model: "broken" });
+    fireEvent.click(screen.getByRole("button", { name: "Save anyway" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
+    expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "http://127.0.0.1:8000", categories: ["question"], model: "broken", save_anyway: true });
+    expect(await screen.findByText(/It was kept although its test did not pass: The model did not answer \(HTTP 404\)\.$/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+    fill("good");
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByText(/Test: The model answered\.$/)).toBeTruthy();
+    expect(w.w.to("POST /api/model-egress")[2].body.save_anyway).toBeUndefined();
+  });
+
+  it("asks an address outside your network for its models only after the person confirmed it", async () => {
+    const w = world({ egress: kept() });
+    w.w.on("POST /api/model-egress/models", (b) => (b.allow_external ? { ok: true, models: ["m-out"], words: "The server lists 1 model." }
+      : new Fail(422, "external_not_allowed", "That address is outside your trust boundary.")));
+    await openModels(w);
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "https://models.example.invalid" } });
+    fireEvent.click(screen.getByRole("button", { name: "List models" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("That address is outside your trust boundary.");
+    expect(w.w.to("POST /api/model-egress/models")[0].body).toEqual({ url: "https://models.example.invalid" });
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network/ }));
+    fireEvent.click(screen.getByRole("button", { name: "List models" }));
+    await screen.findByRole("group", { name: "Models the server lists" });
+    expect(w.w.to("POST /api/model-egress/models")[1].body).toEqual({ url: "https://models.example.invalid", allow_external: true });
+  });
+
   it("an app that cannot list a server's models (404) hides List models and asks for the name instead", async () => {
     const w = world({ egress: kept() });                                                     // no handler: the router answers 404 Not Found
     await openModels(w);

@@ -94,13 +94,19 @@ export interface LocalModels {
 /** One real, minimal request to an authorized address, and what came of it in plain words. */
 export interface EndpointTest { ok: boolean; words: string; status?: number | null; ms?: number }
 /** What the app answers to an authorization: the address as it was stored (it may differ from what was typed). */
-export interface Authorized { authorization?: { id?: string; url?: string } }
+export interface Authorized {
+  authorization?: { id?: string; url?: string };
+  /** the test Save ran first (the address's model list, and a short chat request when a model is named), in plain words */
+  check?: { ok?: boolean; words?: string };
+}
 export interface Authorize {
   url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string;
   /** the key itself, kept by the app in its credential store; only sent when the app said it can keep one */
   key?: string; keep_key?: boolean;
   /** who may use the address; sent only when the person ticked one */
   roles?: string[];
+  /** keep it although the test Save runs first failed (the app refuses it with `test_failed` otherwise); only after the person chose so */
+  save_anyway?: boolean;
 }
 
 export interface FollowupStep {
@@ -156,7 +162,7 @@ export interface ContextApi {
   localModels(): Promise<LocalModels>;
   testEndpoint(id: string): Promise<EndpointTest>;
   /** the models the server at `url` lists; `key` is used for this one request and not kept; `id` uses the key kept for that address */
-  listModels(body: { url: string; key?: string; id?: string }): Promise<ModelList>;
+  listModels(body: { url: string; key?: string; id?: string; allow_external?: boolean }): Promise<ModelList>;
   followupPropose(recordId?: string): Promise<FollowupProposed>;
   followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
 }
