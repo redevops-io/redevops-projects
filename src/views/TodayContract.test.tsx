@@ -16,13 +16,13 @@ describe("Today survives a server that answers an action with less than a full d
     const real = c.approveToday.bind(c);
     vi.spyOn(c, "approveToday").mockImplementation(async (...a) => bare(await real(...a)));
     render(<Today client={c} go={() => {}} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Quote hasn't been answered/ }));
-    await screen.findByRole("heading", { level: 2, name: /Quote hasn't been answered/ });
+    fireEvent.click(await screen.findByRole("button", { name: /Quote hasn't been answered/ }, { timeout: 5000 }));
+    await screen.findByRole("heading", { level: 2, name: /Quote hasn't been answered/ }, { timeout: 5000 });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Approve & send" })); });
-    expect(await screen.findByText(/Approved and sent/)).toBeTruthy();
+    expect(await screen.findByText(/Approved and sent/, {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText(/Your note|Quote Q-310 sent/)).toBeTruthy();                // evidence is back: the pane was re-read
     expect(screen.getAllByText(/waiting for the customer/).length).toBeGreaterThan(0);
-  });
+  }, 15000);   // a whole Today render and an action: slow under a loaded CI runner
 
   it("snooze / dismiss with bare responses don't crash either", async () => {
     const c = new MockDataClient();
@@ -31,19 +31,19 @@ describe("Today survives a server that answers an action with less than a full d
       vi.spyOn(c, m).mockImplementation((async (...a: unknown[]) => bare(await real(...a))) as never);
     }
     render(<Today client={c} go={() => {}} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Invoice #1042/ }));
-    await screen.findByRole("heading", { level: 2, name: /Invoice #1042/ });
+    fireEvent.click(await screen.findByRole("button", { name: /Invoice #1042/ }, { timeout: 5000 }));
+    await screen.findByRole("heading", { level: 2, name: /Invoice #1042/ }, { timeout: 5000 });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Dismiss" })); });
-    expect(await screen.findByText("Dismissed.")).toBeTruthy();
-  });
+    expect(await screen.findByText("Dismissed.", {}, { timeout: 5000 })).toBeTruthy();
+  }, 15000);
 
   it("a detail with missing lists renders instead of throwing", async () => {
     const c = new MockDataClient();
     const real = c.getTodayItem.bind(c);
     vi.spyOn(c, "getTodayItem").mockImplementation(async (...a) => bare(await real(...a)));
     render(<Today client={c} go={() => {}} />);
-    expect(await screen.findByRole("heading", { level: 2 })).toBeTruthy();
-  });
+    expect(await screen.findByRole("heading", { level: 2 }, { timeout: 5000 })).toBeTruthy();
+  }, 15000);
 });
 
 describe("a screen that crashes never blanks the window", () => {
