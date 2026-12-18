@@ -57,7 +57,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
 
   useEffect(() => {
     if (open && msgs.length === 0) {
-      setMsgs([{ who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Tell me an outcome — I connect the apps, verify them, and run the work." }]);
+      setMsgs([{ who: "sk", text: "I carry your current context (shown above), so “this” always means what you're looking at. Ask a question, or describe in your own words what you want done." }]);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 

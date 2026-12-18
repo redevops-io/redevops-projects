@@ -66,7 +66,7 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
 
   return (
     <section className="content">
-      <div><div className="eyebrow">Kept on this computer, never sent anywhere</div><h1 className="h">Your context</h1></div>
+      <div><div className="eyebrow">Kept on this computer; sent to a model only if you allow it</div><h1 className="h">Your context</h1></div>
       <p className="s ctx-where">{state.storage_note} {state.location && <>Saved in: <span className="ctx-path">{state.location}</span></>}</p>
       {error && <p role="alert" className="ctx-err">{error}</p>}
       {locked && <Unusable env={env} />}
