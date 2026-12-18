@@ -273,6 +273,8 @@ export interface AppsConnectInfo {
   storage_note?: string;
   connector_note?: string;
   business_apps?: AppCapability[];
+  /** The headings of the Available list (agentic-os app_connections.GROUPS): what feeds a dashboard, then what is connect-only. */
+  groups?: { feeds: { title: string; note: string }; connect_only: { title: string; note: string } };
 }
 
 // Connect outcome (mirrors agentic_os ConnectOutcome) — what a "Connect <app>" returns.

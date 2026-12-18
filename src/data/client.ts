@@ -416,7 +416,7 @@ export class HttpDataClient implements DataClient {
   getNotifications(id: string) { return this.today<TodayNotifications>("GET", `/api/projects/${id}/today/notifications`); }
   ackNotifications(id: string, keys: string[]) { return this.today<{ acknowledged: number }>("POST", `/api/projects/${id}/today/notifications/ack`, { keys }); }
   setNotificationPrefs(id: string, prefs: Partial<NotificationPrefs> & { clear_quiet?: boolean }) { return this.today<NotificationPrefs>("PUT", `/api/projects/${id}/today/notification-prefs`, prefs); }
-  askSidekick(ctx: SidekickContext, text: string) { return this.post<SidekickReply>("/api/sidekick", { ctx, text }, SIDEKICK_TIMEOUT_MS); }
+  askSidekick(ctx: SidekickContext, text: string) { return this.post<SidekickReply>("/api/sidekick", { ctx: { ...ctx, ...browserZone() }, text }, SIDEKICK_TIMEOUT_MS); }
   proposeSource(projectId: string, text: string) { return this.post<SourceProposal>("/api/sources/propose", { project_id: projectId, text }); }
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string) {
     return this.post<ContextSource[]>("/api/sources/confirm", { project_id: projectId, sources, confirmed_by: confirmedBy });
@@ -453,4 +453,12 @@ export class HttpDataClient implements DataClient {
 export function makeClient(): DataClient {
   const base = (import.meta as any).env?.VITE_PROJECTS_API as string | undefined;
   return base ? new HttpDataClient(base) : new MockDataClient();
+}
+
+/** The person's time zone, so that a time Sidekick says is their local time (the app's "From this app, at …" line): the IANA name, and the
+ *  offset east of UTC in minutes for a server that cannot read the name. Nothing else about the browser is sent. */
+export function browserZone(now: Date = new Date()): { tz?: string; tz_offset_minutes: number } {
+  let tz: string | undefined;
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { tz = undefined; }
+  return { ...(tz ? { tz } : {}), tz_offset_minutes: -now.getTimezoneOffset() };
 }

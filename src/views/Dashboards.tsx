@@ -50,6 +50,7 @@ export interface DashboardsProps {
 export function Dashboards({ client, go, ask, initial, onContext }: DashboardsProps) {
   const [catalog, setCatalog] = useState<DashCatalog | null>(null);
   const [problem, setProblem] = useState<string>("");
+  const [unavailOpen, setUnavailOpen] = useState(0);   // the "more dashboards" link opens the explanation at the bottom (a new key each time)
   // A deep link (or the dashboard used last) is asked for AT ONCE, next to the catalogue, not after it: the first number on the
   // page used to wait for two requests in a row. If the catalogue then says it is not offered here, the selection moves on.
   const [id, setId] = useState<string>(() => {
@@ -197,6 +198,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
           <div className="eyebrow">{projectName ? `Project · ${projectName}` : `Portfolio · ${catalog.projects.length} project${catalog.projects.length === 1 ? "" : "s"}`}</div>
           <h1 className="h">{entry?.title ?? "Dashboards"}</h1>
           {dash?.summary ? <p className="dash-sum">{dash.summary}</p> : entry ? <p className="dash-sum">{entry.about}</p> : null}
+          <MoreDashboards list={catalog.not_connected} onOpen={() => { setUnavailOpen((n) => n + 1); requestAnimationFrame(() => document.getElementById("dash-unavailable")?.scrollIntoView?.({ block: "start" })); }} />
         </div>
         <div className="dash-tools">
           <button className="btn sm" onClick={() => ask(`Explain the ${entry?.title ?? "current"} dashboard: what stands out and what should I do first?`, true, `dashboard:${id}`)}>Ask Sidekick</button>
@@ -270,7 +272,7 @@ export function Dashboards({ client, go, ask, initial, onContext }: DashboardsPr
         </div>
       )}
       {!customize && hidden.size > 0 && dash && <div className="demoflag">{hidden.size} panel{hidden.size === 1 ? "" : "s"} hidden in this view · <button className="linkish" onClick={() => setCustomize(true)}>Customize</button></div>}
-      <Unavailable list={catalog.not_connected} go={go} />
+      <Unavailable key={unavailOpen} list={catalog.not_connected} open={unavailOpen > 0} go={go} />
       {!catalog.history.durable && <div className="demoflag">History is kept in memory on this deployment and starts again after a restart.</div>}
 
       {drill && dash && <DrillDrawer client={client} dashboard={dash} at={drill} filters={filters} onClose={() => setDrill(null)} go={go} ask={ask} />}
@@ -423,10 +425,18 @@ function DrillDrawer({ client, dashboard, at, filters, onClose, go, ask }: {
 /** The dashboards this deployment does not offer: for each, why it is missing, which application(s) it needs, and how each is
  *  enabled, in the server's own words. A line of titles ("3 more dashboards appear when their applications are connected")
  *  told a person that something was missing and nothing about what to do. */
+/** Under the header (audit TF-6): how many more dashboards there are, leading to the explanation at the bottom of the page. */
+export function MoreDashboards({ list, onOpen }: { list: NotOffered[]; onOpen: () => void }) {
+  if (list.length === 0) return null;
+  const can = list.filter((d) => !d.needs || d.needs.length === 0 || d.needs.some((n) => n.can_enable !== false)).length;
+  const words = can > 0 ? `${can} more dashboard${can === 1 ? "" : "s"} can be enabled` : `${list.length} dashboard${list.length === 1 ? " is" : "s are"} not available here`;
+  return <button type="button" className="linklike dash-more" onClick={onOpen}>{words} →</button>;
+}
+
 export function Unavailable({ list, open = false, go }: { list: NotOffered[]; open?: boolean; go?: (s: Section) => void }) {
   if (list.length === 0) return null;
   return (
-    <details className="card unavail" open={open}>
+    <details className="card unavail" id="dash-unavailable" open={open}>
       <summary className="unavail-sum">{list.length} dashboard{list.length === 1 ? " is" : "s are"} not available here — why, and how to enable {list.length === 1 ? "it" : "them"}</summary>
       <ul className="unavail-list" aria-label="Dashboards that are not available here">
         {list.map((d) => (
@@ -441,8 +451,8 @@ export function Unavailable({ list, open = false, go }: { list: NotOffered[]; op
                   {d.needs.map((n) => (
                     <li key={n.id}><b>{n.label}</b>{n.detail ? ` — ${n.detail}` : ""}
                       {n.remedy ? <><br /><span className="unavail-how"><b>{n.can_enable === false ? "In this app:" : "To enable it:"}</b> {n.remedy}</span></> : null}
-                      {go && n.connect_app ? <><br /><button className="btn sm" onClick={() => go("apps")}>Open Apps to connect {n.label}</button></> : null}
-                      {go && !n.connect_app && n.connect_screen === "sources" ? <><br /><button className="btn sm" onClick={() => go("sources")}>Open Sources</button></> : null}
+                      {go && n.connect_app ? <><br /><button className="btn sm" onClick={() => go("apps")}>Open Connections › Apps to connect {n.label}</button></> : null}
+                      {go && !n.connect_app && n.connect_screen === "sources" ? <><br /><button className="btn sm" onClick={() => go("sources")}>Open Connections › Data sources</button></> : null}
                     </li>
                   ))}
                 </ul>

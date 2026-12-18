@@ -174,13 +174,27 @@ export function withConnectInfo(list: AppCapability[], info: AppsConnectInfo | n
   return info.storage_note ? all.map((a) => (a.storage_note ? a : { ...a, storage_note: info.storage_note })) : all;
 }
 
-type AppsRead = { apps: AppCapability[]; info: AppsConnectInfo | null };
+type AppsRead = { apps: AppCapability[]; info: AppsConnectInfo | null; feeds: Set<string> };
+
+/** The apps a dashboard reads: the business applications, any app a dashboard that is not offered yet names as the one to connect,
+ *  and any app an offered dashboard lists among its sources (a source of a connected app has the app's id). */
+export function feedingApps(apps: AppCapability[], catalog: { dashboards?: { sources?: { id: string }[] }[];
+  not_connected?: { needs?: { connect_app?: string }[] }[] } | null): Set<string> {
+  const out = new Set(apps.filter((a) => a.kind === "business").map((a) => a.provider));
+  const ids = new Set(apps.map((a) => a.provider));
+  for (const d of catalog?.not_connected ?? []) for (const n of d.needs ?? []) if (n.connect_app) out.add(n.connect_app);
+  for (const d of catalog?.dashboards ?? []) for (const s of d.sources ?? []) if (ids.has(s.id)) out.add(s.id);
+  return out;
+}
 
 export function Apps({ client, go }: { client: DataClient; go: (s: Section) => void }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(async (): Promise<AppsRead> => {
     const [list, info] = await Promise.all([client.getApps(deployment.projectId), client.getAppsConnectInfo()]);
-    return { apps: withConnectInfo(list, info), info };
+    const apps = withConnectInfo(list, info);
+    // which apps feed a dashboard is said by the dashboards (a need's connect_app); read only where the app groups its list
+    const catalog = info?.groups ? await client.getDashboardCatalog().catch(() => null) : null;
+    return { apps, info, feeds: feedingApps(apps, catalog) };
   }, [client]);
   const { data, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<AppsRead>(readIt, tick);
   const apps = data?.apps;
@@ -242,6 +256,11 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
 
   const connected = apps.filter((a) => a.state !== "NOT_CONNECTED");
   const available = apps.filter((a) => a.state === "NOT_CONNECTED");
+  // Audit TF-5: what feeds a dashboard first; what nothing reads yet folded under a heading that says so (both editions)
+  const groups = info?.groups ?? null;
+  const feeds = data?.feeds ?? new Set<string>();
+  const feeding = available.filter((a) => feeds.has(a.provider)).sort((a, b) => Number(b.kind === "business") - Number(a.kind === "business"));
+  const connectOnly = available.filter((a) => !feeds.has(a.provider));
   const card = (a: AppCapability) => (
     <AppCard key={a.provider} a={a} busy={busy === a.provider} note={notes[a.provider]} onConnect={connect}
              onDisconnect={(p) => void disconnect(p)} onCheck={(p) => void check(p)} onContext={() => go("sources")} />
@@ -296,7 +315,22 @@ export function Apps({ client, go }: { client: DataClient; go: (s: Section) => v
       ) : null}
 
       {tab === "available" && info?.connector_note ? <p className="s" role="note">{info.connector_note}</p> : null}
-      {tab === "available" ? (
+      {tab === "available" && groups && available.length > 0 ? (
+        <>
+          <section aria-labelledby="apps-feeds">
+            <h2 className="eyebrow" id="apps-feeds">{groups.feeds.title}</h2>
+            <p className="s">{groups.feeds.note}</p>
+            <div className="apps">{feeding.length === 0 ? <div className="placeholder">Every app that feeds a dashboard is connected.</div> : feeding.map(card)}</div>
+          </section>
+          {connectOnly.length > 0 ? (
+            <details className="connect-only" data-testid="connect-only">
+              <summary className="eyebrow">{groups.connect_only.title} ({connectOnly.length})</summary>
+              <p className="s">{groups.connect_only.note}</p>
+              <div className="apps">{connectOnly.map(card)}</div>
+            </details>
+          ) : null}
+        </>
+      ) : tab === "available" ? (
         <div className="apps">
           {available.length === 0
             ? <div className="placeholder">{apps.length === 0 ? "No apps are offered on this installation yet." : "Every discovered app is connected."}</div>
