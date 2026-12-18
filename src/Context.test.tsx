@@ -5,6 +5,7 @@ import { MockDataClient, type DataClient } from "./data/client";
 import { makeDesktopApi } from "./data/desktop";
 import { makeContextApi } from "./data/context";
 import { Sidekick } from "./components/Sidekick";
+import { resetDeployment, setDeployment } from "./data/deployment";
 
 // The installed app's "Your context" screens and the Sidekick panel's new reply fields, against a router that stands in
 // for the app's routes (mocked fetch, as in Desktop.test.tsx). Every request is recorded so bodies can be asserted.
@@ -1080,5 +1081,24 @@ describe("the Sidekick panel", () => {
     await ask({ followups: { proposals: [], total: 0, shown: 0, truncated: false, notes: ["Nothing is overdue."] } });
     expect(screen.queryByText(/follow-ups shown/)).toBeNull();
     expect(screen.getByText("Nothing is overdue.")).toBeTruthy();
+  });
+});
+
+describe("the Set up card leads to the one model screen", () => {
+  afterEach(() => { resetDeployment(); });
+
+  it("Choose a model on Today opens Settings on its Models tab", async () => {
+    // #82's card and #81's tab link meet here: go("settings", "models") is the same link Your context uses
+    setDeployment({ sample: false });
+    class Real extends MockDataClient {                              // an installed app's own project: no sample data, so the card shows
+      async listProjects() { return (await super.listProjects()).map((p) => ({ ...p, sample: false })); }
+    }
+    const w = world();
+    await show(makeDesktopApi("/", w.fetchMock), "#/today", new Real());
+    const card = await screen.findByTestId("setup-checklist-today");
+    fireEvent.click(within(card).getByRole("button", { name: "Choose a model: open Settings › Models" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    expect(window.location.hash).toBe("#/settings/models");
+    expect(await screen.findByRole("form", { name: "Authorize a model address" })).toBeTruthy();
   });
 });
