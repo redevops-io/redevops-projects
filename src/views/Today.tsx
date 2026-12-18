@@ -10,6 +10,7 @@ import { describeFailure } from "../data/failures";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
 import { PendingNotice } from "../components/PendingNotice";
+import { SetupChecklist, type SetupReads } from "../components/SetupChecklist";
 
 // Today — the default landing (CONTROL_SURFACES_UX plan §3). One ranked queue of what needs a human, in
 // domain language, with the next safe action beside it. Every state, priority, approval and digest is rendered
@@ -77,7 +78,7 @@ export const CAPTURES_LOADING = "Reminder status loading — saved notes are bei
 /** How long Today asks again every 2 s while the notes are "loading", before it says what an unreadable store says. */
 export const LOADING_LIMIT_MS = 30_000;
 
-export function Today({ client, go, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
+export function Today({ client, go, setup, onCount, focusItem, onFocused }: { client: DataClient; go: (s: Section, item?: string) => void; setup?: SetupReads; onCount?: (n: number) => void; focusItem?: string | null; onFocused?: () => void }) {
   // What waits is the app's one pending store; the feed is the server's projection of it, read again while this screen stays open.
   const { pending, desktop, store } = usePending();
   const [sel, setSel] = useState<string | null>(null);
@@ -423,6 +424,7 @@ export function Today({ client, go, onCount, focusItem, onFocused }: { client: D
         {capDown && <div className="banner warn" role="status" data-testid="capture-unavailable">{capDown}</div>}
         {feedFailed && !unknownNow && <div className="banner warn" role="status">I could not read Today again just now, so what is below may be out of date ({lastRead(feedAt)}). {describeFailure(loadError).cause} I am still trying. <button className="btn sm" onClick={retryAll}>Try again</button></div>}
         {feed.basis === "sample" && <div className="banner">Sample data — actions here are simulated; nothing leaves this app.</div>}
+        {setup && <SetupChecklist reads={setup} go={go} where="today" />}
         {(canCapture || (notesDown && text.trim() !== "")) && <form className="capture" onSubmit={(e) => { e.preventDefault(); void submitCapture(); }}>
           <label htmlFor="capture-input" className="sr">Quick capture</label>
           <input id="capture-input" ref={capRef} value={text} maxLength={2000} disabled={capBusy} autoComplete="off"
