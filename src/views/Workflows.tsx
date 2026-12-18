@@ -7,6 +7,10 @@ import type { Section } from "../components/Rail";
 import { Pill } from "../components/Pill";
 import type { WorkflowSummary, WorkflowState } from "../data/types";
 import { deployment } from "../data/deployment";
+import { defaultWorkflowTemplatesApi, type WorkflowTemplatesApi } from "../data/workflowTemplates";
+import { WorkflowTemplates } from "./WorkflowTemplates";
+
+const DEFAULT_TEMPLATES_API = defaultWorkflowTemplatesApi();
 
 const STATE_PILL: Record<WorkflowState, { tone: "run" | "mut"; label: string }> = {
   active: { tone: "run", label: "Active" },
@@ -51,15 +55,18 @@ const SOURCE_PILLS: { name: string; tone: "ok" | "warn" }[] = [
   { name: "Support Postgres", tone: "ok" },
 ];
 
-export function Workflows({ client, go }: { client: DataClient; go: (s: Section) => void }) {
+export function Workflows({ client, go, templatesApi = DEFAULT_TEMPLATES_API }: { client: DataClient; go: (s: Section) => void; templatesApi?: WorkflowTemplatesApi | null }) {
   const { pending: tick } = usePending();
   const readIt = useCallback(() => client.getWorkflows(deployment.projectId), [client]);
   const { data: workflows, error: loadError, failed: loadFailed, reload: reloadIt } = useLiveRead<WorkflowSummary[]>(readIt, tick);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<(typeof DETAIL_TABS)[number]>("Overview");
 
+  // the ready-to-run templates (where the app has them) are offered whether or not the saved patterns below could be read
+  const templates = templatesApi ? <WorkflowTemplates api={templatesApi} go={go} /> : null;
+
   if (!workflows) {
-    return <section className="content">{loadFailed ? <CouldNotLoad what="the workflows" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
+    return <section className="content">{templates}{loadFailed ? <CouldNotLoad what="the workflows" meaning="so nothing is shown here, which does not mean there is nothing" error={loadError} onRetry={() => void reloadIt()} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
   }
 
   const selected = selectedId ? workflows.find((w) => w.id === selectedId) ?? null : null;
@@ -201,6 +208,8 @@ export function Workflows({ client, go }: { client: DataClient; go: (s: Section)
         <div className="eyebrow">Reusable operating patterns</div>
         <h1 className="h">Workflows</h1>
       </div>
+
+      {templates}
 
       <div className="card">
         <div className="hd"><span className="eyebrow">Patterns</span>
