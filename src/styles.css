@@ -420,6 +420,8 @@ ul.grants{margin:6px 0 0;padding-left:18px}
 .agent-setup h3{margin:0 0 2px;font-size:13px}
 .agent-setup p{margin:0 0 6px;overflow-wrap:anywhere}
 .agent-setup pre{margin:0 0 6px}
+.agent-advanced{margin:12px 0 0}
+.agent-advanced summary{cursor:pointer}
 .prewrap{white-space:pre-wrap}
 .scroll{overflow-x:auto}
 
