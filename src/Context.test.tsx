@@ -910,6 +910,137 @@ describe("Settings › Models: any OpenAI-compatible server, entered by hand", (
   });
 });
 
+describe("Settings › Models: review of #81 (F-1 to F-7)", () => {
+  const KEY = ["fake", "typed", "key", "5678"].join("-");                               // made up; never a real key
+  const kept = (over: Record<string, unknown> = {}) => ({ ...EGRESS(), credentials: { available: true }, ...over });
+  const savedEp = (over: Record<string, unknown> = {}) => ({ id: "ep1", url: "http://127.0.0.1:8000", model: "m", boundary: "inside", categories: ["question"], key_env: "", note: "",
+    authorized_at: 1, key_stored: true, serves_questions: true, in_use: true, ...over });
+  const fill = (url: string, model: string, cat = "The question you ask") => {
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: url } });
+    fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: model } });
+    fireEvent.click(screen.getByRole("checkbox", { name: cat }));
+  };
+
+  it("F-1: re-saving an address with a saved key and a blank key field keeps the key, also with Save anyway; removing it is a separate box", async () => {
+    const w = world({ egress: kept({ local_only: false, serving: "ep1", endpoints: [savedEp()] }) });
+    let fail = true;
+    w.w.on("POST /api/model-egress", (b) => (fail && !b.save_anyway ? new Fail(422, "test_failed", "The model did not answer: HTTP 401.")
+      : { authorization: { id: "ep1", url: "http://127.0.0.1:8000", key_stored: !!(b.keep_key || b.key) }, check: null }));
+    await openModels(w);
+    await screen.findByText("http://127.0.0.1:8000 (m)");
+    fill("http://127.0.0.1:8000/v1", "m", "Records from your applications");
+    expect(screen.getByRole("checkbox", { name: /Remove the key saved for this address and model/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: "http://127.0.0.1:8000/v1", categories: ["app_state"], model: "m", keep_key: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Save anyway" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
+    expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "http://127.0.0.1:8000/v1", categories: ["app_state"], model: "m", keep_key: true, save_anyway: true });
+    // F-6: the app does not test again with Save anyway (check: null); the words of the test that failed are said again
+    expect(await screen.findByText(/Its saved key was kept\. It was kept although its test did not pass: The model did not answer: HTTP 401\.$/)).toBeTruthy();
+    // removing the key is the person's explicit choice
+    fail = false;
+    fill("http://127.0.0.1:8000", "m");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Remove the key saved for this address and model/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(3));
+    expect(w.w.to("POST /api/model-egress")[2].body).toEqual({ url: "http://127.0.0.1:8000", categories: ["question"], model: "m" });
+    expect(await screen.findByText(/Its saved key was removed\./)).toBeTruthy();
+    // another model at the same address has no saved key: nothing to keep, no box
+    fill("http://127.0.0.1:8000", "other");
+    expect(screen.queryByRole("checkbox", { name: /Remove the key saved/ })).toBeNull();
+  });
+
+  it("F-3: the typed key is never in the page, is emptied after every save attempt, and is still sent with Save anyway", async () => {
+    const w = world({ egress: kept() });
+    w.w.on("POST /api/model-egress", (b) => (b.save_anyway ? { authorization: { id: "ep2", url: b.url }, check: null } : new Fail(422, "test_failed", "HTTP 401.")));
+    await openModels(w);
+    await screen.findByText("Nothing leaves this computer.");
+    fill("https://api.example.invalid", "m");
+    const box = screen.getByLabelText(/^API key/) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: KEY } });
+    expect(document.body.innerHTML).not.toContain(KEY);                                 // while it is typed
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await screen.findByRole("button", { name: "Save anyway" });
+    expect(box.value).toBe("");
+    expect(document.body.innerHTML).not.toContain(KEY);                                 // after a failed save
+    expect(screen.getByText(/The key you typed is held for this address \(not shown\)/)).toBeTruthy();
+    expect(w.w.to("POST /api/model-egress")[0].body.key).toBe(KEY);
+    fireEvent.click(screen.getByRole("button", { name: "Save anyway" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
+    expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "https://api.example.invalid", categories: ["question"], model: "m", key: KEY, save_anyway: true });
+    await screen.findByText(/^Authorized/);
+    expect(document.body.innerHTML).not.toContain(KEY);
+    expect(screen.queryByText(/The key you typed is held/)).toBeNull();
+    // changing the address lets go of a held key
+    w.w.on("POST /api/model-egress", () => new Fail(422, "test_failed", "HTTP 401."));
+    fill("https://api.example.invalid", "m");
+    fireEvent.change(box, { target: { value: KEY } });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await screen.findByRole("button", { name: "Save anyway" });
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "https://other.example.invalid" } });
+    expect(screen.queryByText(/The key you typed is held/)).toBeNull();
+  });
+
+  it("F-2: the Store build shows the lines for the suite's model.env, with the app's words, never the key; other builds do not ask", async () => {
+    const lines = ["# Generated by the app", "REDEVOPS_LLM_BASE_URL=http://127.0.0.1:8000/v1", "REDEVOPS_LLM_API_KEY=<the key you entered for this model in Settings › Models>"];
+    const words = "This version of the app (from the Mac App Store) cannot write outside its own folder. Put these lines in model.env in the folder ./suite.sh up printed, then restart the suite's services.";
+    const store = world({ egress: kept(), features: { app: { name: "rAIls Apps", store: true } } as any });
+    store.w.on("POST /api/installation-config/suite-env", () => ({ written: { store_build: true, written: false, model: true, lines, words } }));
+    await openModels(store);
+    const pre = await screen.findByLabelText("Lines for the suite's model.env");
+    expect(pre.textContent).toBe(lines.join("\n"));
+    expect(pre.children).toHaveLength(0);
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(store.w.to("POST /api/installation-config/suite-env")[0].body).toEqual({});
+    cleanup();
+    const plain = world({ egress: kept() });
+    await openModels(plain);
+    await screen.findByText("Nothing leaves this computer.");
+    expect(plain.w.to("POST /api/installation-config/suite-env")).toHaveLength(0);
+    expect(screen.queryByLabelText("Lines for the suite's model.env")).toBeNull();
+  });
+
+  it("F-4: an address that needs confirmation again says so and offers to confirm it, keeping its key", async () => {
+    const w = world({ egress: kept({ local_only: false, serving: null, endpoints: [savedEp({ id: "ep3", url: "http://192.0.2.5:8000", needs_consent: true, serves_questions: false, in_use: false, roles: ["sidekick"] })] }) });
+    w.w.on("POST /api/model-egress", (b) => (b.allow_external ? { authorization: { id: "ep3", url: b.url, key_stored: true } } : new Fail(422, "external_not_allowed", "That address is outside your network.")));
+    await openModels(w);
+    expect(await screen.findByText(/^Needs your confirmation again: this address now counts as outside your network/)).toBeTruthy();
+    expect(screen.queryByText("Inside your network")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm http://192.0.2.5:8000 again" }));
+    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("http://192.0.2.5:8000");
+    expect((screen.getByRole("button", { name: "Authorize" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network\. I understand/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: "http://192.0.2.5:8000", categories: ["question"], model: "m", keep_key: true, roles: ["sidekick"], allow_external: true });
+  });
+
+  it("F-5: an app that answers 405 to List models (it has other routes there) asks for the name instead", async () => {
+    const w = world({ egress: kept() });
+    w.w.on("POST /api/model-egress/models", () => new Fail(405, "", "Method Not Allowed"));
+    await openModels(w);
+    await screen.findByText("Nothing leaves this computer.");
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "http://127.0.0.1:8000" } });
+    fireEvent.click(screen.getByRole("button", { name: "List models" }));
+    expect(await screen.findByText(/cannot ask a server for its models: type the model name/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "List models" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("F-7: a use ticked without the content it needs is said before anything is sent or tested", async () => {
+    const w = world({ egress: kept() });
+    await openModels(w);
+    await screen.findByText("Nothing leaves this computer.");
+    fill("http://127.0.0.1:8000", "m");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Your apps and suite services" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("To be used by Your apps and suite services, it must also be allowed to receive: Records from your applications.");
+    expect(w.w.to("POST /api/model-egress")).toHaveLength(0);
+    expect(screen.getByText(/Tick none and any of them may use it/)).toBeTruthy();
+  });
+});
+
 describe("remove everything", () => {
   it("needs the exact words typed, and says how many were removed", async () => {
     const w = world();

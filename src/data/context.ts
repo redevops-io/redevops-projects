@@ -68,6 +68,9 @@ export interface Endpoint {
   key_stored?: boolean;
   /** who uses this address when the person named it: "sidekick", "apps" (their apps and suite services), "planner" (mission planning) */
   roles?: string[];
+  /** authorized as inside the network, but the app's boundary rule now counts the address as outside: it is not used until the person
+   *  confirms it again */
+  needs_consent?: boolean;
 }
 /** Where the app keeps a key typed here: whether it can, which store holds the store's own key, and the app's words for it. */
 export interface Credentials {
@@ -95,7 +98,7 @@ export interface LocalModels {
 export interface EndpointTest { ok: boolean; words: string; status?: number | null; ms?: number }
 /** What the app answers to an authorization: the address as it was stored (it may differ from what was typed). */
 export interface Authorized {
-  authorization?: { id?: string; url?: string };
+  authorization?: { id?: string; url?: string; key_stored?: boolean };
   /** the test Save ran first (the address's model list, and a short chat request when a model is named), in plain words */
   check?: { ok?: boolean; words?: string };
 }
@@ -108,6 +111,10 @@ export interface Authorize {
   /** keep it although the test Save runs first failed (the app refuses it with `test_failed` otherwise); only after the person chose so */
   save_anyway?: boolean;
 }
+
+/** The Mac App Store build's answer instead of writing the suite's model.env: the lines to put there (the key's place is named, the key
+ *  itself is never in them) and the app's words. */
+export interface SuiteEnvLines { store_build: boolean; lines: string[]; words: string }
 
 export interface FollowupStep {
   step_id: string; app: string; collection: string; values: Record<string, unknown>; record_id: string;
@@ -163,6 +170,8 @@ export interface ContextApi {
   testEndpoint(id: string): Promise<EndpointTest>;
   /** the models the server at `url` lists; `key` is used for this one request and not kept; `id` uses the key kept for that address */
   listModels(body: { url: string; key?: string; id?: string; allow_external?: boolean }): Promise<ModelList>;
+  /** the Store build only: the lines for the suite's model.env (that build writes nothing outside its own folder) */
+  suiteEnvLines?(): Promise<SuiteEnvLines>;
   followupPropose(recordId?: string): Promise<FollowupProposed>;
   followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
 }
@@ -249,6 +258,13 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
       const d = await json<Partial<ModelList>>("POST", "/api/model-egress/models", body);
       const models = Array.isArray(d.models) ? d.models.filter((m): m is string => typeof m === "string" && m.length > 0) : [];
       return { ok: d.ok === true, models, words: typeof d.words === "string" ? d.words : "" };
+    },
+    async suiteEnvLines() {
+      // in the Store build this route writes nothing: it answers with the lines to copy (installation_config.suite_env_guidance)
+      const d = await json<{ written?: Partial<SuiteEnvLines> }>("POST", "/api/installation-config/suite-env", {});
+      const w = d.written ?? {};
+      const lines = Array.isArray(w.lines) ? w.lines.filter((l): l is string => typeof l === "string" && l.length > 0) : [];
+      return { store_build: w.store_build === true, lines, words: typeof w.words === "string" ? w.words : "" };
     },
     followupPropose: (recordId) => json<FollowupProposed>("POST", "/api/workflows/followup/propose", recordId ? { record_id: recordId } : {}),
     followupApply: (proposalId, digest, approve, acknowledge) =>
