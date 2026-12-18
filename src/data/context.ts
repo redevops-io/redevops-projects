@@ -66,6 +66,15 @@ export interface Endpoint {
   serves_questions?: boolean; in_use?: boolean;
   /** a key for this address is kept in the app's credential store (the key itself is never sent back) */
   key_stored?: boolean;
+  /** who uses this address when the person named it: "sidekick", "apps" (their apps and suite services), "planner" (mission planning) */
+  roles?: string[];
+}
+/** Where the app keeps a key typed here: whether it can, which store holds the store's own key, and the app's words for it. */
+export interface Credentials {
+  available: boolean;
+  /** "macos-keychain" | "windows-credential-manager" | "secret-service" | "key-file" | "" (not said) */
+  store?: string;
+  words?: string;
 }
 export interface EnvEndpoint { name: string; url: string; state: string }
 export interface Egress {
@@ -73,8 +82,10 @@ export interface Egress {
   serving?: string | null;
   state: string; endpoints: Endpoint[]; environment: EnvEndpoint[]; categories: Record<string, string>; note: string; local_only: boolean;
   /** present when the app can keep a key itself (then a key is typed here, not named by an environment variable) */
-  credentials?: { available: boolean };
+  credentials?: Credentials;
 }
+/** The models a server lists at <address>/v1/models, asked once with the key typed (not kept) or the key kept for an authorized address. */
+export interface ModelList { ok: boolean; models: string[]; words: string }
 /** Model servers found on this computer (loopback only): what a person may pick. */
 export interface LocalModels {
   found: { server: string; url: string; models: string[]; authorized?: string[] }[];
@@ -88,6 +99,8 @@ export interface Authorize {
   url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string;
   /** the key itself, kept by the app in its credential store; only sent when the app said it can keep one */
   key?: string; keep_key?: boolean;
+  /** who may use the address; sent only when the person ticked one */
+  roles?: string[];
 }
 
 export interface FollowupStep {
@@ -142,6 +155,8 @@ export interface ContextApi {
   revokeEndpoint(id: string): Promise<void>;
   localModels(): Promise<LocalModels>;
   testEndpoint(id: string): Promise<EndpointTest>;
+  /** the models the server at `url` lists; `key` is used for this one request and not kept; `id` uses the key kept for that address */
+  listModels(body: { url: string; key?: string; id?: string }): Promise<ModelList>;
   followupPropose(recordId?: string): Promise<FollowupProposed>;
   followupApply(proposalId: string, digest: string, approve: string[], acknowledge: string[]): Promise<FollowupApplied>;
 }
@@ -223,6 +238,11 @@ export function makeContextApi(base: string, doFetch: typeof fetch = (...a) => f
       const d = await json<{ test?: EndpointTest }>("POST", `/api/model-egress/${enc(id)}/test`, {});
       if (!d.test || typeof d.test.words !== "string") throw new ContextError(200, "unreadable", "The app's answer could not be read.");
       return d.test;
+    },
+    async listModels(body) {
+      const d = await json<Partial<ModelList>>("POST", "/api/model-egress/models", body);
+      const models = Array.isArray(d.models) ? d.models.filter((m): m is string => typeof m === "string" && m.length > 0) : [];
+      return { ok: d.ok === true, models, words: typeof d.words === "string" ? d.words : "" };
     },
     followupPropose: (recordId) => json<FollowupProposed>("POST", "/api/workflows/followup/propose", recordId ? { record_id: recordId } : {}),
     followupApply: (proposalId, digest, approve, acknowledge) =>

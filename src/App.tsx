@@ -46,7 +46,7 @@ const SECTION_LABEL: Record<Section, string> = {
   attention: "Attention", discovery: "Discovery", sources: "Sources", apps: "Apps",
   activity: "Activity", settings: "Settings", approvals: "Approvals", applications: "Applications", agents: "Agents", context: "Your context",
 };
-const HOLDS_ITEM: Section[] = ["approvals", "applications", "context"];
+const HOLDS_ITEM: Section[] = ["approvals", "applications", "context", "settings"];
 const FEATURES_RETRY_MS = 5_000;
 
 export function App({ client, desktop, installed: installedProp }: { client?: DataClient; desktop?: DesktopApi | null; installed?: boolean }) {
@@ -228,7 +228,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       case "applications": return desk && features?.applications
         ? <Applications desktop={desk} item={deskItem} open={(i) => setSection("applications", i ?? undefined)} toApprovals={() => setSection("approvals")} /> : notHere;
       case "context": return desk?.context && features?.context
-        ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} /> : notHere;
+        ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} toModels={() => setSection("settings", "models")} /> : notHere;
       case "today": return <Today client={api} go={setSection} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
       case "dashboards":
         return <Dashboards client={api} go={setSection} ask={askSidekick} initial={dashItem}
@@ -249,7 +249,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       case "activity": return <Activity client={api} go={setSection} />;
       case "settings": return <Settings client={api} go={setSection} onPrefsChanged={() => void notif.refresh()}
         models={desk?.context && features?.context ? desk.context : null} desktop={desk && features?.agents ? desk : null}
-        local={desk && features?.settings ? desk : null} />;
+        local={desk && features?.settings ? desk : null} tab={deskItem} onTab={(t) => setSection("settings", t)} />;
     }
   }
 
