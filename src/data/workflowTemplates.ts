@@ -43,7 +43,10 @@ export interface WorkflowTemplatesApi {
   preview(templateId: string, subjectId: string): Promise<Preview>;
   launch(templateId: string, subjectId: string, digest: string, sample: boolean): Promise<Run>;
   runs(): Promise<Run[]>;
+  /** a run as recorded: reading it changes nothing */
   run(runId: string): Promise<Run>;
+  /** follow a run: what became of its requests, and the next stage proposed (a POST: only the person's own screen does this) */
+  refresh(runId: string): Promise<Run>;
   cancel(runId: string): Promise<Run>;
 }
 
@@ -98,6 +101,7 @@ export function makeWorkflowTemplatesApi(base: string, doFetch: typeof fetch = (
       return Array.isArray(d.runs) ? d.runs : [];
     },
     run: (runId) => call<Run>("GET", `/api/workflows/runs/${enc(runId)}`),
+    refresh: (runId) => call<Run>("POST", `/api/workflows/runs/${enc(runId)}/refresh`, {}),
     cancel: (runId) => call<Run>("POST", `/api/workflows/runs/${enc(runId)}/cancel`, {}),
   };
 }

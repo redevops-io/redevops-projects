@@ -41,6 +41,7 @@ function fakeApi(over: Partial<WorkflowTemplatesApi> = {}): WorkflowTemplatesApi
     launch: vi.fn(async () => RUN),
     runs: vi.fn(async () => []),
     run: vi.fn(async () => RUN),
+    refresh: vi.fn(async () => RUN),
     cancel: vi.fn(async () => ({ ...RUN, state: "cancelled" })),
     ...over,
   };
@@ -116,5 +117,14 @@ describe("makeWorkflowTemplatesApi", () => {
     const call = f409.mock.calls[0] as unknown as [string, RequestInit];
     expect(call[0]).toBe("http://x/api/workflows/runs");
     expect(JSON.parse(String(call[1].body))).toEqual({ template_id: "t", subject_id: "s", digest: "d", sample: false });
+  });
+
+  it("reads a run with GET and follows it only with a POST", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ run_id: "wr_1", state: "waiting_approval" }), { status: 200 }));
+    const api = makeWorkflowTemplatesApi("http://x", f as unknown as typeof fetch);
+    await api.run("wr_1");
+    await api.refresh("wr_1");
+    const calls = f.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([u, i]) => [u, i.method ?? "GET"])).toEqual([["http://x/api/workflows/runs/wr_1", "GET"], ["http://x/api/workflows/runs/wr_1/refresh", "POST"]]);
   });
 });

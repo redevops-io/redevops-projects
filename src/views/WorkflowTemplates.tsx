@@ -172,10 +172,14 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
   }, [api]);
 
   useEffect(() => { void load(); }, [load]);
-  // a run waiting for approval is followed until it ends
+  // a run waiting for approval is followed until it ends (reading the runs changes nothing: each open one is refreshed, then read)
   useEffect(() => {
-    if (!runs.some((r) => !FINAL.has(r.state))) return;
-    timer.current = setTimeout(() => { void api.runs().then(setRuns).catch(() => undefined); }, 3000);
+    const open = runs.filter((r) => !FINAL.has(r.state));
+    if (!open.length) return;
+    timer.current = setTimeout(() => {
+      void Promise.all(open.map((r) => api.refresh(r.run_id).catch(() => undefined)))
+        .then(() => api.runs()).then(setRuns).catch(() => undefined);
+    }, 3000);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [api, runs]);
 
