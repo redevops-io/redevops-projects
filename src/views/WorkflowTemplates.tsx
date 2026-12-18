@@ -192,6 +192,7 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
         <div className="eyebrow">Ready to run across your applications</div>
         <h2 className="h" style={{ fontSize: 20 }}>Workflow templates</h2>
         <div className="s">Each change a run proposes waits on the Approvals screen, is done once, and is read back from the application.</div>
+        <div className="s" data-tenant-note>On a hosted deployment, workflows serve that deployment's own tenant and its people only.</div>
       </div>
       {error ? <div className="s" role="alert">{error}</div> : null}
       {templates.map((t) => {
@@ -213,6 +214,7 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
                 <span className="s">{MODEL_WORDS[t.model?.need] ?? ""}</span>
                 {t.steps.some((s) => s.separation_of_duties) ? <span className="s">Approved by a different person than the one who runs it.</span> : null}
               </div>
+              {t.problems?.length ? t.problems.map((p, i) => <div className="s" role="note" key={i}>{p}</div>) : null}
               {teamOnly ? (
                 <div className="s" data-team-only>
                   <strong>{t.unavailable_title || "Needs a second approver \u2014 available on team deployments"}</strong>

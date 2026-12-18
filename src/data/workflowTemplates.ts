@@ -14,6 +14,8 @@ export interface WorkflowTemplate {
   capability_id?: string; context_keys?: { key: string; description: string }[];
   /** "team_only": needs a second approver, so this app (one person) does not offer it; it runs on a team deployment. */
   availability?: "available" | "team_only"; second_approver?: boolean; unavailable_title?: string; unavailable_why?: string;
+  /** A connected app that cannot be used as it is stored (for example Chatwoot without its account id), in words the person can act on. */
+  problems?: string[];
 }
 export interface Candidate { id: string; label: string; detail?: string; sample?: boolean; link?: string }
 export interface Fact { step: string; app: string; label: string; value: unknown; link?: string }
@@ -127,4 +129,5 @@ export const STAGE_WORDS: Record<string, string> = {
   not_started: "Not proposed yet", waiting_approval: "Waiting for approval", done: "Done and read back", done_unverified: "Done, but not confirmed by reading it back",
   refused: "Refused: nothing was changed", expired: "Expired: nothing was changed", failed: "Not done: nothing was changed", previewed: "Previewed only",
   outcome_unknown: "Unknown: check the application; it is not repeated by itself", duplicate: "Already done for this record",
+  cancelled: "Cancelled: withdrawn from Approvals, nothing was changed", withdrawn: "Withdrawn from Approvals: nothing was changed",
 };

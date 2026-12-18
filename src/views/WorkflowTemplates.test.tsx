@@ -77,6 +77,18 @@ describe("WorkflowTemplates", () => {
     expect(api.candidates).not.toHaveBeenCalled();
   });
 
+  it("names cancelled and withdrawn stages in words, says a hosted deployment serves one tenant, and shows a connection problem", async () => {
+    const cancelled: Run = { ...RUN, state: "cancelled",
+      stages: [{ ...RUN.stages[0], state: "cancelled" }, { ...RUN.stages[0], stage: "second", title: "Second", state: "withdrawn" }] };
+    const broken: WorkflowTemplate = { ...LEAD, ready: false, missing: ["chatwoot"],
+      problems: ["Chatwoot is connected without a usable account id: connect it again with its account id."] };
+    render(<WorkflowTemplates api={fakeApi({ templates: vi.fn(async () => [broken]), runs: vi.fn(async () => [cancelled]) })} go={() => {}} />);
+    expect(await screen.findByText(/Cancelled: withdrawn from Approvals, nothing was changed/)).toBeTruthy();
+    expect(screen.getByText(/Withdrawn from Approvals: nothing was changed/)).toBeTruthy();
+    expect(screen.getByText(/own tenant and its people only/)).toBeTruthy();
+    expect(screen.getByRole("note").textContent).toMatch(/account id/);
+  });
+
   it("runs with sample data: shows what was read, the context and the draft, then launches with the digest shown", async () => {
     const api = fakeApi();
     const go = vi.fn();
