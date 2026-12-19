@@ -32,6 +32,7 @@ import { defaultDesktopApi, runningInInstalledApp, type DesktopApi, type Desktop
 import { CHECKING_LIMIT_MS, CHECKING_POLL_MS, healthView } from "./data/health";
 import { PendingStore, POLL_MS, badgeOf, cannotTell, fromListing, fromProjection } from "./data/pending";
 import { CouldNotLoad } from "./components/CouldNotLoad";
+import type { SetupReads } from "./components/SetupChecklist";
 import { PendingProvider, useSnapshot } from "./hooks/usePending";
 import { useLiveRead } from "./hooks/useLiveRead";
 import { makeClient, type DataClient } from "./data/client";
@@ -124,6 +125,13 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
   // What waits for the person: ONE store and ONE polling loop for the badges, Approvals, Today, Attention, the Summary and the dashboards.
   // The installed app answers with its approval list; any other deployment may answer with the `pending` object of its priorities. Both go
   // through the same reading, so a state means the same wherever it came from.
+  // What the "Set up" card on Today and Summary reads: the installed app's own answers, only where it offers them (audit TF-3).
+  const setupReads = useMemo<SetupReads>(() => ({
+    client: api,
+    egress: desk?.context && features?.context ? () => desk.context!.egress() : undefined,
+    agents: desk && features?.agents ? () => desk.agents() : undefined,
+    folders: desk?.folders && features?.folders ? () => desk.folders!() : undefined,
+  }), [api, desk, features]);
   const approvalsDesk = desk && features?.approvals ? desk : null;
   const deskStore = useMemo(() => (approvalsDesk ? new PendingStore(async () => fromListing(await approvalsDesk.approvals()), { source: "desktop" }) : null), [approvalsDesk]);
   const hostedStore = useMemo(() => (!desk || features === null || features?.approvals === false || (unreachable && !features)) && !approvalsDesk && ready && api.getPriorities
@@ -229,13 +237,13 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
         ? <Applications desktop={desk} item={deskItem} open={(i) => setSection("applications", i ?? undefined)} toApprovals={() => setSection("approvals")} /> : notHere;
       case "context": return desk?.context && features?.context
         ? <Context api={desk.context} client={api} item={deskItem} open={(i) => setSection("context", i ?? undefined)} toModels={() => setSection("settings", "models")} /> : notHere;
-      case "today": return <Today client={api} go={setSection} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
+      case "today": return <Today client={api} go={setSection} setup={setupReads} onCount={setTodayCount} focusItem={focusItem} onFocused={() => { setFocusItem(null); if (parseHash(window.location.hash)?.item) window.history.replaceState(null, "", formatHash({ section: "today" })); }} />;
       case "dashboards":
         return <Dashboards client={api} go={setSection} ask={askSidekick} initial={dashItem}
           onContext={(ref, project) => { setDashRef(ref); setDashProject(project); }} />;
       case "overview":
         return overview.data
-          ? <Overview data={overview.data} failed={overview.failed} readAt={overview.at} retry={() => void overview.reload()} go={setSection} />
+          ? <Overview data={overview.data} failed={overview.failed} readAt={overview.at} retry={() => void overview.reload()} go={setSection} setup={setupReads} />
           : <section className="content">{overview.failed ? <CouldNotLoad what="the Summary" error={overview.error} onRetry={() => { void overview.reload(); void store?.refresh(); }} /> : <div className="placeholder" role="status">Loading…</div>}</section>;
       case "missions": return <Missions client={api} go={setSection} ask={(t) => askSidekick(t, false)} />;
       case "inspection": return <Inspection client={api} go={setSection} ask={(t) => askSidekick(t, false)} />;

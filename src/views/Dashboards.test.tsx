@@ -79,10 +79,10 @@ describe("Dashboards", () => {
     const rev = within(list).getByRole("heading", { name: "Revenue and sales" }).closest("li") as HTMLElement;
     expect(within(rev).getByText("In this app:")).toBeTruthy();
     expect(within(rev).getByText(/cannot connect to it in this version/)).toBeTruthy();
-    fireEvent.click(within(rev).getByRole("button", { name: "Open Apps to connect Twenty CRM" }));
+    fireEvent.click(within(rev).getByRole("button", { name: "Open Connections › Apps to connect Twenty CRM" }));
     expect(go).toHaveBeenCalledWith("apps");
     const kn = within(list).getByRole("heading", { name: "Knowledge and data quality" }).closest("li") as HTMLElement;
-    fireEvent.click(within(kn).getByRole("button", { name: "Open Sources" }));
+    fireEvent.click(within(kn).getByRole("button", { name: "Open Connections › Data sources" }));
     expect(go).toHaveBeenCalledWith("sources");
     expect(list.textContent).not.toMatch(/AGENTIC_OS|dashboards\.yaml|POST \/api|MISSION_PLANE/);
   });

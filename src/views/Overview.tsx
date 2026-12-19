@@ -6,6 +6,7 @@ import { lastRead } from "../data/when";
 import { destinationOfItem, openAt, type Go } from "../data/destinations";
 import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
+import { SetupChecklist, type SetupReads } from "../components/SetupChecklist";
 
 const WF_TONE: Record<WorkflowState, "run" | "mut"> = { active: "run", scheduled: "run", paused: "mut" };
 const SRC_TONE: Record<SourceHealthState, Health> = { healthy: "ok", degraded: "warn", stale: "warn", error: "bad" };
@@ -51,11 +52,18 @@ function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: 
   );
 }
 
-export function Overview({ data, failed = false, readAt = null, retry, go }: { data: ProjectOverview; failed?: boolean; readAt?: number | null; retry?: () => void; go: Go }) {
+// An empty line says what to do about it and leads there (audit TF-1).
+function Empty({ text, link, onClick, block = false }: { text: string; link: string; onClick: () => void; block?: boolean }) {
+  const body = <>{text}. <button type="button" className="linklike" onClick={onClick}>{link}</button></>;
+  return block ? <div className="s">{body}</div> : <span className="s">{body}</span>;
+}
+
+export function Overview({ data, failed = false, readAt = null, retry, go, setup }: { data: ProjectOverview; failed?: boolean; readAt?: number | null; retry?: () => void; go: Go; setup?: SetupReads }) {
   return (
     <section className="content">
       <div><div className="eyebrow">{data.project.name} · {failed ? `may be out of date, ${lastRead(readAt)}` : "live"}</div>
         <h1 className="h">What's happening across the whole Project</h1></div>
+      {setup && <SetupChecklist reads={setup} go={go} where="summary" />}
 
       <div className="grid2">
         <NeedsYou data={data} failed={failed} retry={retry} go={go} />
@@ -104,7 +112,7 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
         <div className="hd"><span className="eyebrow">Connected apps</span><button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => go("apps")}>Manage</button></div>
         <div className="bd">
           <div className="row" style={{ flexWrap: "wrap" }}>
-            {data.apps.length === 0 ? <span className="s">No app is connected yet.</span> : null}
+            {data.apps.length === 0 ? <Empty text="No app is connected yet" link="Connect an app" onClick={() => go("apps")} /> : null}
             {data.apps.map((a) => (
               <Pill key={a.provider} tone={a.health}>{a.display_name}{a.health === "mut" ? " · not connected" : ""}</Pill>
             ))}
@@ -115,7 +123,7 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
       <div className="card">
         <div className="hd"><span className="eyebrow">Context sources</span><button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => go("sources")}>Manage</button></div>
         <div className="bd">
-          {data.sources.length === 0 ? <div className="s">Nothing is connected for context yet.</div> : null}
+          {data.sources.length === 0 ? <Empty block text="Nothing is connected for context yet" link="Add a data source" onClick={() => go("sources")} /> : null}
           {data.sources.map((s) => (
             <div className="row" key={s.source_id}>
               <div className="grow"><div className="t">{s.name}</div><div className="s">{s.location}</div></div>
@@ -131,17 +139,17 @@ export function Overview({ data, failed = false, readAt = null, retry, go }: { d
           <div className="stackgrid">
             <div>
               <div className="eyebrow">Apps</div>
-              {data.runtime.apps.length === 0 ? <div className="s">None connected yet</div> : null}
+              {data.runtime.apps.length === 0 ? <Empty block text="None connected yet" link="Connect an app" onClick={() => go("apps")} /> : null}
               {data.runtime.apps.map((a) => <div className="row" key={a.name}><span className="grow t">{a.name}</span><Pill tone={a.state}>{a.state === "ok" ? "Connected" : a.state === "warn" ? "Attention" : "—"}</Pill></div>)}
             </div>
             <div>
               <div className="eyebrow">Context</div>
-              {data.runtime.sources.length === 0 ? <div className="s">None connected yet</div> : null}
+              {data.runtime.sources.length === 0 ? <Empty block text="None connected yet" link="Add a data source" onClick={() => go("sources")} /> : null}
               {data.runtime.sources.map((s) => <div className="row" key={s.name}><span className="grow t">{s.name}</span><Pill tone={s.state}>{s.state === "ok" ? "Ready" : "Stale"}</Pill></div>)}
             </div>
             <div>
               <div className="eyebrow">Models</div>
-              {data.runtime.models.length === 0 ? <div className="s">No model is set up yet</div> : null}
+              {data.runtime.models.length === 0 ? <Empty block text="No model is set up yet" link="Set up a model" onClick={() => go("settings", "models")} /> : null}
               {data.runtime.models.map((m) => <div className="row" key={m.name}><span className="grow t">{m.name}</span><Pill tone={m.state}>{m.role === "primary" ? "Primary" : "Fallback"}</Pill></div>)}
             </div>
             <div>

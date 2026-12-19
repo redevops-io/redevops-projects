@@ -185,6 +185,9 @@ ol.steps li{margin:4px 0}
 .statusline{font-size:13.5px;font-weight:600} .statusline.failed{color:var(--bad)} .statusline.waiting{color:var(--run)} .statusline.verified{color:var(--ok)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
+/* a link inside a sentence (an empty line that leads to where it is fixed) */
+.linklike{background:none;border:0;padding:0;color:var(--accent-ink);text-decoration:underline;font:inherit;cursor:pointer}
+.linklike:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .snooze{display:flex;align-items:center;gap:6px} .snooze select{background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px}
 .tech{margin-top:14px;font-size:13px} .tech summary{cursor:pointer;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){.trow{transition:background .12s}}
