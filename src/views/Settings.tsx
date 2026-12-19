@@ -65,9 +65,13 @@ function NotificationSettings({ client, onChanged }: { client: DataClient; onCha
 
 // desktop: the installed app's own routes, given only where it answers for its agents; Authority then shows the real agent grants.
 // local: the installed app, given only where it answers Members, Security and Retention itself (there the person at the app is its operator).
+// tab: the tab a link opens (`#/settings/models`), by its name in lower case; anything else opens General.
 export function Settings(props: { client: DataClient; go: (s: Section) => void; onPrefsChanged?: () => void; models?: ContextApi | null;
-  desktop?: DesktopApi | null; local?: DesktopApi | null }) {
-  const [tab, setTab] = useState<Tab>("General");
+  desktop?: DesktopApi | null; local?: DesktopApi | null; tab?: string | null; onTab?: (tab: string) => void }) {
+  const linked = (t?: string | null): Tab => TABS.find((x) => x.toLowerCase() === (t ?? "").toLowerCase()) ?? "General";
+  const [tab, setTabState] = useState<Tab>(linked(props.tab));
+  useEffect(() => { if (props.tab) setTabState(linked(props.tab)); }, [props.tab]);
+  const setTab = (t: Tab) => { setTabState(t); props.onTab?.(t.toLowerCase()); };
   // In the installed app the model that answers Sidekick is the person's own choice: shown and changed here as well
   const ownModels = !!props.models;
   const authority = props.desktop?.authority ? props.desktop : null;
@@ -117,7 +121,7 @@ export function Settings(props: { client: DataClient; go: (s: Section) => void; 
           {tab === "Notifications" && <NotificationSettings client={props.client} onChanged={props.onPrefsChanged} />}
 
           {ownModels && tab === "Models" && (
-            <div className="row"><div className="grow s">Which model answers Sidekick and what may be sent to it. The same as Your context, Where your words may go.</div></div>
+            <div className="row"><div className="grow s">Which model answers Sidekick and your apps, and what may be sent to it. This is the one place where models are chosen, keys entered, tested and revoked.</div></div>
           )}
 
           {tab === "Authority" && authority && <SettingsAuthority desktop={authority} onAgents={() => props.go("agents")} />}

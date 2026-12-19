@@ -6,7 +6,7 @@ import { KIND_GROUPS, scopeWords, type Conflict, type ContextApi, type ContextEn
 import { ContextApplied } from "./ContextApplied";
 import { ContextForm } from "./ContextForm";
 import { ContextPack } from "./ContextPack";
-import { ContextDanger, ContextEndpoints, ContextPlaces } from "./ContextPlaces";
+import { ContextDanger, ContextEgressSummary, ContextPlaces } from "./ContextPlaces";
 import { ContextRules } from "./ContextRules";
 import { SOURCE_WORDS, entryWords, keyDecl, type Env } from "./ContextShared";
 
@@ -29,7 +29,8 @@ const PROBLEM_WORDS: Record<string, string> = {
   unreadable: "Your saved context cannot be read, so Sidekick is not using any of it.",
 };
 
-export function Context({ api, client, item, open }: { api: ContextApi; client: DataClient; item: string | null; open: (item: string | null) => void }) {
+// `toModels`: open Settings › Models, the one place where the model is chosen (this screen only says what leaves the computer)
+export function Context({ api, client, item, open, toModels }: { api: ContextApi; client: DataClient; item: string | null; open: (item: string | null) => void; toModels?: () => void }) {
   const [state, setState] = useState<ContextState | null>(null);
   const [decl, setDecl] = useState<Declarations | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export function Context({ api, client, item, open }: { api: ContextApi; client: 
         {here === "used" && <ContextApplied env={env} />}
         {here === "pack" && <ContextPack env={env} toList={() => setTab("know")} />}
         {here === "places" && <ContextPlaces api={api} client={client} knowledge={state.knowledge} />}
-        {here === "egress" && <ContextEndpoints api={api} />}
+        {here === "egress" && <ContextEgressSummary api={api} toModels={toModels} />}
         {here === "danger" && <ContextDanger env={env} />}
       </div>
     </section>
