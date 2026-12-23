@@ -193,4 +193,24 @@ describe("makeWorkflowTemplatesApi", () => {
     const calls = f.mock.calls as unknown as [string, RequestInit][];
     expect(calls.map(([u, i]) => [u, i.method ?? "GET"])).toEqual([["http://x/api/workflows/runs/wr_1", "GET"], ["http://x/api/workflows/runs/wr_1/refresh", "POST"]]);
   });
+
+  it("gives up a screen's read that never answers after 15 s, like every other read, and a record's read after 30 s", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = vi.fn((_u: string, init?: RequestInit) => new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      }));
+      const api = makeWorkflowTemplatesApi("http://x", hang as unknown as typeof fetch);
+      const settled = (p: Promise<unknown>) => { const s = { done: false, e: undefined as unknown }; p.catch((e) => { s.e = e; }).finally(() => { s.done = true; }); return s; };
+      const list = settled(api.templates()), runs = settled(api.runs()), one = settled(api.run("wr_1")), cands = settled(api.candidates("t", false));
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect([list.done, runs.done, one.done, cands.done]).toEqual([false, false, false, false]);
+      await vi.advanceTimersByTimeAsync(2);
+      expect([list.done, runs.done, one.done, cands.done]).toEqual([true, true, true, false]);
+      expect((list.e as WorkflowError).code).toBe("timeout");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(cands.done).toBe(true);
+      expect((cands.e as WorkflowError).code).toBe("timeout");
+    } finally { vi.useRealTimers(); }
+  });
 });

@@ -55,14 +55,17 @@ export interface WorkflowTemplatesApi {
 }
 
 const enc = encodeURIComponent;
-const READ_LIMIT_MS = 30_000;
+// A screen's read gives up after 15 s, body included, like every other read of the app (client.ts REQUEST_TIMEOUT_MS): the templates and the
+// runs. A record's candidates are read from the business apps themselves and may take longer, so that read alone waits 30 s.
+const READ_LIMIT_MS = 15_000;
+const APPS_READ_LIMIT_MS = 30_000;
 
 export function makeWorkflowTemplatesApi(base: string, doFetch: typeof fetch = (...a) => fetch(...a)): WorkflowTemplatesApi {
   const root = base.replace(/\/$/, "");
-  async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  async function call<T>(method: "GET" | "POST", path: string, body?: unknown, limitMs = READ_LIMIT_MS): Promise<T> {
     let r: Response;
     const ctl = method === "GET" ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), READ_LIMIT_MS) : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), limitMs) : null;
     try {
       r = await doFetch(`${root}${path}`, method === "GET" ? { signal: ctl!.signal, headers: { Accept: "application/json" } }
         : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
@@ -95,7 +98,7 @@ export function makeWorkflowTemplatesApi(base: string, doFetch: typeof fetch = (
       }
     },
     async candidates(templateId, sample) {
-      const d = await call<{ candidates?: Candidate[] }>("GET", `/api/workflows/templates/${enc(templateId)}/candidates${sample ? "?sample=true" : ""}`);
+      const d = await call<{ candidates?: Candidate[] }>("GET", `/api/workflows/templates/${enc(templateId)}/candidates${sample ? "?sample=true" : ""}`, undefined, APPS_READ_LIMIT_MS);
       return Array.isArray(d.candidates) ? d.candidates : [];
     },
     preview: (templateId, subjectId) => call<Preview>("POST", `/api/workflows/templates/${enc(templateId)}/preview`, { subject_id: subjectId }),
