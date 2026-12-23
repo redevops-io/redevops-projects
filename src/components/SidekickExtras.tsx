@@ -99,8 +99,10 @@ export function appStateIsOld(appState: ReplyAppState, pending: Pick<PendingSnap
 }
 
 export function AppStateNote({ appState, pending }: { appState: ReplyAppState; pending: Pick<PendingSnapshot, "loaded" | "state" | "count"> & { readAt?: number | null } }) {
-  // the same clock as the app's own sentence ("From this app, at 10:00:00 UTC"): two clocks in one answer would be two statements
-  const at = typeof appState.read_at === "number" ? new Date(appState.read_at * 1000).toISOString().slice(11, 19) + " UTC" : "";
+  // the same clock as the app's own sentence ("From this app, at 14:55:57 CET"): two clocks in one answer would be two statements. The app
+  // sends the label its sentence used (`read_at_words`); an older app does not, and its sentence is in UTC
+  const label = typeof appState.read_at_words === "string" ? appState.read_at_words.trim() : "";
+  const at = label || (typeof appState.read_at === "number" ? new Date(appState.read_at * 1000).toISOString().slice(11, 19) + " UTC" : "");
   const old = appStateIsOld(appState, pending);
   if (!at && !old) return null;
   return <p className={`sk-asof${old ? " sk-old" : ""}`} role="note" data-testid="app-state-note">{at ? `What the app says about approvals was read at ${at}.` : ""}{old ? " It is out of date: ask again." : ""}</p>;

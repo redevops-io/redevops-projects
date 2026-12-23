@@ -215,7 +215,9 @@ export interface ReplyProvenance {
   label: string; checked?: string[]; not_checked?: string[];
 }
 /** What the app itself said about approvals in a reply (agentic-os: agentic_os/projects/app_state.py): the same reader as the Approvals badge, read when the reply was made. */
-export interface ReplyAppState { state: string; authoritative: boolean; count: number | null; dismissals: number | null; reason?: string; read_at?: number; sentence?: string }
+export interface ReplyAppState { state: string; authoritative: boolean; count: number | null; dismissals: number | null; reason?: string; read_at?: number;
+  /** the time label the app's sentence used, on the person's own clock ("14:55:57 CET"); older apps do not send it */
+  read_at_words?: string; sentence?: string }
 export interface SidekickReply {
   text: string;
   provenance?: ReplyProvenance;

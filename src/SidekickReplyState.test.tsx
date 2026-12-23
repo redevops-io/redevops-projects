@@ -44,8 +44,16 @@ describe("the app's sentence says when it was read, and is marked old only by a 
     expect(appStateIsOld(said, current as never)).toBe(old);
   });
 
-  it("the note uses the clock of the app's own sentence (UTC)", () => {
+  it("the note uses the clock of the app's own sentence: the label the app sent", () => {
+    render(<AppStateNote appState={appState({ read_at_words: "14:55:57 CET", sentence: "From this app, at 14:55:57 CET: nothing is waiting for you in Approvals." })} pending={now() as never} />);
+    expect(screen.getByTestId("app-state-note").textContent).toBe("What the app says about approvals was read at 14:55:57 CET.");
+  });
+
+  it("an older app sends no label: the note says UTC, as its sentence does", () => {
     render(<AppStateNote appState={appState()} pending={now() as never} />);
+    expect(screen.getByTestId("app-state-note").textContent).toBe("What the app says about approvals was read at 00:00:00 UTC.");
+    cleanup();
+    render(<AppStateNote appState={appState({ read_at_words: "  " })} pending={now() as never} />);
     expect(screen.getByTestId("app-state-note").textContent).toBe("What the app says about approvals was read at 00:00:00 UTC.");
   });
 
