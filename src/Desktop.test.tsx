@@ -115,9 +115,27 @@ describe("the installed app's screens", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /apps.install/ }));
     fireEvent.click(connect);
     await waitFor(() => expect(desktop.connect).toHaveBeenCalledWith("Notes agent", ["apps.install"], 30, "generic"));
-    expect(await screen.findByText(/Connected: N/)).toBeTruthy();
+    expect(await screen.findByText(/Added: N/)).toBeTruthy();
     expect(document.body.textContent).toContain("agent-9.token");
     expect(document.body.textContent).not.toMatch(/rla_/);
+    expect(document.body.textContent).toMatch(/shown as connected once its client reaches the app/);
+  });
+
+  it("BB-4: a build that keeps the token in a file says the settings name that file, never that the token is shown once", async () => {
+    const setup = [{ client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, where: "Claude Desktop config.",
+      text: JSON.stringify({ mcpServers: { rails: { command: "/usr/bin/rails-mcp", args: [], env: { RAILS_TOKEN_FILE: "/home/u/agents/tokens/agent-9.token" } } } }) }];
+    const connect = vi.fn(async () => ({ agent: { id: "agent-9", name: "N", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "claude-desktop", active: true },
+      token_file: "/home/u/agents/tokens/agent-9.token", expires_in_days: 30, mcp_server: setup[0], setup, setup_notes: [] }));
+    await show(fake({ connect }), "#/agents");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "N" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /projects.read/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByRole("group", { name: "Settings for each MCP client" });
+    const words = document.body.textContent!;
+    expect(words).toMatch(/They name the file that holds this agent's token; the token itself is not shown here/);
+    expect(words).toMatch(/press Reconnect on this agent/);
+    expect(words).toContain("Token file: /home/u/agents/tokens/agent-9.token");
+    expect(words).not.toMatch(/shown only this once|keeps only a\s+fingerprint/);
   });
 
   it("says what an agent connected from the app's window may do, the same as that window says, and that no agent approves", async () => {

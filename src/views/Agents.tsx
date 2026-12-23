@@ -161,18 +161,26 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
       <div><div className="eyebrow">Each agent has its own permissions, for a limited time</div><h1 className="h">Connected agents</h1></div>
       {error && <div className="card" role="alert"><div className="bd"><p>{error}</p></div></div>}
       {made && made.setup && made.setup.length > 0 && (
-        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
-          <p>Copy the settings for your agent's app now. They hold this agent's token, which is shown only this once: the app keeps only a
-            fingerprint of it, and this page forgets it when you leave. If it is lost, revoke this agent and connect it again.</p>
+        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Added: {shown(made.agent)}</h2></div><div className="bd">
+          {made.token_shown_once ? (
+            // the Mac App Store build: no other app may read this app's files, so the token is in the settings, this once
+            <p>Copy the settings for your agent's app now. They hold this agent's token, which is shown only this once: the app keeps only a
+              fingerprint of it, and this page forgets it when you leave. If it is lost, revoke this agent and connect it again.</p>
+          ) : (
+            // every other build: the token is in a file only your user account can read, and the settings name that file
+            <p>Copy the settings for your agent's app. They name the file that holds this agent's token; the token itself is not shown here.
+              Keep that file: if it is removed, press Reconnect on this agent to write a new token to the same file.</p>
+          )}
           <ClientSetups setups={made.setup} notes={made.setup_notes} />
-          <p className="s">Its permissions end in {made.expires_in_days} days.</p>
+          {!made.token_shown_once && made.token_file && <p className="s">Token file: <code>{made.token_file}</code>.</p>}
+          <p className="s">It is shown as connected once its client reaches the app. Its permissions end in {made.expires_in_days} days.</p>
         </div></div>
       )}
       {made && !(made.setup && made.setup.length > 0) && (
-        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Connected: {shown(made.agent)}</h2></div><div className="bd">
+        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Added: {shown(made.agent)}</h2></div><div className="bd">
           <p>Add this server to the agent's settings. It names the file that holds the token; the token itself is not shown.</p>
           <pre className="technical" tabIndex={0}>{JSON.stringify({ mcpServers: { rails: made.mcp_server } }, null, 2)}</pre>
-          <p className="s">Token file: <code>{made.token_file}</code>. Its permissions end in {made.expires_in_days} days.</p>
+          <p className="s">Token file: <code>{made.token_file}</code>. It is shown as connected once its client reaches the app. Its permissions end in {made.expires_in_days} days.</p>
         </div></div>
       )}
       {reconnected && (
