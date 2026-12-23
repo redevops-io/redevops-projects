@@ -12,7 +12,9 @@ import { deployment } from "../data/deployment";
 // itself answers, never from a click here: the model that answers questions (GET /api/model-egress), a verified app connection
 // (the apps list and /api/apps/connect-info), an active AI agent (GET /api/local-agents), a workflow run, and an allowed folder or a
 // data source. A step the app could not answer for is "Not known", not ticked. The card is the same in both editions; only the
-// folder step says where a folder is allowed (the Mac App Store build allows it in the app's own window).
+// folder step says where a folder is allowed (the Mac App Store build allows it in the app's own window). The workflow step is optional
+// (a template needs two connected business apps): it is shown and labelled so, but not counted in "N of M left", and the card is gone
+// once every other step is done.
 
 export interface SetupReads {
   client: DataClient;
@@ -48,7 +50,7 @@ export async function readSetup(r: SetupReads): Promise<SetupState> {
   return { model, apps: any(apps, business), agent, workflow, folder: any(folders, sources) };
 }
 
-interface Step { key: keyof SetupState; title: string; how: string; link: string; go: () => void; recheck?: string }
+interface Step { key: keyof SetupState; title: string; how: string; link: string; go: () => void; recheck?: string; optional?: boolean }
 
 export function SetupChecklist({ reads, go, where }: { reads: SetupReads; go: (s: Section, item?: string) => void; where: "today" | "summary" }) {
   const [state, setState] = useState<SetupState | null>(null);
@@ -67,20 +69,21 @@ export function SetupChecklist({ reads, go, where }: { reads: SetupReads; go: (s
     { key: "agent", title: "Connect an AI agent", how: "Claude, Cursor or another MCP client, with only the permissions you grant.",
       link: "Connections › Agents", go: () => go("agents") },
     { key: "workflow", title: "Run a workflow template", how: "Start one of the ready-made workflows and follow it here.",
-      link: "Automations › Workflows", go: () => go("workflows") },
+      link: "Automations › Workflows", go: () => go("workflows"), optional: true },
     { key: "folder", title: "Allow a folder",
       how: appIdentity.store ? `Allow it in the ${name} window, under Folders, then add it as a data source.` : "Add a folder of your documents as a data source.",
       link: "Connections › Data sources", go: () => go("sources") },
   ];
-  if (steps.every((s) => state[s.key] === true)) return null;
-  const left = steps.filter((s) => state[s.key] !== true).length;
+  const counted = steps.filter((s) => !s.optional);
+  if (counted.every((s) => state[s.key] === true)) return null;
+  const left = counted.filter((s) => state[s.key] !== true).length;
   const hide = () => { try { localStorage.setItem(HIDE_KEY, "1"); } catch { /* storage may be unavailable */ } setHidden(true); };
 
   return (
     <div className="card setup-checklist" data-testid={`setup-checklist-${where}`}>
       <div className="hd">
         <h2 className="eyebrow">Set up {name}</h2>
-        <span className="s" style={{ marginLeft: 8 }}>{left} of {steps.length} left</span>
+        <span className="s" style={{ marginLeft: 8 }}>{left} of {counted.length} left</span>
         <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => void load()}>Look again</button>
         <button className="btn sm" onClick={hide}>Hide</button>
       </div>
@@ -90,7 +93,7 @@ export function SetupChecklist({ reads, go, where }: { reads: SetupReads; go: (s
           return (
             <li className="row" key={s.key} data-step={s.key} data-done={d === true ? "yes" : d === false ? "no" : "unknown"}>
               <span className="grow">
-                <span className="t">{i + 1}. {s.title}</span>
+                <span className="t">{i + 1}. {s.title}{s.optional ? " (optional)" : ""}</span>
                 <span className="s"> {s.how}</span>
               </span>
               {d === true ? <Pill tone="ok">Done</Pill> : d === null ? <Pill tone="mut">Not known</Pill> : null}

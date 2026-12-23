@@ -70,7 +70,8 @@ describe("Set up card", () => {
     expect(within(card).getByRole("heading", { name: "Set up rAIls Apps" })).toBeTruthy();
     const steps = [...card.querySelectorAll("li")].map((li) => [li.getAttribute("data-step"), li.getAttribute("data-done")]);
     expect(steps).toEqual([["model", "no"], ["apps", "yes"], ["agent", "no"], ["workflow", "no"], ["folder", "no"]]);
-    expect(within(card).getByText("4 of 5 left")).toBeTruthy();
+    expect(within(card).getByText("3 of 4 left")).toBeTruthy();         // the optional workflow step is not counted
+    expect(card.querySelector('[data-step="workflow"] .t')?.textContent).toBe("4. Run a workflow template (optional)");
     fireEvent.click(within(card).getByRole("button", { name: "Choose a model: open Settings › Models" }));
     expect(go).toHaveBeenLastCalledWith("settings", "models");
     fireEvent.click(within(card).getByRole("button", { name: "Connect an AI agent: open Connections › Agents" }));
@@ -90,10 +91,10 @@ describe("Set up card", () => {
     expect(within(card).getByText(/Allow it in the rAIls Apps window, under Folders/)).toBeTruthy();
   });
 
-  it("is not shown when every step is done, on a hosted page, on a sample deployment, or once hidden", async () => {
+  it("is not shown when every step but the optional one is done, on a hosted page, on a sample deployment, or once hidden", async () => {
     setDeployment({ sample: false });
     const c = new Installed();
-    c.apps = [app("slack", "VERIFIED_READ")]; c.missions = [{ id: "m" } as MissionSummary];
+    c.apps = [app("slack", "VERIFIED_READ")];          // no workflow run: that step is optional
     const done = reads({ client: c, egress: async () => egress("ep"), agents: async () => agents(true), folders: async () => folders(["/d"]) });
     const { container } = render(<SetupChecklist reads={done} go={() => {}} where="today" />);
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });

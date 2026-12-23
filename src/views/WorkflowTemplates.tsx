@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pill } from "../components/Pill";
 import type { Section } from "../components/Rail";
+import { appIdentity } from "../data/appIdentity";
 import {
   RUN_WORDS, STAGE_WORDS, safeUrl, WorkflowError,
   type Candidate, type Preview, type Run, type WorkflowTemplate, type WorkflowTemplatesApi,
@@ -12,6 +13,7 @@ import {
 const APP_NAMES: Record<string, string> = { twenty: "Twenty (CRM)", chatwoot: "Chatwoot (support)", erpnext: "ERPNext", lago: "Lago (billing)", listmonk: "Listmonk (lists)" };
 const appName = (a: string) => APP_NAMES[a] ?? a;
 const MODEL_WORDS = { none: "No model is used: the text is written from your context", optional: "A model is optional", required: "Needs a model" };
+const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "");
 const FINAL = new Set(["completed", "completed_with_problems", "stopped", "needs_attention", "duplicate", "cancelled"]);
 
 function words(e: unknown): string {
@@ -21,6 +23,16 @@ function words(e: unknown): string {
 function text(v: unknown): string {
   if (v === null || v === undefined) return "";
   return typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v);
+}
+
+// next to the disabled buttons: what to connect, and that a sample run then uses only the sample records in those apps (it never runs without them)
+function notReadyWords(t: WorkflowTemplate): string {
+  const apps = t.missing.length ? t.missing : t.needs.filter((n) => n.required && !n.connected).map((n) => n.app);
+  const hint = typeof t.sample_hint === "string" && t.sample_hint.trim() ? t.sample_hint.trim() : "records whose address is under an example domain";
+  const where = apps.length > 1 ? "those apps" : "that app";
+  return apps.length
+    ? `Connect ${listed(apps.map(appName))} to run this. "Run with sample data" then runs only on the sample records in ${where}: ${hint}.`
+    : `Connect the apps this needs. "Run with sample data" then runs only on the sample records in them: ${hint}.`;
 }
 
 function Link({ url, children }: { url?: string; children: React.ReactNode }) {
@@ -192,10 +204,11 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
         <div className="eyebrow">Ready to run across your applications</div>
         <h2 className="h" style={{ fontSize: 20 }}>Workflow templates</h2>
         <div className="s">Each change a run proposes waits on the Approvals screen, is done once, and is read back from the application.</div>
-        <div className="s" data-tenant-note>On a hosted deployment, workflows serve that deployment's own tenant and its people only.</div>
+        {appIdentity.installed ? null : <div className="s" data-tenant-note>On a hosted deployment, workflows serve that deployment's own tenant and its people only.</div>}
       </div>
       {error ? <div className="s" role="alert">{error}</div> : null}
-      {templates.map((t) => {
+      {/* the installed app is one person: a template that needs a second approver is not offered there at all */}
+      {templates.filter((t) => !(appIdentity.installed && t.availability === "team_only")).map((t) => {
         const isOpen = open?.id === t.id;
         const teamOnly = t.availability === "team_only";
         return (
@@ -225,10 +238,11 @@ export function WorkflowTemplates({ api, go }: { api: WorkflowTemplatesApi; go: 
                   onLaunched={(r) => { setOpen(null); setRuns((xs) => [r, ...xs.filter((x) => x.run_id !== r.run_id)]); }}
                   onClose={() => setOpen(null)} />
               ) : open ? null : (
-                <div className="row">
-                  <button className="btn sm" disabled={!t.ready} onClick={() => setOpen({ id: t.id, sample: true })}>Run with sample data</button>
-                  <button className="btn sm pri" disabled={!t.ready} onClick={() => setOpen({ id: t.id, sample: false })}>Run</button>
+                <div className="row" style={{ flexWrap: "wrap" }}>
+                  <button className="btn sm" disabled={!t.ready} aria-describedby={t.ready ? undefined : `not-ready-${t.id}`} onClick={() => setOpen({ id: t.id, sample: true })}>Run with sample data</button>
+                  <button className="btn sm pri" disabled={!t.ready} aria-describedby={t.ready ? undefined : `not-ready-${t.id}`} onClick={() => setOpen({ id: t.id, sample: false })}>Run</button>
                   {!t.ready ? <button className="btn sm" onClick={() => go("apps")}>Connect apps</button> : null}
+                  {!t.ready ? <span className="s" id={`not-ready-${t.id}`} data-not-ready>{notReadyWords(t)}</span> : null}
                 </div>
               )}
             </div>

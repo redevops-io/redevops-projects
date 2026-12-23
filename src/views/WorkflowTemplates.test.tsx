@@ -1,8 +1,9 @@
 import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { WorkflowTemplates } from "./WorkflowTemplates";
 import { Workflows } from "./Workflows";
 import { MockDataClient } from "../data/client";
+import { resetAppIdentity, setAppIdentity } from "../data/appIdentity";
 import { makeWorkflowTemplatesApi, WorkflowError, type Preview, type Run, type WorkflowTemplate, type WorkflowTemplatesApi } from "../data/workflowTemplates";
 
 const LEAD: WorkflowTemplate = {
@@ -48,6 +49,8 @@ function fakeApi(over: Partial<WorkflowTemplatesApi> = {}): WorkflowTemplatesApi
 }
 
 describe("WorkflowTemplates", () => {
+  afterEach(() => resetAppIdentity());
+
   it("lists each template with what it needs, and only a ready one can run", async () => {
     render(<WorkflowTemplates api={fakeApi()} go={() => {}} />);
     const lead = await screen.findByText("Lead to follow-up", { selector: ".t" });
@@ -59,7 +62,30 @@ describe("WorkflowTemplates", () => {
     expect(within(corr).getByText(/different person/)).toBeTruthy();
   });
 
-  it("on the installed app a template that needs a second approver offers no Run, and says it is for team deployments", async () => {
+  it("says beside the disabled buttons which apps to connect, and that a sample run then uses only their sample records", async () => {
+    const two: WorkflowTemplate = { ...LEAD, id: "two", title: "Two apps", ready: false, missing: ["twenty", "chatwoot"],
+      sample_hint: "leads whose address is under an example domain (example.com, .invalid)" };
+    const go = vi.fn();
+    render(<WorkflowTemplates api={fakeApi({ templates: vi.fn(async () => [two, CORRECTION, LEAD]) })} go={go} />);
+    const card = (await screen.findByText("Two apps", { selector: ".t" })).closest("[data-template-id]") as HTMLElement;
+    const why = card.querySelector("[data-not-ready]") as HTMLElement;
+    expect(why.textContent).toBe('Connect Twenty (CRM) and Chatwoot (support) to run this. "Run with sample data" then runs only on the sample records in '
+      + "those apps: leads whose address is under an example domain (example.com, .invalid).");
+    const sample = within(card).getByRole("button", { name: "Run with sample data" }) as HTMLButtonElement;
+    expect(sample.disabled).toBe(true);
+    expect(sample.getAttribute("aria-describedby")).toBe(why.id);
+    fireEvent.click(within(card).getByRole("button", { name: "Connect apps" }));
+    expect(go).toHaveBeenCalledWith("apps");
+    // no hint from the app: plain words about example domains
+    const corr = (await screen.findByText("Month-end payment correction", { selector: ".t" })).closest("[data-template-id]") as HTMLElement;
+    expect(corr.querySelector("[data-not-ready]")?.textContent).toBe('Connect ERPNext to run this. "Run with sample data" then runs only on the sample records in '
+      + "that app: records whose address is under an example domain.");
+    // a ready template has nothing to explain
+    const lead = (await screen.findByText("Lead to follow-up", { selector: ".t" })).closest("[data-template-id]") as HTMLElement;
+    expect(lead.querySelector("[data-not-ready]")).toBeNull();
+  });
+
+  it("on a hosted deployment a template that needs a second approver offers no Run, and says it is for team deployments", async () => {
     const teamOnly: WorkflowTemplate = { ...CORRECTION, ready: false, missing: [], availability: "team_only", second_approver: true,
       unavailable_title: "Needs a second approver \u2014 available on team deployments",
       unavailable_why: "Another person must approve this change, and on this app you are the only person." };
@@ -75,6 +101,16 @@ describe("WorkflowTemplates", () => {
     expect((within(lead).getByRole("button", { name: "Run" }) as HTMLButtonElement).disabled).toBe(false);
     expect(within(lead).getByRole("button", { name: "Run with sample data" })).toBeTruthy();
     expect(api.candidates).not.toHaveBeenCalled();
+  });
+
+  it("the installed app does not show a template that needs a second approver, nor the hosted deployment's tenant sentence", async () => {
+    setAppIdentity({ name: "rAIls Apps", store: true });
+    const teamOnly: WorkflowTemplate = { ...CORRECTION, ready: false, missing: [], availability: "team_only", second_approver: true };
+    const { container } = render(<WorkflowTemplates api={fakeApi({ templates: vi.fn(async () => [LEAD, teamOnly]) })} go={() => {}} />);
+    expect(await screen.findByText("Lead to follow-up", { selector: ".t" })).toBeTruthy();
+    expect(screen.queryByText("Month-end payment correction", { selector: ".t" })).toBeNull();
+    expect(screen.queryByText(/team deployments/)).toBeNull();
+    expect(container.querySelector("[data-tenant-note]")).toBeNull();
   });
 
   it("names cancelled and withdrawn stages in words, says a hosted deployment serves one tenant, and shows a connection problem", async () => {
