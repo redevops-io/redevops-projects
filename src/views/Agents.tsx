@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAutoRetry } from "../hooks/useAutoRetry";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import { usePending } from "../hooks/usePending";
-import type { AgentListing, AgentSource, ClientSetup, Connected, DesktopApi, LocalAgent } from "../data/desktop";
+import type { AgentListing, AgentSource, ClientSetup, Connected, DesktopApi, LocalAgent, Reconnected } from "../data/desktop";
 
 // The agents on this computer. This is the only place an agent can be given a permission that changes something: it is
 // given by the person, to one agent, for a limited time, and can be taken back at any moment.
@@ -11,6 +11,13 @@ const CLIENT_LABEL: Record<string, string> = { generic: "Another MCP client", "g
 const day = (s: number) => new Date(s * 1000).toLocaleDateString();
 // The app's label tells two agents whose names read the same apart (it appends the id); the name alone is only for an app that sends no label.
 const shown = (a: LocalAgent) => a.label || a.name;
+const when = (s: number) => new Date(s * 1000).toLocaleString();
+// "Connected" only on the app's evidence (`health`): a request with the agent's token since the app started. An app that predates `health`
+// sends only whether the agent is revoked.
+const STATUS: Record<string, [string, string]> = { connected: ["Connected", "ok"], not_seen: ["Not confirmed yet", "mut"],
+  needs_settings: ["Needs new settings", "warn"], needs_reconnect: ["Reconnect needed", "warn"], revoked: ["Revoked", "mut"] };
+const status = (a: LocalAgent): [string, string] =>
+  (a.health && STATUS[a.health.state]) || (a.active ? ["Connected", "ok"] : ["Revoked", "mut"]);
 
 // The documents one agent may read. Nothing is readable by an agent until the person ticks it here, and the choice is kept
 // only for this session of the app; the app's own words for a refusal are shown as sent.
@@ -104,6 +111,8 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [made, setMade] = useState<Connected | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [reconnected, setReconnected] = useState<{ name: string; result: Reconnected } | null>(null);
+  const [reconnecting, setReconnecting] = useState<string | null>(null);
 
   const [broken, setBroken] = useState<unknown>(null);
   const load = useCallback(async () => {
@@ -120,6 +129,13 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
       setMade(await desktop.connect(name, [...ticked], days, client));
       setName(""); setTicked(new Set()); await load();
     } catch (x) { setError((x as Error).message); }
+  }
+
+  async function reconnect(a: LocalAgent) {
+    if (!desktop.reconnect) return;
+    setError(null); setReconnected(null); setReconnecting(a.id);
+    try { setReconnected({ name: shown(a), result: await desktop.reconnect(a.id) }); await load(); }
+    catch (x) { setError((x as Error).message); } finally { setReconnecting(null); }
   }
 
   async function revoke(id: string) {
@@ -159,13 +175,33 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
           <p className="s">Token file: <code>{made.token_file}</code>. Its permissions end in {made.expires_in_days} days.</p>
         </div></div>
       )}
+      {reconnected && (
+        <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Reconnected: {reconnected.name}</h2></div><div className="bd">
+          <p>It has a new token, in the same file as before; the old one no longer works. It keeps its name and permissions. Settings that
+            already name that file work again once its client restarts; otherwise use these. They name the file, not the token.</p>
+          <ClientSetups setups={reconnected.result.setup} notes={reconnected.result.setup_notes} />
+          <p className="s">It is shown as connected once its client reaches the app.</p>
+        </div></div>
+      )}
       <div className="card"><div className="hd"><h2 className="eyebrow">Agents</h2></div><div className="bd">
         {listing.agents.length === 0 && <div className="placeholder">No agent is connected.</div>}
         {listing.agents.map((a) => (
           <div className="row agent-row" key={a.id}>
             <div className="grow">
-              <div className="t">{shown(a)} <span className={`pill ${a.active ? "ok" : "mut"}`}>{a.active ? "Connected" : "Revoked"}</span></div>
-              <div className="s">{CLIENT_LABEL[a.client] ?? a.client} · connected {day(a.created_at)}</div>
+              <div className="t">{shown(a)} <span className={`pill ${status(a)[1]}`}>{status(a)[0]}</span></div>
+              <div className="s">{CLIENT_LABEL[a.client] ?? a.client} · connected {day(a.created_at)}
+                {a.health?.last_seen_at ? ` · last reached the app ${when(a.health.last_seen_at)}` : ""}</div>
+              {a.active && a.health && a.health.state !== "connected" && <p className="s agent-health">{a.health.detail}</p>}
+              {a.active && a.health?.state === "needs_reconnect" && desktop.reconnect && (
+                <button type="button" className="btn sm pri" disabled={reconnecting === a.id} onClick={() => void reconnect(a)}
+                  aria-label={`Reconnect ${shown(a)}`}>Reconnect</button>
+              )}
+              {a.active && a.health?.state === "needs_settings" && a.health.setup && a.health.setup.length > 0 && (
+                <div className="agent-new-settings" aria-label={`New settings for ${shown(a)}`} role="group">
+                  <h3 className="eyebrow">New settings for {shown(a)}</h3>
+                  <ClientSetups setups={a.health.setup} notes={a.health.setup_notes} />
+                </div>
+              )}
               <ul className="grants">{a.grants.map((g) => <li key={g}><code>{g}</code> <span className="s">{meaning.get(g) ?? ""}</span></li>)}</ul>
               {a.active && <AgentSources desktop={desktop} agent={a.id} />}
             </div>

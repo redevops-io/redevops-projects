@@ -317,6 +317,50 @@ describe("the installed app's screens", () => {
     expect(screen.getByRole("button", { name: "Revoke Solo" })).toBeTruthy();
   });
 
+  describe("an agent's connection, from the app's evidence (release audit SNAP-M1)", () => {
+    const base: LocalAgent = { id: "agent-7", name: "qa-agent-0111", grants: ["projects.read"], created_at: 1, last_used_at: 5, revoked_at: null, client: "claude-desktop", active: true };
+    const with_ = (a: LocalAgent) => async () => ({ agents: [a], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] });
+    const settings = JSON.stringify({ mcpServers: { rails: { command: "/snap/railsapps/current/usr/bin/rails-mcp", args: [], env: { RAILS_TOKEN_FILE: "/home/u/snap/railsapps/current/x/tokens/agent-7.token" } } } }, null, 2);
+
+    it("says Connected only when the app has seen the agent since it started", async () => {
+      await show(fake({ agents: with_({ ...base, health: { state: "connected", detail: "It reached the app since the app started.", last_seen_at: 5 } }) }), "#/agents");
+      expect(await screen.findByText("Connected")).toBeTruthy();
+      cleanup();
+      await show(fake({ agents: with_({ ...base, health: { state: "not_seen", detail: "Its settings lead to this app, but it has not reached the app since the app started, so the connection is not confirmed yet." } }) }), "#/agents");
+      expect(await screen.findByText("Not confirmed yet")).toBeTruthy();
+      expect(screen.queryByText("Connected")).toBeNull();
+      expect(screen.getByText(/connection is not confirmed yet/)).toBeTruthy();
+    });
+
+    it("an agent whose settings point to an earlier version's folder is shown the new settings, with no token in them", async () => {
+      const health = { state: "needs_settings" as const, action: "copy_settings" as const, detail: "Its client was given settings that point to the folder of revision 10 of this snap (an earlier version of the app), which this version does not use, so the client says the app is not running. Copy the new settings below into the client and restart it.",
+        setup: [{ client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, where: "Claude Desktop: Settings, Developer, Edit Config.", text: settings }] };
+      await show(fake({ agents: with_({ ...base, health }) }), "#/agents");
+      expect(await screen.findByText("Needs new settings")).toBeTruthy();
+      expect(screen.queryByText("Connected")).toBeNull();
+      expect(screen.getByText(/revision 10 of this snap/)).toBeTruthy();
+      const box = screen.getByRole("group", { name: "New settings for qa-agent-0111" });
+      expect(box.textContent).toContain("/snap/railsapps/current/usr/bin/rails-mcp");
+      expect(within(box).getByRole("button", { name: "Copy the settings for Claude Desktop" })).toBeTruthy();
+    });
+
+    it("an agent whose token file is gone is offered Reconnect, which shows the settings that name the same file", async () => {
+      const reconnect = vi.fn(async () => ({ agent: base, reissued: true, token_file: "/home/u/agents/tokens/agent-7.token", health: { state: "not_seen" as const, detail: "" },
+        setup: [{ client: "claude-desktop", title: "Claude Desktop", kind: "json" as const, where: "Claude Desktop config.", text: settings }] }));
+      await show(fake({ reconnect, agents: with_({ ...base, health: { state: "needs_reconnect", action: "reconnect", detail: "Its token file is missing, so its client cannot sign in to the app." } }) }), "#/agents");
+      expect(await screen.findByText("Reconnect needed")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect qa-agent-0111" }));
+      await waitFor(() => expect(reconnect).toHaveBeenCalledWith("agent-7"));
+      expect(await screen.findByText("Reconnected: qa-agent-0111")).toBeTruthy();
+      expect(screen.getByText(/in the same file as before; the old one no longer works/)).toBeTruthy();
+      cleanup();
+      // a client made for an app that cannot reconnect offers no button; the app's sentence still says what is wrong
+      await show(fake({ agents: with_({ ...base, health: { state: "needs_reconnect", action: "reconnect", detail: "Its token file is missing." } }) }), "#/agents");
+      expect(await screen.findByText("Its token file is missing.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Reconnect qa-agent-0111" })).toBeNull();
+    });
+  });
+
   it("an app that sends no label is shown the agent's name", async () => {
     const old: LocalAgent = { id: "agent-2", name: "Notes agent", grants: [], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true };
     await show(fake({ agents: async () => ({ agents: [old], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
