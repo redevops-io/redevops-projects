@@ -759,6 +759,33 @@ describe("where your words may go, in an app that keeps the key itself", () => {
     expect(screen.queryByText(/cannot keep a key itself here/)).toBeNull();
   });
 
+  it("a closed key store on an installed Mac says why and what to do, and offers no variable field that cannot work there", async () => {
+    const credentials = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.",
+      remedy: "To keep a key: quit the app and open it again.", env_keys: false,
+      env_words: "An app opened from Finder, the Dock or the App Store does not receive variables set in a shell, so a key cannot be named that way here." };
+    const w = world({ egress: { ...EGRESS(), credentials } });
+    await openModels(w);
+    expect(await screen.findByText("Keys cannot be kept right now.")).toBeTruthy();
+    expect(screen.getByText(/credential store is not open/)).toBeTruthy();
+    expect(screen.getByText("To keep a key: quit the app and open it again.")).toBeTruthy();
+    expect(screen.getByText(/does not receive variables set in a shell/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Environment variable that holds the key/)).toBeNull();
+    expect(screen.queryByLabelText(/^API key/)).toBeNull();
+    expect(screen.queryByText(/a key is read from an environment variable you name/)).toBeNull();
+  });
+
+  it("a closed key store where a named variable can reach the app keeps the field and says where to set it", async () => {
+    const credentials = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.",
+      remedy: "To keep a key: quit the app and open it again, and unlock your desktop's keyring if it asks.", env_keys: true,
+      env_words: "The variable must be set where the app is started." };
+    const w = world({ egress: { ...EGRESS(), credentials } });
+    await openModels(w);
+    expect(await screen.findByText("Keys cannot be kept right now.")).toBeTruthy();
+    expect(screen.getByText(/unlock your desktop's keyring/)).toBeTruthy();
+    expect(screen.getByText(/Meanwhile, a key can be read from an environment variable you name\. The variable must be set where the app is started\./)).toBeTruthy();
+    expect(screen.getByLabelText(/^Environment variable that holds the key/)).toBeTruthy();
+  });
+
   it("Settings, Models shows and changes the same configuration in the installed app instead of 'Managed by the operator'", async () => {
     const ep = { id: "ep1", url: "http://127.0.0.1:11434", model: "llama-a", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, serves_questions: true, in_use: true };
     const w = world({ egress: kept({ local_only: false, serving: "ep1", endpoints: [ep] }) });
