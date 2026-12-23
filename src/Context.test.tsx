@@ -786,6 +786,32 @@ describe("where your words may go, in an app that keeps the key itself", () => {
     expect(screen.getByLabelText(/^Environment variable that holds the key/)).toBeTruthy();
   });
 
+  it("with no variable that can reach the app, a saved variable name is said not to work and is not sent again on Confirm again", async () => {
+    const credentials = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.", env_keys: false };
+    const ep = { id: "ep1", url: "http://192.0.2.5:8000", model: "m1", boundary: "inside", categories: ["question"], key_env: "LAN_KEY", note: "", authorized_at: 1, needs_consent: true };
+    const w = world({ egress: { ...EGRESS(), local_only: false, endpoints: [ep], credentials } });
+    await openModels(w);
+    expect(await screen.findByText(/variable named LAN_KEY, which cannot reach this app here, so no key is sent/)).toBeTruthy();
+    expect(screen.queryByText("Its key is read from the variable named LAN_KEY.")).toBeNull();
+    expect(screen.getByText(/Meanwhile, a model server that needs no key/)).toBeTruthy();       // no remedy sent: still worded on its own
+    fireEvent.click(screen.getByRole("button", { name: "Confirm http://192.0.2.5:8000 again" }));
+    expect(await screen.findByText(/The variable LAN_KEY is no longer named: it cannot reach this app here\./)).toBeTruthy();
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url } }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network\. I understand/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).not.toHaveProperty("key_env");
+  });
+
+  it("a remedy with no word on variables keeps the variable field, as an app that does not say", async () => {
+    const credentials = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.", remedy: "Press Start & open again." };
+    const w = world({ egress: { ...EGRESS(), credentials } });
+    await openModels(w);
+    expect(await screen.findByText("Press Start & open again.")).toBeTruthy();
+    expect(screen.getByText("Meanwhile, a key can be read from an environment variable you name.")).toBeTruthy();
+    expect(screen.getByLabelText(/^Environment variable that holds the key/)).toBeTruthy();
+  });
+
   it("Settings, Models shows and changes the same configuration in the installed app instead of 'Managed by the operator'", async () => {
     const ep = { id: "ep1", url: "http://127.0.0.1:11434", model: "llama-a", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, serves_questions: true, in_use: true };
     const w = world({ egress: kept({ local_only: false, serving: "ep1", endpoints: [ep] }) });
