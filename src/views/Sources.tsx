@@ -9,6 +9,7 @@ import type { ContextSource, Health, SourceHealthState, SourceProposal } from ".
 import { deployment } from "../data/deployment";
 import type { AllowedFolders, DesktopApi } from "../data/desktop";
 import { appIdentity } from "../data/appIdentity";
+import { examplePath } from "../data/examplePath";
 
 type Tab = "connected" | "add" | "indexes" | "permissions" | "health";
 
@@ -222,7 +223,7 @@ function AddSource({ client, go, onConnected, desktop }: {
               </div>
             ) : null}
             <div className="field">
-              <input aria-label="Folder path" type="text" value={path} placeholder="The folder's full path, for example /Users/you/Documents/Contracts" onChange={(e) => setPath(e.target.value)} />
+              <input aria-label="Folder path" type="text" value={path} placeholder={`The folder's full path, for example ${examplePath()}`} onChange={(e) => setPath(e.target.value)} />
             </div>
 
             <div className="eyebrow" style={{ marginTop: 8 }}>Content types</div>

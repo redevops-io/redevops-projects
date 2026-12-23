@@ -50,7 +50,14 @@ export interface ApprovalListing { waiting: ApprovalCard[]; recent: ApprovalCard
 
 export interface Grantable { grant: string; meaning: string; changes: boolean }
 // label: how every screen names the agent (its name, with its id appended when another agent's name reads the same); older apps send none
-export interface LocalAgent { id: string; name: string; label?: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean }
+/** Whether an agent can reach the app, from evidence (a request with its token since this run of the app started, its token file, whether
+ * the settings its client was given still lead to the app), never from its record alone. `setup` (state `needs_settings`): the new settings,
+ * which name the token file and hold no secret. `action` says what the person can do. Absent in an app that predates it. */
+export interface AgentHealth {
+  state: "connected" | "not_seen" | "needs_settings" | "needs_reconnect" | "revoked"; detail: string; last_seen_at?: number | null;
+  action?: "copy_settings" | "reconnect" | "connect_again"; setup?: ClientSetup[]; setup_notes?: string[];
+}
+export interface LocalAgent { id: string; name: string; label?: string; grants: string[]; created_at: number; last_used_at: number | null; revoked_at: number | null; client: string; active: boolean; health?: AgentHealth }
 export interface AgentListing { agents: LocalAgent[]; grantable: Grantable[]; clients: string[]; default_days: number; max_days: number }
 /** One document source this session has registered, and whether the agent may read passages of it now. */
 export interface AgentSource { source_id: string; name: string; kind: string; allowed: boolean }
@@ -64,6 +71,8 @@ export interface Connected {
   agent: LocalAgent; token_file: string; expires_in_days: number; mcp_server: unknown;
   token?: string; token_shown_once?: boolean; mcp_http?: unknown; setup?: ClientSetup[]; setup_notes?: string[];
 }
+/** What Reconnect returned: a new token in the agent's token file (never the token itself) and the settings that name that file. */
+export interface Reconnected { agent: LocalAgent; reissued: boolean; token_file: string; setup: ClientSetup[]; setup_notes?: string[]; health: AgentHealth }
 /** One agent's authority as the authority store holds it (Settings, Authority). `authority` is null when the store holds none. */
 export interface AgentAuthority {
   id: string; label: string; client: string; grants: string[]; connected_at: number; last_used_at: number | null; revoked_at: number | null;
@@ -102,6 +111,8 @@ export interface DesktopApi {
   agents(): Promise<AgentListing>;
   connect(name: string, grants: string[], days: number, client: string): Promise<Connected>;
   revoke(id: string): Promise<void>;
+  /** A new token in the same file for an agent whose token file is gone. Absent in a client made for an app that predates it. */
+  reconnect?(id: string): Promise<Reconnected>;
   /** Each agent's authority, read from the authority store. Absent in a client made for an app that predates it. */
   authority?(): Promise<AuthorityListing>;
   /** the sources registered in this session, each with this agent's current permission */
@@ -188,6 +199,7 @@ export function makeDesktopApi(base: string, doFetch: typeof fetch = (...a) => f
     agents: () => get<AgentListing>("/api/local-agents"),
     connect: (name, grants, days, client) => get<Connected>("/api/local-agents", { name, grants, days, client }),
     async revoke(id) { await get(`/api/local-agents/${enc(id)}/revoke`, {}); },
+    reconnect: (id) => get<Reconnected>(`/api/local-agents/${enc(id)}/reconnect`, {}),
     authority: () => get<AuthorityListing>("/api/local-agents/authority"),
     async agentSources(id) { return (await get<{ sources: AgentSource[] }>(`/api/local-agents/${enc(id)}/sources`)).sources ?? []; },
     async setAgentSources(id, sourceIds) { await get(`/api/local-agents/${enc(id)}/sources`, { source_ids: sourceIds }, "PUT"); },
