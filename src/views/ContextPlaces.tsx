@@ -272,13 +272,13 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     } finally { setListing(false); }
   }
   function pick(base: string, m: string) {
-    setUrl(base); setModel(m); dropKey(); setKeyEnv(""); setForgetKey(false); setOutside(false); setAllow(false); setError(null); setListed(null);
+    setUrl(base); setModel(m); dropKey(); setKeyEnv(""); setMoveEnv(""); setForgetKey(false); setOutside(false); setAllow(false); setError(null); setListed(null);
     setMessage(`Tick what may be sent to ${m}, then Authorize.`);
     document.getElementById("ctx-egress-url")?.focus();
   }
   function confirmAgain(e: Endpoint) {
     setUrl(e.url); setModel(e.model); setCats(new Set(e.categories)); setRoles(new Set((e.roles ?? []).filter((r) => ROLES.includes(r))));
-    dropKey(); setKeyEnv(e.key_env); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
+    dropKey(); setKeyEnv(e.key_env); setMoveEnv(""); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
     const dropsEnv = !!e.key_env && !keeps && !envKeys;   // the variable cannot reach this app here: the new authorization does not name it
     setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${e.key_stored ? " Its saved key is kept." : ""}${dropsEnv ? ` The variable ${e.key_env} is no longer named: it cannot reach this app here.` : ""}`);
     document.getElementById("ctx-egress-url")?.focus();
@@ -341,7 +341,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
               <div className="grow"><div className="t">A model address is configured ({e.url}) but NOT authorized: nothing is sent to it.</div>
                 {e.key_env_words && <div className="s">{e.key_env_words}</div>}</div>
               <button className="btn sm" aria-label={`Authorize ${e.url}`} onClick={() => {
-                setUrl(e.url); if (e.model) setModel(e.model); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false);
+                setUrl(e.url); setModel(e.model ?? ""); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false);
                 // the key it already has: moved into the store by the app where one can be kept, else read from that variable as before
                 if (keeps && e.key_env) { setMoveEnv(e.key_env); setKeyEnv(""); } else { setMoveEnv(""); setKeyEnv(envKeys && e.key_env ? e.key_env : ""); }
                 document.getElementById("ctx-egress-url")?.focus();
@@ -361,7 +361,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
             ? <p id="ctx-egress-store" role="note" className="ctx-warn"><strong>Caution:</strong> {storeWords}</p>
             : <p id="ctx-egress-store" className="s">{storeWords}</p>)}
           {keeps && held && !hasKey && <p className="s">The key you typed is held for this address (not shown) until it is saved or you change the address.</p>}
-          {keeps && moveEnv && !held && !hasKey && <p className="s">On Authorize, this app moves the key from {moveEnv} into its encrypted store; the variable itself is left as it is. Type a key above to use another one.</p>}
+          {keeps && moveEnv && !held && !hasKey && (!saved || forgetKey) && <p className="s">On Authorize, this app moves the key from {moveEnv} into its encrypted store; the variable itself is left as it is. Type a key above to use another one.</p>}
           {saved && !hasKey && !held && (
             <label className="grant"><input type="checkbox" checked={forgetKey} onChange={(e) => { setForgetKey(e.target.checked); setFailed(false); }} />
               Remove the key saved for this address and model. Unticked, a blank key field keeps it.</label>

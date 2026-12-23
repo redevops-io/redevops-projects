@@ -717,6 +717,21 @@ describe("where your words may go, in an app that keeps the key itself", () => {
     expect(screen.queryByRole("button", { name: "Authorize http://192.0.2.9:9092" })).toBeNull();
   });
 
+  it("W-4: another address chosen after the environment row's Authorize… moves no key", async () => {
+    const env = { name: "REDEVOPS_LLM_BASE_URL", url: "http://192.0.2.9:9092", state: "configured, not authorized: nothing is sent to it", model: "m", key_env: "REDEVOPS_LLM_API_KEY" };
+    const w = world({ egress: kept({ environment: [env] }) });
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url } }));
+    await openModels(w);
+    fireEvent.click(await screen.findByRole("button", { name: "Authorize http://192.0.2.9:9092" }));
+    expect(screen.getByText(/moves the key from REDEVOPS_LLM_API_KEY/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "http://127.0.0.1:8000" } });
+    expect(screen.queryByText(/moves the key from REDEVOPS_LLM_API_KEY/)).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).not.toHaveProperty("key_from_env");
+  });
+
   it("W-4: typing a key instead of moving the variable's sends the typed key only", async () => {
     const env = { name: "REDEVOPS_LLM_BASE_URL", url: "http://192.0.2.9:9092", state: "configured, not authorized: nothing is sent to it", model: "m", key_env: "REDEVOPS_LLM_API_KEY" };
     const w = world({ egress: kept({ environment: [env] }) });
