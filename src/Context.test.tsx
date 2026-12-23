@@ -688,6 +688,50 @@ describe("where your words may go, in an app that keeps the key itself", () => {
   const KEY = ["fake", "model", "key", "1234"].join("-");                                // made up; never a real key
   const kept = (over: Record<string, unknown> = {}) => ({ ...EGRESS(), credentials: { available: true }, ...over });
 
+  it("W-4: an environment address with a key variable is authorized by moving that key into the store, and the variable is said removable", async () => {
+    const env = { name: "REDEVOPS_LLM_BASE_URL", url: "http://192.0.2.9:9092", state: "configured, not authorized: nothing is sent to it", model: "qa-keyed-7b",
+      key_env: "REDEVOPS_LLM_API_KEY", key_env_words: "Its key is in the variable REDEVOPS_LLM_API_KEY. Authorize moves a copy of it into this app's encrypted store; the variable itself is left as it is." };
+    const w = world({ egress: kept({ environment: [env] }) });
+    const moved = "The key from REDEVOPS_LLM_API_KEY is now kept encrypted by this app. You can remove REDEVOPS_LLM_API_KEY from your environment variables; this app has not changed them.";
+    w.w.on("POST /api/model-egress", (b) => {
+      w.w.egress = kept({ local_only: false, serving: "ep1", environment: [{ ...env, state: "authorized", key_env_words: "The key for this address is now kept encrypted by this app. You can remove the variable REDEVOPS_LLM_API_KEY from your environment variables; this app never changes them itself." }],
+        endpoints: [{ id: "ep1", url: b.url, model: b.model, boundary: "inside", categories: b.categories, key_env: "", note: "", authorized_at: 1, key_stored: true, serves_questions: true, in_use: true }] });
+      return { authorization: { id: "ep1", url: b.url, key_stored: true }, moved_from_env: { name: "REDEVOPS_LLM_API_KEY", words: moved } };
+    });
+    await openModels(w);
+    expect(await screen.findByText(/Its key is in the variable REDEVOPS_LLM_API_KEY/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize http://192.0.2.9:9092" }));
+    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("http://192.0.2.9:9092");
+    expect((screen.getByLabelText("Model name (optional)") as HTMLInputElement).value).toBe("qa-keyed-7b");
+    expect(screen.getByText(/On Authorize, this app moves the key from REDEVOPS_LLM_API_KEY into its encrypted store/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    const body = w.w.to("POST /api/model-egress")[0].body;
+    expect(body).toEqual({ url: "http://192.0.2.9:9092", categories: ["question"], model: "qa-keyed-7b", key_from_env: "REDEVOPS_LLM_API_KEY" });
+    expect(await screen.findByText(/You can remove REDEVOPS_LLM_API_KEY from your environment variables; this app has not changed them\./)).toBeTruthy();
+    // after it, the row agrees with the app: authorized, never "In use" next to "NOT authorized"
+    expect(screen.queryByText(/but NOT authorized/)).toBeNull();
+    expect(screen.getByText("The model address configured for this app (http://192.0.2.9:9092) is authorized above.")).toBeTruthy();
+    expect(screen.getByText(/You can remove the variable REDEVOPS_LLM_API_KEY/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Authorize http://192.0.2.9:9092" })).toBeNull();
+  });
+
+  it("W-4: typing a key instead of moving the variable's sends the typed key only", async () => {
+    const env = { name: "REDEVOPS_LLM_BASE_URL", url: "http://192.0.2.9:9092", state: "configured, not authorized: nothing is sent to it", model: "m", key_env: "REDEVOPS_LLM_API_KEY" };
+    const w = world({ egress: kept({ environment: [env] }) });
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url, key_stored: true } }));
+    await openModels(w);
+    fireEvent.click(await screen.findByRole("button", { name: "Authorize http://192.0.2.9:9092" }));
+    fireEvent.change(screen.getByLabelText(/^API key/), { target: { value: "sk-typed-0001" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    const body = w.w.to("POST /api/model-egress")[0].body;
+    expect(body.key).toBe("sk-typed-0001");
+    expect(body).not.toHaveProperty("key_from_env");
+  });
+
   it("asks for the key itself (never an environment variable), sends it once, clears it and shows only that it is saved", async () => {
     const w = world({ egress: kept() });
     w.w.on("POST /api/model-egress", (b) => {
