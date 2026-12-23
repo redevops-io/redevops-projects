@@ -171,6 +171,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const keeps = eg?.credentials?.available === true;
   const store = eg?.credentials?.store ?? "";
   const storeWords = eg?.credentials?.words ?? "";
+  // while the store is not open: a key named by an environment variable is offered only where one can reach this app (not an
+  // installed macOS build: an app opened from Finder gets no shell variables); an app that does not say keeps the field
+  const envKeys = !keeps && eg?.credentials?.env_keys !== false;
   useEffect(() => { void load(); }, [load]);
   useAutoRetry(broken !== null, load);
 
@@ -193,7 +196,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   async function save(anyway: boolean) {
     setError(null); setMessage(null); setFailed(false);
     const typed = keeps ? takeKey() : "";                  // out of the page at once, whatever happens next
-    if (!keeps && keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
+    if (envKeys && keyEnv.trim() && !ENV_NAME.test(keyEnv.trim())) { setError("That is not the name of an environment variable. Write only the name, never the key itself."); return; }
     // a use needs its kind of content: said here, before the address is tested (the app would refuse it after the test)
     for (const r of ROLES.filter((x) => roles.has(x))) {
       const missing = (ROLE_NEEDS[r] ?? []).filter((c) => !cats.has(c));
@@ -205,7 +208,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     // a blank key field keeps the key already saved for this address and model; removing it is the separate box below
     const keepsSaved = keeps && !typed && !!saved && !forgetKey;
     if (keepsSaved) body.keep_key = true;
-    if (!keeps && keyEnv.trim()) body.key_env = keyEnv.trim();
+    if (envKeys && keyEnv.trim()) body.key_env = keyEnv.trim();
     if (roles.size > 0) body.roles = ROLES.filter((r) => roles.has(r));
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
     if (anyway) body.save_anyway = true;                     // only after the test failed and the person chose to keep it
@@ -269,7 +272,8 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   function confirmAgain(e: Endpoint) {
     setUrl(e.url); setModel(e.model); setCats(new Set(e.categories)); setRoles(new Set((e.roles ?? []).filter((r) => ROLES.includes(r))));
     dropKey(); setKeyEnv(e.key_env); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
-    setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${e.key_stored ? " Its saved key is kept." : ""}`);
+    const dropsEnv = !!e.key_env && !keeps && !envKeys;   // the variable cannot reach this app here: the new authorization does not name it
+    setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${e.key_stored ? " Its saved key is kept." : ""}${dropsEnv ? ` The variable ${e.key_env} is no longer named: it cannot reach this app here.` : ""}`);
     document.getElementById("ctx-egress-url")?.focus();
   }
   async function copyLines() {
@@ -303,7 +307,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
                 <ul className="grants">{e.categories.map((c) => <li key={c}>{words(c)}</li>)}</ul>
                 {e.roles && e.roles.length > 0 && <div className="s">Used by: {e.roles.map((r) => ROLE_WORDS[r] ?? r).join(", ")}.</div>}
                 {e.key_stored && <div className="s">Key: saved. This app keeps it on this computer and never shows it again.</div>}
-                {e.key_env && <div className="s">Its key is read from the variable named {e.key_env}.</div>}
+                {e.key_env && (envKeys || keeps
+                  ? <div className="s">Its key is read from the variable named {e.key_env}.</div>
+                  : <div className="s">Its key was to be read from the variable named {e.key_env}, which cannot reach this app here, so no key is sent.</div>)}
                 {tests[e.id] && tests[e.id] !== "busy" && (
                   <div className="s" role="status"><span className={`pill ${(tests[e.id] as EndpointTest).ok ? "ok" : "warn"}`}><span className="dot" />{(tests[e.id] as EndpointTest).ok ? "Answered" : "Did not answer"}</span>{" "}{(tests[e.id] as EndpointTest).words}</div>
                 )}
@@ -332,7 +338,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
           <label>Address<input id="ctx-egress-url" value={url} required placeholder="http://127.0.0.1:8000" onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false); }} /></label>
           {keeps
             ? <label key="api-key">API key (optional; this app keeps it on this computer and never shows it again)<input ref={keyBox} type="password" defaultValue="" autoComplete="off" spellCheck={false} aria-describedby={storeWords ? "ctx-egress-store" : undefined} onChange={(e) => { const has = e.target.value.trim() !== ""; setHasKey(has); if (has) { heldKey.current = ""; setHeld(false); setForgetKey(false); } setFailed(false); }} /></label>
-            : <label key="key-env">Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>}
+            : envKeys && <label key="key-env">Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>}
           {keeps && storeWords && (store === "key-file"
             ? <p id="ctx-egress-store" role="note" className="ctx-warn"><strong>Caution:</strong> {storeWords}</p>
             : <p id="ctx-egress-store" className="s">{storeWords}</p>)}
@@ -341,7 +347,15 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
             <label className="grant"><input type="checkbox" checked={forgetKey} onChange={(e) => { setForgetKey(e.target.checked); setFailed(false); }} />
               Remove the key saved for this address and model. Unticked, a blank key field keeps it.</label>
           )}
-          {newer && !keeps && <p className="s">This app cannot keep a key itself here, so a key is read from an environment variable you name.</p>}
+          {newer && !keeps && (eg?.credentials?.remedy || eg?.credentials?.env_keys === false
+            ? <div role="note" className="ctx-warn">
+                <p><strong>Keys cannot be kept right now.</strong> {storeWords}</p>
+                {eg?.credentials?.remedy && <p>{eg.credentials.remedy}</p>}
+                {envKeys
+                  ? <p className="s">Meanwhile, a key can be read from an environment variable you name.{eg?.credentials?.env_words ? ` ${eg.credentials.env_words}` : ""}</p>
+                  : <p className="s">Meanwhile, a model server that needs no key (for example one on this computer) can still be used.{eg?.credentials?.env_words ? ` ${eg.credentials.env_words}` : ""}</p>}
+              </div>
+            : <p className="s">This app cannot keep a key itself here, so a key is read from an environment variable you name.{eg?.credentials?.env_words ? ` ${eg.credentials.env_words}` : ""}</p>)}
           <label>Model name (optional)<input value={model} list="ctx-egress-models" autoComplete="off" spellCheck={false} onChange={(e) => { setModel(e.target.value); setFailed(false); }} /></label>
           <datalist id="ctx-egress-models">{(listed?.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
           {newer && !noList && (

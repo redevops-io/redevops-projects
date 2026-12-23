@@ -78,6 +78,13 @@ export interface Credentials {
   /** "macos-keychain" | "windows-credential-manager" | "secret-service" | "key-file" | "" (not said) */
   store?: string;
   words?: string;
+  /** While the store is not open: what the person can do to open it (a desktop build), in words. */
+  remedy?: string;
+  /** While the store is not open: whether a key named by an environment variable can reach this app at all (false in an installed
+   *  macOS build, which receives no shell variables); undefined from an app that does not say, which keeps the variable field. */
+  env_keys?: boolean;
+  /** Where such a variable must be set for this app, in words. */
+  env_words?: string;
 }
 export interface EnvEndpoint { name: string; url: string; state: string }
 export interface Egress {
