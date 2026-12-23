@@ -269,7 +269,10 @@ export function Today({ client, go, setup, onCount, focusItem, onFocused }: { cl
       // an item was asked for but its selection has not been applied yet (see `requested`): honour it instead of the default
       const asked = requested.current && feed.items.some((i) => i.id === requested.current) ? requested.current : null;
       requested.current = null;
-      setSel(asked ?? feed.items.find((i) => i.state === "needs_action")?.id ?? feed.items[0]?.id ?? null);
+      const first = asked ?? feed.items.find((i) => i.state === "needs_action")?.id ?? feed.items[0]?.id ?? null;
+      // This effect runs after the feed is on screen, with the `sel` of that render. An item clicked in between is already queued
+      // and must stand: setting the default outright would land after the click and replace it (seen as a ~1-in-30 test flake).
+      setSel((cur) => (cur !== sel && cur && feed.items.some((i) => i.id === cur) ? cur : first));
     }
   }, [feed, sel, focusItem]);
   useEffect(() => {
