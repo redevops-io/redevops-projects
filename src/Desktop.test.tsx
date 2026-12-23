@@ -379,6 +379,41 @@ describe("the installed app's screens", () => {
     });
   });
 
+  it("review: a Store build that returns no settings says the agent cannot be used, never that a token file exists", async () => {
+    const connect = vi.fn(async () => ({ agent: { id: "agent-9", name: "N", grants: ["projects.read"], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true },
+      token_file: "", expires_in_days: 30, token: "rla_TESTONLY_x", token_shown_once: true, mcp_server: null, setup: [], setup_notes: [] }));
+    await show(fake({ connect }), "#/agents");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "N" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /projects.read/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not produce settings.*Revoke it, and connect it again/s);
+    expect(document.body.textContent).not.toMatch(/Token file|names the file/);
+  });
+
+  it("review: an agent whose token file went while its client runs is shown connected, with the warning and Reconnect", async () => {
+    const a: LocalAgent = { id: "agent-7", name: "busy", grants: [], created_at: 1, last_used_at: 5, revoked_at: null, client: "generic", active: true,
+      health: { state: "connected", action: "reconnect", detail: "It reached the app since the app started, but its token file is missing." } };
+    await show(fake({ reconnect: vi.fn(), agents: async () => ({ agents: [a], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(screen.getByText(/token file is missing/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reconnect busy" })).toBeTruthy();
+    cleanup();
+    // a state this page does not know is never shown as connected
+    const odd = { ...a, health: { state: "unknown" as never, detail: "?" } };
+    await show(fake({ agents: async () => ({ agents: [odd], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
+    expect(await screen.findByText("Not confirmed yet")).toBeTruthy();
+    expect(screen.queryByText("Connected")).toBeNull();
+  });
+
+  it("review: settings that can no longer be checked are offered with the app's sentence", async () => {
+    const setup = [{ client: "generic", title: "Another MCP client (local command)", kind: "json" as const, where: "Any client.", text: "{}" }];
+    const a: LocalAgent = { id: "agent-8", name: "old", grants: [], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true,
+      health: { state: "not_seen", action: "copy_settings", detail: "where its settings point can no longer be checked", setup } };
+    await show(fake({ agents: async () => ({ agents: [a], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");
+    expect(await screen.findByText("Not confirmed yet")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "New settings for old" })).toBeTruthy();
+  });
+
   it("an app that sends no label is shown the agent's name", async () => {
     const old: LocalAgent = { id: "agent-2", name: "Notes agent", grants: [], created_at: 1, last_used_at: null, revoked_at: null, client: "generic", active: true };
     await show(fake({ agents: async () => ({ agents: [old], clients: ["generic"], default_days: 30, max_days: 90, grantable: [] }) }), "#/agents");

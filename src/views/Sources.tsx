@@ -11,7 +11,6 @@ import type { AllowedFolders, DesktopApi } from "../data/desktop";
 import { appIdentity } from "../data/appIdentity";
 import { examplePath } from "../data/examplePath";
 
-
 type Tab = "connected" | "add" | "indexes" | "permissions" | "health";
 
 const TABS: { id: Tab; label: string }[] = [

@@ -17,7 +17,7 @@ const when = (s: number) => new Date(s * 1000).toLocaleString();
 const STATUS: Record<string, [string, string]> = { connected: ["Connected", "ok"], not_seen: ["Not confirmed yet", "mut"],
   needs_settings: ["Needs new settings", "warn"], needs_reconnect: ["Reconnect needed", "warn"], revoked: ["Revoked", "mut"] };
 const status = (a: LocalAgent): [string, string] =>
-  (a.health && STATUS[a.health.state]) || (a.active ? ["Connected", "ok"] : ["Revoked", "mut"]);
+  !a.active ? ["Revoked", "mut"] : a.health ? (STATUS[a.health.state] ?? ["Not confirmed yet", "mut"]) : ["Connected", "ok"];
 
 // The documents one agent may read. Nothing is readable by an agent until the person ticks it here, and the choice is kept
 // only for this session of the app; the app's own words for a refusal are shown as sent.
@@ -160,6 +160,12 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
     <section className="content">
       <div><div className="eyebrow">Each agent has its own permissions, for a limited time</div><h1 className="h">Connected agents</h1></div>
       {error && <div className="card" role="alert"><div className="bd"><p>{error}</p></div></div>}
+      {made && made.token_shown_once && !(made.setup && made.setup.length > 0) && (
+        <div className="card" role="alert"><div className="hd"><h2 className="eyebrow">Added: {shown(made.agent)}</h2></div><div className="bd">
+          <p>The app could not produce settings for your agent's app, and in this build the token exists only in those settings, so this
+            agent cannot be used. Revoke it, and connect it again.</p>
+        </div></div>
+      )}
       {made && made.setup && made.setup.length > 0 && (
         <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Added: {shown(made.agent)}</h2></div><div className="bd">
           {made.token_shown_once ? (
@@ -176,7 +182,7 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
           <p className="s">It is shown as connected once its client reaches the app. Its permissions end in {made.expires_in_days} days.</p>
         </div></div>
       )}
-      {made && !(made.setup && made.setup.length > 0) && (
+      {made && !made.token_shown_once && !(made.setup && made.setup.length > 0) && (
         <div className="card" role="status"><div className="hd"><h2 className="eyebrow">Added: {shown(made.agent)}</h2></div><div className="bd">
           <p>Add this server to the agent's settings. It names the file that holds the token; the token itself is not shown.</p>
           <pre className="technical" tabIndex={0}>{JSON.stringify({ mcpServers: { rails: made.mcp_server } }, null, 2)}</pre>
@@ -199,12 +205,12 @@ export function Agents({ desktop }: { desktop: DesktopApi }) {
               <div className="t">{shown(a)} <span className={`pill ${status(a)[1]}`}>{status(a)[0]}</span></div>
               <div className="s">{CLIENT_LABEL[a.client] ?? a.client} · connected {day(a.created_at)}
                 {a.health?.last_seen_at ? ` · last reached the app ${when(a.health.last_seen_at)}` : ""}</div>
-              {a.active && a.health && a.health.state !== "connected" && <p className="s agent-health">{a.health.detail}</p>}
-              {a.active && a.health?.state === "needs_reconnect" && desktop.reconnect && (
+              {a.active && a.health && (a.health.state !== "connected" || a.health.action) && <p className="s agent-health">{a.health.detail}</p>}
+              {a.active && a.health?.action === "reconnect" && desktop.reconnect && (
                 <button type="button" className="btn sm pri" disabled={reconnecting === a.id} onClick={() => void reconnect(a)}
                   aria-label={`Reconnect ${shown(a)}`}>Reconnect</button>
               )}
-              {a.active && a.health?.state === "needs_settings" && a.health.setup && a.health.setup.length > 0 && (
+              {a.active && a.health?.action === "copy_settings" && a.health.setup && a.health.setup.length > 0 && (
                 <div className="agent-new-settings" aria-label={`New settings for ${shown(a)}`} role="group">
                   <h3 className="eyebrow">New settings for {shown(a)}</h3>
                   <ClientSetups setups={a.health.setup} notes={a.health.setup_notes} />
