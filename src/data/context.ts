@@ -86,7 +86,13 @@ export interface Credentials {
   /** Where such a variable must be set for this app, in words. */
   env_words?: string;
 }
-export interface EnvEndpoint { name: string; url: string; state: string }
+export interface EnvEndpoint {
+  name: string; url: string; state: string;
+  /** the model its variables name, and the NAME of the variable that holds its key (never the key); from an app that says them */
+  model?: string; key_env?: string;
+  /** what becomes of that variable, in words: Authorize moves a copy of its key into the store; once kept, it may be removed */
+  key_env_words?: string;
+}
 export interface Egress {
   /** the id of the authorized address that answers questions; null when none does */
   serving?: string | null;
@@ -108,11 +114,15 @@ export interface Authorized {
   authorization?: { id?: string; url?: string; key_stored?: boolean };
   /** the test Save ran first (the address's model list, and a short chat request when a model is named), in plain words */
   check?: { ok?: boolean; words?: string };
+  /** the key was moved from that variable into the store; the words say the variable may now be removed */
+  moved_from_env?: { name?: string; words?: string };
 }
 export interface Authorize {
   url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string;
   /** the key itself, kept by the app in its credential store; only sent when the app said it can keep one */
   key?: string; keep_key?: boolean;
+  /** the NAME of the variable holding the key of an address configured through the environment: the app moves that key into its store */
+  key_from_env?: string;
   /** who may use the address; sent only when the person ticked one */
   roles?: string[];
   /** keep it although the test Save runs first failed (the app refuses it with `test_failed` otherwise); only after the person chose so */

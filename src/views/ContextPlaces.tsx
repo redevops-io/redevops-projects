@@ -121,7 +121,7 @@ export function ContextEgressSummary({ api, toModels }: { api: ContextApi; toMod
           : <p>{eg.endpoints.length === 1 ? "One model address is authorized" : `${eg.endpoints.length} model addresses are authorized`}; each receives only the kinds of content you ticked for it.</p>}
         {eg.endpoints.some((e) => e.needs_consent) && <p className="s">{eg.endpoints.filter((e) => e.needs_consent).length === 1 ? "One of them needs" : "Some of them need"} your confirmation again: nothing is sent there until you confirm it in Settings › Models.</p>}
         {serving && <p role="status">{serving}</p>}
-        {eg.environment.length > 0 && <p className="s">A model address is configured for this app but not authorized: nothing is sent to it until you authorize it.</p>}
+        {eg.environment.some((e) => e.state !== "authorized") && <p className="s">A model address is configured for this app but not authorized: nothing is sent to it until you authorize it.</p>}
       </>)}
       <p className="s">You choose the model, enter its key, test it and revoke it in Settings › Models.</p>
       {toModels
@@ -143,6 +143,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const heldKey = useRef("");
   const [hasKey, setHasKey] = useState(false), [held, setHeld] = useState(false);
   const [forgetKey, setForgetKey] = useState(false);
+  // the key variable of an address configured through the environment (an upgrade from 0.1.11): on Authorize, the app moves that key into its
+  // encrypted store itself, so that the key never passes through this page; the variable is left as it is (Windows audit W-4)
+  const [moveEnv, setMoveEnv] = useState("");
   const [failWords, setFailWords] = useState("");
   const [suite, setSuite] = useState<SuiteEnvLines | null>(null), [copied, setCopied] = useState(false);
   const [cats, setCats] = useState<Set<string>>(new Set());
@@ -208,6 +211,8 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     // a blank key field keeps the key already saved for this address and model; removing it is the separate box below
     const keepsSaved = keeps && !typed && !!saved && !forgetKey;
     if (keepsSaved) body.keep_key = true;
+    const moving = keeps && !typed && !keepsSaved && !!moveEnv;
+    if (moving) body.key_from_env = moveEnv;
     if (envKeys && keyEnv.trim()) body.key_env = keyEnv.trim();
     if (roles.size > 0) body.roles = ROLES.filter((r) => roles.has(r));
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
@@ -221,7 +226,9 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       const why = r?.check?.words || (anyway ? failWords : "");
       const tested = anyway ? (why ? ` It was kept although its test did not pass: ${why}` : " It was kept although its test did not pass.") : r?.check?.words ? ` Test: ${r.check.words}` : "";
       const keyWords = keepsSaved ? " Its saved key was kept." : keeps && saved && forgetKey && !typed ? " Its saved key was removed." : "";
-      setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.${keyWords}${tested}`);
+      const movedWords = r?.moved_from_env?.words ? ` ${r.moved_from_env.words}` : "";
+      setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.${keyWords}${movedWords}${tested}`);
+      setMoveEnv("");
       setUrl(""); setModel(""); setKeyEnv(""); dropKey(); setForgetKey(false); setFailWords(""); setCats(new Set()); setRoles(new Set()); setOutside(false); setAllow(false); setListed(null);
       await load();
       if (local) setLocal(await api.localModels().catch(() => local));
@@ -265,13 +272,13 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     } finally { setListing(false); }
   }
   function pick(base: string, m: string) {
-    setUrl(base); setModel(m); dropKey(); setKeyEnv(""); setForgetKey(false); setOutside(false); setAllow(false); setError(null); setListed(null);
+    setUrl(base); setModel(m); dropKey(); setKeyEnv(""); setMoveEnv(""); setForgetKey(false); setOutside(false); setAllow(false); setError(null); setListed(null);
     setMessage(`Tick what may be sent to ${m}, then Authorize.`);
     document.getElementById("ctx-egress-url")?.focus();
   }
   function confirmAgain(e: Endpoint) {
     setUrl(e.url); setModel(e.model); setCats(new Set(e.categories)); setRoles(new Set((e.roles ?? []).filter((r) => ROLES.includes(r))));
-    dropKey(); setKeyEnv(e.key_env); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
+    dropKey(); setKeyEnv(e.key_env); setMoveEnv(""); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
     const dropsEnv = !!e.key_env && !keeps && !envKeys;   // the variable cannot reach this app here: the new authorization does not name it
     setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${e.key_stored ? " Its saved key is kept." : ""}${dropsEnv ? ` The variable ${e.key_env} is no longer named: it cannot reach this app here.` : ""}`);
     document.getElementById("ctx-egress-url")?.focus();
@@ -324,10 +331,21 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
               ) : <button className="btn sm" aria-label={`Revoke ${e.url}`} onClick={() => setRevoking(e.id)}>Revoke</button>}
             </div>
           ))}
-          {eg.environment.map((e) => (
+          {eg.environment.map((e) => e.state === "authorized" ? (
             <div className="row" key={e.name + e.url}>
-              <div className="grow"><div className="t">A model address is configured ({e.url}) but NOT authorized: nothing is sent to it.</div></div>
-              <button className="btn sm" aria-label={`Authorize ${e.url}`} onClick={() => { setUrl(e.url); setOutside(false); setAllow(false); setListed(null); document.getElementById("ctx-egress-url")?.focus(); }}>Authorize…</button>
+              <div className="grow"><div className="t">The model address configured for this app ({e.url}) is authorized above.</div>
+                {e.key_env_words && <div className="s">{e.key_env_words}</div>}</div>
+            </div>
+          ) : (
+            <div className="row" key={e.name + e.url}>
+              <div className="grow"><div className="t">A model address is configured ({e.url}) but NOT authorized: nothing is sent to it.</div>
+                {e.key_env_words && <div className="s">{e.key_env_words}</div>}</div>
+              <button className="btn sm" aria-label={`Authorize ${e.url}`} onClick={() => {
+                setUrl(e.url); setModel(e.model ?? ""); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false);
+                // the key it already has: moved into the store by the app where one can be kept, else read from that variable as before
+                if (keeps && e.key_env) { setMoveEnv(e.key_env); setKeyEnv(""); } else { setMoveEnv(""); setKeyEnv(envKeys && e.key_env ? e.key_env : ""); }
+                document.getElementById("ctx-egress-url")?.focus();
+              }}>Authorize…</button>
             </div>
           ))}
         </>)}
@@ -335,7 +353,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       <div className="card"><div className="hd"><h2 className="eyebrow">Authorize a model address</h2></div><div className="bd">
         <p className="s">Any OpenAI-compatible server: one on this computer or your network, or a hosted one. Give its address and, if it needs one, its key.</p>
         <form className="form" aria-label="Authorize a model address" onSubmit={(e) => void submit(e)}>
-          <label>Address<input id="ctx-egress-url" value={url} required placeholder="http://127.0.0.1:8000" onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false); }} /></label>
+          <label>Address<input id="ctx-egress-url" value={url} required placeholder="http://127.0.0.1:8000" onChange={(e) => { setUrl(e.target.value); setOutside(false); setAllow(false); setListed(null); setFailed(false); dropKey(); setForgetKey(false); setMoveEnv(""); }} /></label>
           {keeps
             ? <label key="api-key">API key (optional; this app keeps it on this computer and never shows it again)<input ref={keyBox} type="password" defaultValue="" autoComplete="off" spellCheck={false} aria-describedby={storeWords ? "ctx-egress-store" : undefined} onChange={(e) => { const has = e.target.value.trim() !== ""; setHasKey(has); if (has) { heldKey.current = ""; setHeld(false); setForgetKey(false); } setFailed(false); }} /></label>
             : envKeys && <label key="key-env">Environment variable that holds the key (the name, not the key)<input value={keyEnv} autoComplete="off" spellCheck={false} onChange={(e) => setKeyEnv(e.target.value)} /></label>}
@@ -343,6 +361,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
             ? <p id="ctx-egress-store" role="note" className="ctx-warn"><strong>Caution:</strong> {storeWords}</p>
             : <p id="ctx-egress-store" className="s">{storeWords}</p>)}
           {keeps && held && !hasKey && <p className="s">The key you typed is held for this address (not shown) until it is saved or you change the address.</p>}
+          {keeps && moveEnv && !held && !hasKey && (!saved || forgetKey) && <p className="s">On Authorize, this app moves the key from {moveEnv} into its encrypted store; the variable itself is left as it is. Type a key above to use another one.</p>}
           {saved && !hasKey && !held && (
             <label className="grant"><input type="checkbox" checked={forgetKey} onChange={(e) => { setForgetKey(e.target.checked); setFailed(false); }} />
               Remove the key saved for this address and model. Unticked, a blank key field keeps it.</label>
