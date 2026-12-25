@@ -13,10 +13,10 @@
   "count": 0,
   "dismissals": 0,
   "notes": [],
-  "read_at": 1798214299.279746,
-  "read_at_words": "19:58:19 UTC+04:00",
+  "read_at": 1798214906.2165031,
+  "read_at_words": "20:08:26 UTC+04:00",
   "reason": "",
-  "sentence": "From this app, at 19:58:19 UTC+04:00: nothing is waiting for you in Approvals.",
+  "sentence": "From this app, at 20:08:26 UTC+04:00: nothing is waiting for you in Approvals.",
   "state": "ok"
  },
  "citations": [
@@ -30,7 +30,7 @@
    "n": 1,
    "passage": "[...]\n\n1. Definitions\n\n[...]",
    "source": "Documents (this session only)",
-   "source_id": "src-af388bfc8d2e-1"
+   "source_id": "src-3ea4da3ac004-1"
   },
   {
    "excerpt": true,
@@ -43,7 +43,7 @@
    "n": 2,
    "passage": "AMENDMENT NO. 1 between Dunmore Retail plc and Ivel Freight Ltd, dated 2022-12-24; the changes below apply from the date of signature.\n\n[...]\n\nExcept as expressly modified by this instrument, all terms remain in full force.",
    "source": "Documents (this session only)",
-   "source_id": "src-af388bfc8d2e-1"
+   "source_id": "src-3ea4da3ac004-1"
   }
  ],
  "contract_facts": {
@@ -82,7 +82,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:cure period",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:cure period",
      "slot": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -95,7 +95,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:late fee",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:late fee",
      "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -108,7 +108,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:liability cap",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:liability cap",
      "slot": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -121,7 +121,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:monthly fee",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:monthly fee",
      "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -134,7 +134,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:termination notice",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:termination notice",
      "slot": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -147,7 +147,7 @@
        "related": "nothing shows it cannot hold a document of this contract"
       }
      ],
-     "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:warranty period",
+     "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:warranty period",
      "slot": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     }
@@ -172,7 +172,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:monthly fee",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:monthly fee",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -182,7 +182,7 @@
     ],
     "resolution_version": null,
     "slot": "MONTHLY FEE",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:monthly fee",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:monthly fee",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -208,7 +208,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:cure period",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:cure period",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -218,7 +218,7 @@
     ],
     "resolution_version": null,
     "slot": "Cure Period",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:cure period",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:cure period",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -244,7 +244,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:late fee",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:late fee",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -254,7 +254,7 @@
     ],
     "resolution_version": null,
     "slot": "LATE FEE",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:late fee",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:late fee",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -280,7 +280,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:liability cap",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:liability cap",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -290,7 +290,7 @@
     ],
     "resolution_version": null,
     "slot": "LIABILITY CAP",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:liability cap",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:liability cap",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -316,7 +316,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:termination notice",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:termination notice",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -326,7 +326,7 @@
     ],
     "resolution_version": null,
     "slot": "TERMINATION NOTICE",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:termination notice",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:termination notice",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -352,7 +352,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:warranty period",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:warranty period",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -362,7 +362,7 @@
     ],
     "resolution_version": null,
     "slot": "WARRANTY PERIOD",
-    "slot_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:warranty period",
+    "slot_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:warranty period",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -376,7 +376,7 @@
    "supported": "Figures are checked for standard agreements and their amendments: common changes to fees, rates, dates and obligations, statements of work and ordinary attachments, and values derived directly from them.",
    "withheld": "A withheld figure is not an error. It means the documents do not settle the current value safely: a change waits for a condition, documents disagree, a document was not read completely, a model's reading waits for a person to confirm it, or the structure is one this version does not check. The reason is given next to it, and the quoted text is still shown."
   },
-  "snapshot_id": "rcv1:5fc2a69e36f9863807089b6975a6d30b0ab23b782fa54f9d382c786929928488",
+  "snapshot_id": "rcv1:c9f3216270f7610e22b7a4f7c24824925478c54b98bf0cd2f4f62eed310e7845",
   "status_override_prevented": 0,
   "unavailable": "",
   "withheld_lines": [
@@ -397,7 +397,7 @@
   "quoted": [
    {
     "folder": "Documents (this session only)",
-    "source_id": "src-af388bfc8d2e-1"
+    "source_id": "src-3ea4da3ac004-1"
    }
   ],
   "reason": "not_indexed",
@@ -440,7 +440,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:cure period",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:cure period",
     "slot": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -453,7 +453,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:late fee",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:late fee",
     "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -466,7 +466,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:liability cap",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:liability cap",
     "slot": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -479,7 +479,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:monthly fee",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:monthly fee",
     "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -492,7 +492,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:termination notice",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:termination notice",
     "slot": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -505,7 +505,7 @@
       "related": "nothing shows it cannot hold a document of this contract"
      }
     ],
-    "fact_ref": "fam:523b85339991492780530c088d5f4e262566723b58c62f0beb966cdceeefe073#slot:warranty period",
+    "fact_ref": "fam:1af324dabe09692e08719bb35791d03a9aad75ba634bf0265d120f3fe304b9fe#slot:warranty period",
     "slot": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    }
@@ -528,7 +528,7 @@
   ]
  },
  "resolution": null,
- "text": "From this app, at 19:58:19 UTC+04:00: nothing is waiting for you in Approvals.\nOnly that sentence says what is happening in the app (and only about approvals). Whatever is quoted below comes from your files, or was chosen by a model from them; it is not the app speaking.\n\nFrom your documents: the closest passages are quoted under \"Where this comes from\", exactly as your files have them. I cannot tell from them alone that they answer your question.\nFigures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given.\n\nChecked against the later documents in the folders you registered, as of 2026-12-25 (a quoted line that a later document replaced is marked, and is not the current value):\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\n\nSearched in full: Documents (this session only).\n\nNot searched: QA-Denied, because the app cannot read it now. The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+ "text": "From this app, at 20:08:26 UTC+04:00: nothing is waiting for you in Approvals.\nOnly that sentence says what is happening in the app (and only about approvals). Whatever is quoted below comes from your files, or was chosen by a model from them; it is not the app speaking.\n\nFrom your documents: the closest passages are quoted under \"Where this comes from\", exactly as your files have them. I cannot tell from them alone that they answer your question.\nFigures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given.\n\nChecked against the later documents in the folders you registered, as of 2026-12-25 (a quoted line that a later document replaced is marked, and is not the current value):\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\n\nSearched in full: Documents (this session only).\n\nNot searched: QA-Denied, because the app cannot read it now. The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
  "topic": "Your documents",
  "unreadable_folders": [
   {
@@ -540,7 +540,7 @@
      "kind": "permissions"
     }
    ],
-   "source_id": "src-a35b35cd19cf-1"
+   "source_id": "src-d48c435fbb52-1"
   }
  ],
  "verdict": {

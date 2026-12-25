@@ -849,7 +849,8 @@ export function verdictOf(reply: unknown): unknown { return get(reply, "verdict"
 /** runtime-contracts `normalize_key`: NFC, Unicode case folding, quotes dropped, whitespace collapsed. JavaScript has no casefold; upper- then
  *  lower-casing applies the full (multi-character) case mappings, so "Straße" and "strasse" fold together as with Python's str.casefold. */
 export function slotKey(k: string): string {
-  // (and the two folds upper-then-lower casing leaves apart from casefold: final sigma, sharp s)
+  // (and two folds upper-then-lower casing leaves apart from casefold: final sigma, sharp s; a few rarer letters still differ, and a
+  // ref that reads otherwise here than on the server is not matched: the figure is withheld)
   return k.normalize("NFC").toUpperCase().toLowerCase().replace(/\u03c2/g, "\u03c3").replace(/\u00df/g, "ss").normalize("NFC").replace(/["'\u2018\u2019\u201c\u201d]/g, "").split(/\s+/).filter(Boolean).join(" ");
 }
 
@@ -938,14 +939,21 @@ function citesAny(citations: unknown, refs: Set<string>): boolean {
   return arr(citations).some((c) => arr(get(c, "line_status")).some((l) => arr(get(l, "statuses")).some((st) => namesAny(get(st, "fact_ref"), want))));
 }
 
-/** Whether any string anywhere in `x` is (as a canonical fact ref) one of `want`. */
+/** Whether any string anywhere in `x` is (as a canonical fact ref) one of `want`; a `fact_ref` or `slot` member that is not a fact ref
+ *  counts as one (fail closed). */
 function namesAny(x: unknown, want: Set<string>): boolean {
   const stack: unknown[] = [x];
   while (stack.length) {
     const o = stack.pop();
     if (typeof o === "string") { if (o.includes("#slot:") && want.has(canonRef(o))) return true; }
-    else if (Array.isArray(o)) stack.push(...o);
-    else if (isObj(o)) stack.push(...Object.values(o));
+    else if (Array.isArray(o)) { for (const e of o) stack.push(e); }
+    else if (isObj(o)) {
+      for (const [k, v] of Object.entries(o)) {
+        if (k === "fact_ref" && (typeof v !== "string" || !canonRef(v))) return true;
+        if (k === "slot" && typeof v !== "object" && (typeof v !== "string" || !canonRef(v))) return true;
+        stack.push(v);
+      }
+    }
   }
   return false;
 }

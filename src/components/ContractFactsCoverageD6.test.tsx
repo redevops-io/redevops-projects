@@ -56,7 +56,7 @@ function expectWithheldCard(ref: string, slot: string, words: string) {
 describe("the vendored replies", () => {
   it("are the files the manifest pins, made by agentic-os at the commit it names, with no machine path", () => {
     expect(manifest.source).toBe("redevops-io/agentic-os");
-    expect(manifest.commit).toMatch(/^c567b12e48e0b36a257423461cb5a1997fc1f34b$/);
+    expect(manifest.commit).toMatch(/^617e99eb20da07f322eb89a3c907df29f886e96f$/);
     expect(Object.keys(manifest.sha256).sort()).toEqual(Object.keys(RAW).sort());
     for (const [f, raw] of Object.entries(RAW)) {
       expect(createHash("sha256").update(raw, "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
@@ -286,10 +286,12 @@ describe("the coverage record is the server's; this screen only withholds", () =
     expect(kept.label).not.toBe("TERMINATION NOTICE (another figure's name)");
     expect(kept.label).toBe(s0.slot.split(" (")[0]);                              // its own name, from its checked decision's fact
   });
-  it("fact refs are compared as runtime-contracts writes them (casefold), and a quoted line labelled with a withheld figure withholds every figure", () => {
+  it("fact refs are compared as runtime-contracts writes them (casefold, for these letters), and a quoted line labelled with a withheld figure withholds every figure", () => {
     expect(slotKey("ΤΕΛΟΣ")).toBe("τελοσ");
     expect(slotKey("τελος")).toBe("τελοσ");
     expect(slotKey("Straße")).toBe("strasse");
+    expect(slotKey("GROẞE")).toBe("grosse");                                       // capital sharp s, as casefold folds it
+    expect(slotKey("ΟΔΟΣ ΚΑΙ")).toBe("οδοσ και");                                  // a sigma at the end of a word inside the key
     expect(canonRef("fam:a#slot:Late  Fee")).toBe("fam:a#slot:late fee");
     expect(carriesAny({ decisions: [], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(false);
     expect(carriesAny({ decisions: [{ fact_ref: "fam:a#slot:fee" }], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(true);
@@ -301,7 +303,11 @@ describe("the coverage record is the server's; this screen only withholds", () =
     const clean = { ...withholdFee(shownFx as O, fee), resolution: cut, citations: [] };
     expect(factsOf(clean).some((v) => v.current)).toBe(true);                     // control: the cut alone shows the kept figures
     const cites = [{ passage: "x", line_status: [{ line: "1.1", statuses: [{ fact_ref: fee, status: "in_force" }] }] }];
-    allWithheld({ ...clean, citations: cites });
+    const cited = { ...clean, citations: cites };
+    allWithheld(cited);
+    const card = factsOf(cited).find((v) => v.slotRef === fee)!;                // the withheld figure keeps its card and the server's words
+    expect(card.withheldClass).toBe("access_incomplete");
+    expect(card.withheldBecause).toEqual([`not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`]);
   });
   it("beside a withheld figure, a reply the server could not cut down (no envelope): no figure is shown, each says why", () => {
     const r = { ...(mixedFx as O), resolution: null };

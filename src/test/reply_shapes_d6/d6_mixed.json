@@ -13,10 +13,10 @@
   "count": 0,
   "dismissals": 0,
   "notes": [],
-  "read_at": 1798214298.960758,
-  "read_at_words": "19:58:18 UTC+04:00",
+  "read_at": 1798214905.895637,
+  "read_at_words": "20:08:25 UTC+04:00",
   "reason": "",
-  "sentence": "From this app, at 19:58:18 UTC+04:00: nothing is waiting for you in Approvals.",
+  "sentence": "From this app, at 20:08:25 UTC+04:00: nothing is waiting for you in Approvals.",
   "state": "ok"
  },
  "citations": [
@@ -28,26 +28,26 @@
      "line": "1.1",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
        "note": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): not a checked statement of the current value",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-       "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321",
        "slot": "Cure Period",
        "status": "not_stated"
       },
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
        "note": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): not a checked statement of the current value",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-       "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc",
        "slot": "LIABILITY CAP",
        "status": "not_stated"
       },
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
        "note": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): not a checked statement of the current value",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-       "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08",
        "slot": "TERMINATION NOTICE",
        "status": "not_stated"
       }
@@ -57,10 +57,10 @@
      "line": "1.3",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
        "note": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 120 days",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
-       "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+       "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321",
        "slot": "Cure Period",
        "status": "in_force"
       }
@@ -70,10 +70,10 @@
      "line": "1.4",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
        "note": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): a candidate, not a current value",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-       "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+       "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
        "slot": "WARRANTY PERIOD",
        "status": "candidate"
       }
@@ -83,10 +83,10 @@
      "line": "1.6",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
        "note": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 90 days",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
-       "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+       "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08",
        "slot": "TERMINATION NOTICE",
        "status": "in_force"
       }
@@ -96,10 +96,10 @@
      "line": "1.8",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
        "note": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: USD 120400",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
-       "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+       "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc",
        "slot": "LIABILITY CAP",
        "status": "in_force"
       }
@@ -118,7 +118,7 @@
    "n": 1,
    "passage": "MASTER SERVICES AGREEMENT between Dunmore Retail plc (\"Supplier\") and Ivel Freight Ltd (\"Customer\"), made on 2022-10-16.\n\n1. Definitions\n\n1.1 \"Cure Period\" means 120 days.\n\n5.1 WARRANTY PERIOD: Supplier warrants the Services for 6 months after delivery.\n\n[...]\n\n6.1 TERMINATION NOTICE: Either party may terminate for convenience on 90 days written notice.\n\n[...]\n\n4.1 LIABILITY CAP: Each party's cumulative exposure is capped at USD 120400.",
    "source": "Documents (this session only)",
-   "source_id": "src-c0270a13d9a9-1"
+   "source_id": "src-7ed096bf8b9c-1"
   },
   {
    "excerpt": true,
@@ -130,7 +130,7 @@
    "n": 2,
    "passage": "MASTER SERVICES AGREEMENT between Corbel Media Ltd (\"Supplier\") and Fenwick Tools plc (\"Customer\"), made on 2021-05-04.\n\n[...]",
    "source": "Fenwick (this session only)",
-   "source_id": "src-30358d10d638-1"
+   "source_id": "src-54ad8fcf72dc-1"
   },
   {
    "excerpt": true,
@@ -140,10 +140,10 @@
      "line": "3.5",
      "statuses": [
       {
-       "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+       "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
        "note": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): a candidate, not a current value",
-       "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-       "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+       "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+       "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
        "slot": "WARRANTY PERIOD",
        "status": "candidate"
       }
@@ -160,7 +160,7 @@
    "n": 3,
    "passage": "AMENDMENT NO. 1 between Dunmore Retail plc and Ivel Freight Ltd, dated 2022-12-24; the changes below apply from the date of signature.\n\nWHEREAS the parties are bound by the Master Services Agreement made on 2022-10-16 and now agree as follows.\n\n[...]\n\n3. Subject to the Customer's written consent notice, the Warranty Period is amended to read 12 months in the Agreement.\n\nExcept as expressly modified by this instrument, all terms remain in full force.",
    "source": "Documents (this session only)",
-   "source_id": "src-c0270a13d9a9-1"
+   "source_id": "src-7ed096bf8b9c-1"
   }
  ],
  "contract_facts": {
@@ -171,21 +171,21 @@
     "complete": true,
     "path": "...",
     "reasons": [],
-    "source_id": "main_src-30358d10d638-1",
+    "source_id": "main_src-54ad8fcf72dc-1",
     "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135"
    },
    {
     "complete": true,
     "path": "...",
     "reasons": [],
-    "source_id": "main_src-c0270a13d9a9-1",
+    "source_id": "main_src-7ed096bf8b9c-1",
     "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
    },
    {
     "complete": true,
     "path": "...",
     "reasons": [],
-    "source_id": "main_src-c0270a13d9a9-1",
+    "source_id": "main_src-7ed096bf8b9c-1",
     "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
    }
   ],
@@ -212,7 +212,7 @@
    "rule": "d6/4",
    "shown_despite": [
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
      "slot": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -224,7 +224,7 @@
      ]
     },
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
      "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -236,7 +236,7 @@
      ]
     },
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
      "slot": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -248,7 +248,7 @@
      ]
     },
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
      "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -260,7 +260,7 @@
      ]
     },
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
      "slot": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -272,7 +272,7 @@
      ]
     },
     {
-     "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+     "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
      "slot": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
      "unrelated": [
       {
@@ -294,7 +294,7 @@
        "related": "a document read there (B0_Corbel_MSA.txt) changes, replaces or moves an agreement, or has the title of this contract, and names a party to this contract"
       }
      ],
-     "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:late fee",
+     "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:late fee",
      "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)",
      "words": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     },
@@ -307,7 +307,7 @@
        "related": "a document read there (B0_Corbel_MSA.txt) changes, replaces or moves an agreement, or has the title of this contract, and names a party to this contract"
       }
      ],
-     "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:monthly fee",
+     "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:monthly fee",
      "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)",
      "words": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
     }
@@ -323,14 +323,14 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       },
       {
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
       }
      ],
@@ -341,11 +341,11 @@
     "as_of": "2026-12-25",
     "candidates": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "candidate",
       "label": "candidate",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
       "value": {
        "amount": "12",
        "kind": "duration",
@@ -354,11 +354,11 @@
       }
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "candidate",
       "label": "candidate",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
       "value": {
        "amount": "6",
        "kind": "duration",
@@ -369,18 +369,18 @@
     ],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "citation",
       "label": "conditional",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "citation",
       "label": "conditional",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702"
      }
     ],
     "completeness": {
@@ -388,13 +388,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -422,8 +422,8 @@
        "version": "extractor-qd"
       },
       "file": "A1_Amendment_No_1.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "candidate",
       "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
       "span": {
@@ -446,8 +446,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "candidate",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -461,7 +461,7 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -469,9 +469,9 @@
     "reasons": [
      "condition_state_unknown"
     ],
-    "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+    "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
     "slot": "WARRANTY PERIOD",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
     "status": "conditional",
     "uncertainty": [
      "condition_state_unknown"
@@ -480,42 +480,6 @@
     "value_wire": null,
     "verifier_version": "verifier-qc",
     "withheld_reason": ""
-   },
-   {
-    "analysis": null,
-    "analysis_complete": null,
-    "as_of": "2026-12-25",
-    "candidates": [],
-    "citations": [],
-    "completeness": {
-     "reasons": [
-      "access_incomplete"
-     ]
-    },
-    "confirmation": {
-     "reason": "access_incomplete",
-     "state": "withheld"
-    },
-    "confirmations": [],
-    "documents": [],
-    "evidence": [],
-    "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:monthly fee",
-    "gaps": [],
-    "history": [],
-    "may_present_value_as_current": false,
-    "presentable": false,
-    "reasons": [
-     "access_incomplete"
-    ],
-    "resolution_version": null,
-    "slot": "MONTHLY FEE",
-    "slot_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:monthly fee",
-    "status": null,
-    "uncertainty": [],
-    "value": null,
-    "value_wire": null,
-    "verifier_version": "",
-    "withheld_reason": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
    {
     "analysis": {
@@ -529,7 +493,7 @@
         "not_processed",
         "unread_candidates"
        ],
-       "source_id": "main_src-30358d10d638-1",
+       "source_id": "main_src-54ad8fcf72dc-1",
        "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135",
        "unresolved_candidates": 1
       },
@@ -537,14 +501,14 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       },
       {
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
       }
      ],
@@ -556,18 +520,18 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
-      "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
+      "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
-      "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
+      "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e"
      }
     ],
     "completeness": {
@@ -575,13 +539,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -610,8 +574,8 @@
        "version": "extractor-qd"
       },
       "file": "A1_Amendment_No_1.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "context",
       "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
       "span": {
@@ -634,8 +598,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "context",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -649,7 +613,7 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
     "gaps": [
      "[unread] ... a document of the reader scope could belong to this contract and is not a member (unknown membership)"
     ],
@@ -661,9 +625,9 @@
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d",
+    "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e",
     "slot": "MONTHLY FEE",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
     "status": "incomplete",
     "uncertainty": [
      "not_processed",
@@ -693,7 +657,7 @@
     "confirmations": [],
     "documents": [],
     "evidence": [],
-    "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:late fee",
+    "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:monthly fee",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": false,
@@ -702,8 +666,8 @@
      "access_incomplete"
     ],
     "resolution_version": null,
-    "slot": "LATE FEE",
-    "slot_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:late fee",
+    "slot": "MONTHLY FEE",
+    "slot_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:monthly fee",
     "status": null,
     "uncertainty": [],
     "value": null,
@@ -720,7 +684,7 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       }
      ],
@@ -732,18 +696,18 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
-      "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+      "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321"
      }
     ],
     "completeness": {
@@ -751,13 +715,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -785,8 +749,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "controlling",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -809,8 +773,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "membership",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -824,15 +788,15 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": true,
     "presentable": true,
     "reasons": [],
-    "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798",
+    "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321",
     "slot": "Cure Period",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
     "status": "in_force",
     "uncertainty": [],
     "value": "120 days",
@@ -857,7 +821,7 @@
         "not_processed",
         "unread_candidates"
        ],
-       "source_id": "main_src-30358d10d638-1",
+       "source_id": "main_src-54ad8fcf72dc-1",
        "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135",
        "unresolved_candidates": 1
       },
@@ -865,14 +829,14 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       },
       {
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
       }
      ],
@@ -884,18 +848,18 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
-      "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
+      "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
-      "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
+      "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03"
      }
     ],
     "completeness": {
@@ -903,13 +867,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -938,8 +902,8 @@
        "version": "extractor-qd"
       },
       "file": "A1_Amendment_No_1.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "context",
       "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
       "span": {
@@ -962,8 +926,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "context",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -977,7 +941,7 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
     "gaps": [
      "[unread] ... a document of the reader scope could belong to this contract and is not a member (unknown membership)"
     ],
@@ -989,9 +953,9 @@
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb",
+    "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03",
     "slot": "LATE FEE",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
     "status": "incomplete",
     "uncertainty": [
      "not_processed",
@@ -1012,7 +976,7 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       }
      ],
@@ -1024,18 +988,18 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
-      "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+      "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc"
      }
     ],
     "completeness": {
@@ -1043,13 +1007,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -1077,8 +1041,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "controlling",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -1101,8 +1065,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "membership",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -1116,15 +1080,15 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": true,
     "presentable": true,
     "reasons": [],
-    "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22",
+    "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc",
     "slot": "LIABILITY CAP",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
     "status": "in_force",
     "uncertainty": [],
     "value": "USD 120400",
@@ -1147,7 +1111,7 @@
        "complete": true,
        "path": "...",
        "reasons": [],
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
       }
      ],
@@ -1159,18 +1123,18 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
-      "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+      "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08"
      }
     ],
     "completeness": {
@@ -1178,13 +1142,13 @@
      "coverage": [
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "status": "complete"
       },
       {
        "relation_type": "x-contracts.changes",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "status": "complete"
       }
@@ -1212,8 +1176,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "controlling",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -1236,8 +1200,8 @@
        "version": "extractor-qd"
       },
       "file": "B0_Master_Services_Agreement.txt",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "registration": "main_src-c0270a13d9a9-1",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "registration": "main_src-7ed096bf8b9c-1",
       "role": "membership",
       "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
       "span": {
@@ -1251,15 +1215,15 @@
       "verification": "verified_rule"
      }
     ],
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
     "gaps": [],
     "history": [],
     "may_present_value_as_current": true,
     "presentable": true,
     "reasons": [],
-    "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd",
+    "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08",
     "slot": "TERMINATION NOTICE",
-    "slot_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+    "slot_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
     "status": "in_force",
     "uncertainty": [],
     "value": "90 days",
@@ -1271,6 +1235,42 @@
     },
     "verifier_version": "verifier-qc",
     "withheld_reason": ""
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:late fee",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "LATE FEE",
+    "slot_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:late fee",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    }
   ],
   "line_statuses": {
@@ -1282,7 +1282,7 @@
    "supported": "Figures are checked for standard agreements and their amendments: common changes to fees, rates, dates and obligations, statements of work and ordinary attachments, and values derived directly from them.",
    "withheld": "A withheld figure is not an error. It means the documents do not settle the current value safely: a change waits for a condition, documents disagree, a document was not read completely, a model's reading waits for a person to confirm it, or the structure is one this version does not check. The reason is given next to it, and the quoted text is still shown."
   },
-  "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+  "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
   "status_override_prevented": 0,
   "unavailable": "",
   "withheld_lines": [
@@ -1314,7 +1314,7 @@
   "rule": "d6/4",
   "shown_despite": [
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
     "slot": "Cure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1326,7 +1326,7 @@
     ]
    },
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
     "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1338,7 +1338,7 @@
     ]
    },
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
     "slot": "LIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1350,7 +1350,7 @@
     ]
    },
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
     "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1362,7 +1362,7 @@
     ]
    },
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
     "slot": "TERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1374,7 +1374,7 @@
     ]
    },
    {
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
     "slot": "WARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd)",
     "unrelated": [
      {
@@ -1396,7 +1396,7 @@
       "related": "a document read there (B0_Corbel_MSA.txt) changes, replaces or moves an agreement, or has the title of this contract, and names a party to this contract"
      }
     ],
-    "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:late fee",
+    "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:late fee",
     "slot": "LATE FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)",
     "words": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    },
@@ -1409,7 +1409,7 @@
       "related": "a document read there (B0_Corbel_MSA.txt) changes, replaces or moves an agreement, or has the title of this contract, and names a party to this contract"
      }
     ],
-    "fact_ref": "fam:2e5889106422c8f6b8ec8462a764d24f1ec803cb282a6d9556b82249e7aa789d#slot:monthly fee",
+    "fact_ref": "fam:e6a8d0a0e50b35535751108169efa675ab2037d67f8e87103b6cba8dd7f69cbc#slot:monthly fee",
     "slot": "MONTHLY FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)",
     "words": "not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
    }
@@ -1438,21 +1438,21 @@
      "complete": true,
      "path": "...",
      "reasons": [],
-     "source_id": "main_src-30358d10d638-1",
+     "source_id": "main_src-54ad8fcf72dc-1",
      "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135"
     },
     {
      "complete": true,
      "path": "...",
      "reasons": [],
-     "source_id": "main_src-c0270a13d9a9-1",
+     "source_id": "main_src-7ed096bf8b9c-1",
      "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
     },
     {
      "complete": true,
      "path": "...",
      "reasons": [],
-     "source_id": "main_src-c0270a13d9a9-1",
+     "source_id": "main_src-7ed096bf8b9c-1",
      "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
     }
    ],
@@ -1468,7 +1468,7 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        }
       ],
@@ -1487,13 +1487,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -1511,15 +1511,15 @@
         "version": "extractor-qd"
        },
        "kind": "definition",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
        "role": "controlling",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-iiijljefjkeichhh",
@@ -1547,14 +1547,14 @@
         "version": "extractor-qd"
        },
        "kind": "heading",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
        "role": "membership",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-imkfblccmlchbggp",
@@ -1571,28 +1571,28 @@
      ],
      "gaps": [],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "cure period",
       "label": "Cure Period",
       "term": "Cure Period"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "in_force",
      "uncertainty": [],
      "value": {
@@ -1615,7 +1615,7 @@
          "not_processed",
          "unread_candidates"
         ],
-        "source_id": "main_src-30358d10d638-1",
+        "source_id": "main_src-54ad8fcf72dc-1",
         "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135",
         "unresolved_candidates": 1
        },
@@ -1623,14 +1623,14 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        },
        {
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
        }
       ],
@@ -1649,13 +1649,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -1672,15 +1672,15 @@
         "version": "extractor-qd"
        },
        "kind": "change",
-       "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
        "role": "context",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-12-24",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "span": {
         "locator": "span-kjllmllnfngjnjki",
@@ -1702,15 +1702,15 @@
         "version": "extractor-qd"
        },
        "kind": "clause",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
        "role": "context",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-hakmngobkpdnagma",
@@ -1736,27 +1736,27 @@
       "[unread] ... a document of the reader scope could belong to this contract and is not a member (unknown membership)"
      ],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "late fee",
       "label": "LATE FEE"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "incomplete",
      "uncertainty": [
       "partial_coverage"
@@ -1772,7 +1772,7 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        }
       ],
@@ -1791,13 +1791,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -1815,15 +1815,15 @@
         "version": "extractor-qd"
        },
        "kind": "clause",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
        "role": "controlling",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-lhpaidibhojjmgnc",
@@ -1852,14 +1852,14 @@
         "version": "extractor-qd"
        },
        "kind": "heading",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
        "role": "membership",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-imkfblccmlchbggp",
@@ -1876,27 +1876,27 @@
      ],
      "gaps": [],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "liability cap",
       "label": "LIABILITY CAP"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "in_force",
      "uncertainty": [],
      "value": {
@@ -1920,7 +1920,7 @@
          "not_processed",
          "unread_candidates"
         ],
-        "source_id": "main_src-30358d10d638-1",
+        "source_id": "main_src-54ad8fcf72dc-1",
         "source_version": "b0fd44c6ed81a496cc5bcb381c60b41879576740871a2314da2f4588df1f2135",
         "unresolved_candidates": 1
        },
@@ -1928,14 +1928,14 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        },
        {
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
        }
       ],
@@ -1954,13 +1954,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -1977,15 +1977,15 @@
         "version": "extractor-qd"
        },
        "kind": "change",
-       "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
+       "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
        "role": "context",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-12-24",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "span": {
         "locator": "span-chdempbadepljcnl",
@@ -2014,15 +2014,15 @@
         "version": "extractor-qd"
        },
        "kind": "clause",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
        "role": "context",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-plilkfnhfmfnldpd",
@@ -2048,27 +2048,27 @@
       "[unread] ... a document of the reader scope could belong to this contract and is not a member (unknown membership)"
      ],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "monthly fee",
       "label": "MONTHLY FEE"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "incomplete",
      "uncertainty": [
       "partial_coverage"
@@ -2084,7 +2084,7 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        }
       ],
@@ -2103,13 +2103,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -2127,15 +2127,15 @@
         "version": "extractor-qd"
        },
        "kind": "clause",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
        "role": "controlling",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-ecnlbljjghigbpkj",
@@ -2163,14 +2163,14 @@
         "version": "extractor-qd"
        },
        "kind": "heading",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
        "role": "membership",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-imkfblccmlchbggp",
@@ -2187,27 +2187,27 @@
      ],
      "gaps": [],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "termination notice",
       "label": "TERMINATION NOTICE"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "in_force",
      "uncertainty": [],
      "value": {
@@ -2222,7 +2222,7 @@
       {
        "basis": "condition_unmet",
        "refs": [
-        "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1"
+        "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1"
        ],
        "value": {
         "amount": "6",
@@ -2234,7 +2234,7 @@
       {
        "basis": "condition_met",
        "refs": [
-        "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2"
+        "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2"
        ],
        "value": {
         "amount": "12",
@@ -2252,14 +2252,14 @@
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225"
        },
        {
         "complete": true,
         "path": "...",
         "reasons": [],
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a"
        }
       ],
@@ -2274,13 +2274,13 @@
      ],
      "chain": [
       {
-       "change": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+       "change": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
        "condition_state": "unknown",
        "op": "set",
        "spans": [
         {
          "kind": "session_document",
-         "subject": "main_src-c0270a13d9a9-1",
+         "subject": "main_src-7ed096bf8b9c-1",
          "tenant": "local"
         }
        ],
@@ -2292,13 +2292,13 @@
       "coverage": [
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
         "status": "complete"
        },
        {
         "relation_type": "x-contracts.changes",
-        "source_id": "main_src-c0270a13d9a9-1",
+        "source_id": "main_src-7ed096bf8b9c-1",
         "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
         "status": "complete"
        }
@@ -2315,15 +2315,15 @@
         "version": "extractor-qd"
        },
        "kind": "change",
-       "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+       "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
        "role": "candidate",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-12-24",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
        "span": {
         "locator": "span-cjkgglapnkpnijfd",
@@ -2351,15 +2351,15 @@
         "version": "extractor-qd"
        },
        "kind": "clause",
-       "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+       "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
        "role": "candidate",
        "scope": {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        "signed": "2022-10-16",
-       "source_id": "main_src-c0270a13d9a9-1",
+       "source_id": "main_src-7ed096bf8b9c-1",
        "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
        "span": {
         "locator": "span-honoliifddldiecp",
@@ -2382,27 +2382,27 @@
      ],
      "gaps": [],
      "reader_scope": {
-      "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+      "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
       "scopes": [
        {
         "kind": "session_document",
-        "subject": "main_src-c0270a13d9a9-1",
+        "subject": "main_src-7ed096bf8b9c-1",
         "tenant": "local"
        },
        {
         "kind": "session_document",
-        "subject": "main_src-30358d10d638-1",
+        "subject": "main_src-54ad8fcf72dc-1",
         "tenant": "local"
        }
       ]
      },
      "schema": "aos.resolved-fact/v2",
      "slot": {
-      "family": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c",
+      "family": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018",
       "key": "warranty period",
       "label": "WARRANTY PERIOD"
      },
-     "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+     "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
      "status": "conditional",
      "uncertainty": [
       "condition_state_unknown"
@@ -2414,64 +2414,64 @@
     {
      "line_id": "B0_Master_Services_Agreement.txt:11",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
      "status": "in_force"
     },
     {
      "line_id": "B0_Master_Services_Agreement.txt:13",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
      "status": "incomplete"
     },
     {
      "line_id": "B0_Master_Services_Agreement.txt:15",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
      "status": "in_force"
     },
     {
      "line_id": "B0_Master_Services_Agreement.txt:5",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
      "status": "in_force"
     },
     {
      "line_id": "B0_Master_Services_Agreement.txt:7",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
      "status": "conditional"
     },
     {
      "line_id": "B0_Master_Services_Agreement.txt:9",
      "passage_id": "p1",
-     "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+     "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
      "status": "incomplete"
     },
     {
      "line_id": "A1_Amendment_No_1.txt:5",
      "passage_id": "p3",
-     "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+     "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
      "status": "incomplete"
     },
     {
      "line_id": "A1_Amendment_No_1.txt:7",
      "passage_id": "p3",
-     "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+     "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
      "status": "incomplete"
     },
     {
      "line_id": "A1_Amendment_No_1.txt:9",
      "passage_id": "p3",
-     "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-     "slot": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+     "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+     "slot": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
      "status": "conditional"
     }
    ],
@@ -2480,10 +2480,10 @@
      "id": "p1",
      "scope": {
       "kind": "session_document",
-      "subject": "main_src-c0270a13d9a9-1",
+      "subject": "main_src-7ed096bf8b9c-1",
       "tenant": "local"
      },
-     "source_id": "main_src-c0270a13d9a9-1",
+     "source_id": "main_src-7ed096bf8b9c-1",
      "source_version": "2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225",
      "span": {
       "locator": "span-olanapldmjdhmjjn",
@@ -2494,10 +2494,10 @@
      "id": "p3",
      "scope": {
       "kind": "session_document",
-      "subject": "main_src-c0270a13d9a9-1",
+      "subject": "main_src-7ed096bf8b9c-1",
       "tenant": "local"
      },
-     "source_id": "main_src-c0270a13d9a9-1",
+     "source_id": "main_src-7ed096bf8b9c-1",
      "source_version": "e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a",
      "span": {
       "locator": "span-nkcgbjflbhbhogdl",
@@ -2506,22 +2506,22 @@
     }
    ],
    "reader_scope": {
-    "digest": "rcv1:cfdafb4bf00df761035955c89388b69c2fc0537eae3b3c353f84df2239050fb5",
+    "digest": "rcv1:41bfb66d84267f5039ae6b6e6d27f4accc79915b91563f7dd26bef98a13d1a37",
     "scopes": [
      {
       "kind": "session_document",
-      "subject": "main_src-c0270a13d9a9-1",
+      "subject": "main_src-7ed096bf8b9c-1",
       "tenant": "local"
      },
      {
       "kind": "session_document",
-      "subject": "main_src-30358d10d638-1",
+      "subject": "main_src-54ad8fcf72dc-1",
       "tenant": "local"
      }
     ]
    },
    "schema": "aos.resolved-context/v2",
-   "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3"
+   "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691"
   },
   "contract_version": "aos.resolution-contract/1",
   "decisions": [
@@ -2531,23 +2531,23 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
-      "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#1.1#a1",
+      "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2561,9 +2561,9 @@
     },
     "presentable_current": true,
     "reasons": [],
-    "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798",
+    "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "in_force",
     "value": {
      "amount": "120",
@@ -2578,23 +2578,23 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
-      "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#2#c1",
+      "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
-      "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.3#a1",
+      "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2613,9 +2613,9 @@
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb",
+    "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "incomplete"
    },
    {
@@ -2624,23 +2624,23 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
-      "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#4.1#a1",
+      "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2654,9 +2654,9 @@
     },
     "presentable_current": true,
     "reasons": [],
-    "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22",
+    "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "in_force",
     "value": {
      "amount_minor": 12040000,
@@ -2672,23 +2672,23 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
-      "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#1#c0",
+      "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
       "kind": "citation",
       "label": "incomplete",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
-      "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#3.1#a1",
+      "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2707,9 +2707,9 @@
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d",
+    "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "incomplete"
    },
    {
@@ -2718,23 +2718,23 @@
     "candidates": [],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
       "kind": "citation",
       "label": "in_force",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
-      "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#6.1#a1",
+      "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
       "kind": "citation",
       "label": "not_stated",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
-      "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#instrument_of",
+      "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2748,9 +2748,9 @@
     },
     "presentable_current": true,
     "reasons": [],
-    "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd",
+    "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "in_force",
     "value": {
      "amount": "90",
@@ -2764,11 +2764,11 @@
     "as_of": "2026-12-25",
     "candidates": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "candidate",
       "label": "candidate",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
       "value": {
        "amount": "12",
        "kind": "duration",
@@ -2777,11 +2777,11 @@
       }
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "candidate",
       "label": "candidate",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
       "value": {
        "amount": "6",
        "kind": "duration",
@@ -2792,23 +2792,23 @@
     ],
     "citations": [
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "citation",
       "label": "conditional",
-      "ref": "reg:main_src-c0270a13d9a9-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05"
+      "ref": "reg:main_src-7ed096bf8b9c-1/A1_Amendment_No_1.txt@e5cb4bdb460f9527c4dbb93edc3fd94bb893f8239f662b52fab8c0a7a1b0ee0a#3#c2",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702"
      },
      {
-      "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+      "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
       "kind": "citation",
       "label": "conditional",
-      "ref": "reg:main_src-c0270a13d9a9-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
-      "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05"
+      "ref": "reg:main_src-7ed096bf8b9c-1/B0_Master_Services_Agreement.txt@2f8d6e9ffff1d297e7cf7a299d48b70f040f0730805232b31b0cd94923550225#5.1#a1",
+      "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702"
      }
     ],
     "confirmations": [],
     "contract_version": "aos.resolution-contract/1",
-    "fact_ref": "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period",
+    "fact_ref": "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period",
     "history": [],
     "inputs": {
      "confirmations": [],
@@ -2824,15 +2824,15 @@
     "reasons": [
      "condition_state_unknown"
     ],
-    "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05",
+    "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702",
     "schema": "aos.fact-decision/v1",
-    "snapshot_id": "rcv1:13fe671c1a74716b0f06a45495b3c1740bd770417e6fb6aecc3d29b340f24ee3",
+    "snapshot_id": "rcv1:0f0b5851ce8de40d63bcae2fd0b7148b16488a0575ef9f20616528983d730691",
     "status": "conditional"
    }
   ],
   "schema": "aos.resolution-response/v1"
  },
- "text": "From this app, at 19:58:18 UTC+04:00: nothing is waiting for you in Approvals.\nOnly that sentence says what is happening in the app (and only about approvals). Whatever is quoted below comes from your files, or was chosen by a model from them; it is not the app speaking.\n\nFrom your documents: the closest passages are quoted under \"Where this comes from\", exactly as your files have them. I cannot tell from them alone that they answer your question.\nFigures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given.\n\nChecked against the later documents in the folders you registered, as of 2026-12-25 (a quoted line that a later document replaced is marked, and is not the current value):\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (condition_state_unknown). Candidates, not current values: 12 months (from “A1_Amendment_No_1.txt”); 6 months (from “B0_Master_Services_Agreement.txt”).\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc): withheld as of 2026-12-25: not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (not_processed, partial_coverage, unread_candidates).\nLATE FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc): withheld as of 2026-12-25: not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 120 days (from “B0_Master_Services_Agreement.txt”).\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (not_processed, partial_coverage, unread_candidates).\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: USD 120400 (from “B0_Master_Services_Agreement.txt”).\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 90 days (from “B0_Master_Services_Agreement.txt”).\n\nSearched in full: Documents (this session only), Fenwick (this session only).\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\n\nNot searched: Corbel Media, because the app cannot read it now. The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+ "text": "From this app, at 20:08:25 UTC+04:00: nothing is waiting for you in Approvals.\nOnly that sentence says what is happening in the app (and only about approvals). Whatever is quoted below comes from your files, or was chosen by a model from them; it is not the app speaking.\n\nFrom your documents: the closest passages are quoted under \"Where this comes from\", exactly as your files have them. I cannot tell from them alone that they answer your question.\nFigures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given.\n\nChecked against the later documents in the folders you registered, as of 2026-12-25 (a quoted line that a later document replaced is marked, and is not the current value):\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (condition_state_unknown). Candidates, not current values: 12 months (from “A1_Amendment_No_1.txt”); 6 months (from “B0_Master_Services_Agreement.txt”).\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (not_processed, partial_coverage, unread_candidates).\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc): withheld as of 2026-12-25: not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 120 days (from “B0_Master_Services_Agreement.txt”).\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): no current value is given as of 2026-12-25 (not_processed, partial_coverage, unread_candidates).\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: USD 120400 (from “B0_Master_Services_Agreement.txt”).\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd): in force as of 2026-12-25: 90 days (from “B0_Master_Services_Agreement.txt”).\nLATE FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc): withheld as of 2026-12-25: not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\n\nSearched in full: Documents (this session only), Fenwick (this session only).\nCure Period (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nLATE FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nLIABILITY CAP (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nMONTHLY FEE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nTERMINATION NOTICE (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\nWARRANTY PERIOD (MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd) is shown although Corbel Media could not be read: Corbel Media: its name names Corbel Media Ltd, a party to another contract, and none of this contract's parties, and no document the app read there names a party to this contract.\n\nNot searched: Corbel Media, because the app cannot read it now. The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
  "topic": "Your documents",
  "unreadable_folders": [
   {
@@ -2844,50 +2844,50 @@
      "kind": "permissions"
     }
    ],
-   "source_id": "src-f2d7e6110ab1-1"
+   "source_id": "src-87b4b1996ed6-1"
   }
  ],
  "verdict": {
   "facts": {
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:cure period": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:cure period": {
     "presentable": true,
     "reasons": [],
-    "resolution_version": "1e146178313f1707c0e5fa9dcbe16602757f522ff7a6d2bef529df22dfba3798"
+    "resolution_version": "e46d0353d3d054cc3251859063154ef3edc9f59cf4a8199dc854f711ac5e5321"
    },
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:late fee": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:late fee": {
     "presentable": false,
     "reasons": [
      "not_processed",
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "207d81a9b6197b511ad86c2f8d8160f6f5068f39730b343eb18b7e06ed620adb"
+    "resolution_version": "2fdbf357e3837a6b4fd5dc0894805f203ab206b09e3b15ac7076cc3fe3c01e03"
    },
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:liability cap": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:liability cap": {
     "presentable": true,
     "reasons": [],
-    "resolution_version": "2fc41eaabb3e22d60373976dbdf931ed4902268d3c7a5d5f40b674138148ef22"
+    "resolution_version": "13561705606fe60e3938b06c2ab5c20651d9a61d5d63511214379bf3fa0151cc"
    },
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:monthly fee": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:monthly fee": {
     "presentable": false,
     "reasons": [
      "not_processed",
      "partial_coverage",
      "unread_candidates"
     ],
-    "resolution_version": "6ddca92b5ad349eb455972274a5e13b44c7d67de97f98967d27dd2f53a9b151d"
+    "resolution_version": "5155251153b2495584b89039f1d47b33411dbd563ffa30665046abd02326d35e"
    },
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:termination notice": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:termination notice": {
     "presentable": true,
     "reasons": [],
-    "resolution_version": "265437b1887b1af477ea1969e853070bcfdf7ba926e992e1c5970ae80db32cbd"
+    "resolution_version": "90af30619708f90876460bf360d9c10e7f3cf235d76d6c80895acbe7d282ff08"
    },
-   "fam:cbafc14fd9f8533ab451f1330689f496e8ddb9e812914290768be7b48bd5a57c#slot:warranty period": {
+   "fam:44f12a49a903445e1bd440fa9a49fc3824fcc37994cf7ca0283f459bedcaa018#slot:warranty period": {
     "presentable": false,
     "reasons": [
      "condition_state_unknown"
     ],
-    "resolution_version": "9fd25902c79780754fffc94bab9567b42f381521f31c57fc082eea69ec2dbe05"
+    "resolution_version": "b5f0114cbabee67e5e8f20fb2ddb0b52d6aa616774eb9e32b4130d9a97fa3702"
    }
   },
   "withheld_all": null
