@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentAnswer } from "./ContractFacts";
 import { Sidekick } from "./Sidekick";
 import { PendingProvider } from "../hooks/usePending";
-import { coverageOf, factsOf, nextStep, WITHHELD_TAIL } from "../data/contractFacts";
+import { canonRef, carriesAny, coverageOf, factsOf, nextStep, slotKey, WITHHELD_TAIL } from "../data/contractFacts";
 import { FactConfirmationError, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
 import { expectNoViolations } from "../test/axe";
@@ -54,9 +54,9 @@ function expectWithheldCard(ref: string, slot: string, words: string) {
 }
 
 describe("the vendored replies", () => {
-  it("are the files the manifest pins, made by agentic-os at the D6 merge, with no machine path", () => {
+  it("are the files the manifest pins, made by agentic-os at the commit it names, with no machine path", () => {
     expect(manifest.source).toBe("redevops-io/agentic-os");
-    expect(manifest.commit).toMatch(/^04f90834[0-9a-f]{32}$/);
+    expect(manifest.commit).toMatch(/^617e99eb20da07f322eb89a3c907df29f886e96f$/);
     expect(Object.keys(manifest.sha256).sort()).toEqual(Object.keys(RAW).sort());
     for (const [f, raw] of Object.entries(RAW)) {
       expect(createHash("sha256").update(raw, "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
@@ -68,10 +68,16 @@ describe("the vendored replies", () => {
       expect((r as O).coverage).toMatchObject({ rule: "d6/4", complete: false });
       expect(coverageOf(r)).toBeTruthy();
     }
-    expect((mixedFx as O).resolution).toBeNull();                                  // the server sends no envelope while a figure is withheld
+    // beside a withheld figure the server sends the envelope cut down to the figures it keeps: nothing of a withheld one is in it
+    const env = (mixedFx as { resolution: { decisions: O[]; context: { facts: O[] } } }).resolution;
+    const held = cov(mixedFx).withheld.map((w) => w.fact_ref), kept = cov(mixedFx).shown_despite.map((s) => s.fact_ref);
+    expect(held.length).toBeGreaterThan(0);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(env.decisions.map((d) => d.fact_ref).sort()).toEqual([...kept].sort());
+    expect(env.context.facts).toHaveLength(kept.length);
+    for (const ref of held) expect(JSON.stringify(env)).not.toContain(ref);
     expect((mixedFx as { verdict: O }).verdict.withheld_all).toBeNull();
-    expect(cov(mixedFx).withheld.length).toBeGreaterThan(0);
-    expect(cov(mixedFx).shown_despite.length).toBeGreaterThan(0);
+    expect(Object.keys((mixedFx as { verdict: { facts: O } }).verdict.facts).sort()).toEqual([...kept].sort());
   });
 });
 
@@ -84,12 +90,20 @@ describe("some figures withheld, others let through (the defect: a generic card 
       expectWithheldCard(w.fact_ref, w.slot, w.words);
     }
     expect(body()).not.toMatch(/its record is malformed|the server's check of this figure is missing/);
-    // two contracts each have a MONTHLY FEE: every card still has a name of its own
-    expect(screen.getAllByRole("region", { name: /^MONTHLY FEE: Withheld \([12] of 2\)$/ })).toHaveLength(2);
+    // two contracts each have a MONTHLY FEE: the withheld one is named with its contract, in the server's words
+    const fees = screen.getAllByRole("region", { name: /^MONTHLY FEE\b/ }).map((n) => n.getAttribute("aria-label"));
+    expect(fees).toHaveLength(2);
+    expect(new Set(fees).size).toBe(2);
+    expect(fees).toContain("MONTHLY FEE (MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc): Withheld");
     // the withheld figures' values (USD 9000 and USD 500 of the other contract) are nowhere on the screen
     expect(body()).not.toMatch(/9000|USD 500\b/);
-    // no record is asked for a figure no record can change
-    await waitFor(() => expect(api.records).not.toHaveBeenCalled());
+    // records are asked for the figures kept (a person's confirmation can bear on them), never for a figure no record can change
+    await waitFor(() => expect(api.records).toHaveBeenCalled());
+    const held = new Set(cov(mixedFx).withheld.map((w) => w.fact_ref));
+    for (const [slots] of api.records.mock.calls as [string[], string][]) {
+      expect(slots.length).toBeGreaterThan(0);
+      for (const s of slots) expect(held.has(s)).toBe(false);
+    }
     expect(api.card).not.toHaveBeenCalled();
     await expectNoViolations(container);
   });
@@ -100,19 +114,34 @@ describe("some figures withheld, others let through (the defect: a generic card 
     expect(lines).toContain("Not searched: Corbel Media, because the app cannot read it now.");
     expect(lines.some((l) => l.includes("The app cannot read this folder") && l.includes(ACCESS_FIX))).toBe(true);
   });
-  it("each figure let through says why what was not read cannot bear on it; 'shown' is said only of a figure shown with its value here", () => {
-    draw(mixedFx);
+  it("each figure let through is shown from its checked decision, with why what was not read cannot bear on it", async () => {
+    const { container } = draw(mixedFx);
     const lines = coverageLines();
-    // the server sends no checked decision for any figure while one is withheld: none is shown with a value here, so none is called "shown"
-    expect(lines.some((l) => / is shown although /.test(l))).toBe(false);
+    const views = factsOf(mixedFx);
+    // the figures D6 allows keep their values (owner rule: allowed figures are shown)
+    expect(views.filter((v) => v.current).map((v) => v.current!.value).sort()).toEqual(["120 days", "90 days", "USD 120400"].sort());
     for (const s of cov(mixedFx).shown_despite) {
+      expect(s.slot).toMatch(/ \(MASTER SERVICES AGREEMENT, Dunmore Retail plc and Ivel Freight Ltd\)$/);
       const why = String(s.unrelated[0].unrelated);
       expect(why).toMatch(/^its name names Corbel Media Ltd, a party to another contract/);
-      expect(lines).toContain(`What was not read does not withhold ${s.slot}, although Corbel Media could not be read: Corbel Media: ${why}.`);
+      const v = views.find((x) => x.slotRef === s.fact_ref)!;
+      expect(v.label).toBe(s.slot);                                               // named with its contract, as the coverage names it
       const card = cardOf(s.fact_ref)!;
-      expect(card.querySelector("[data-testid=current-value]")!.textContent).toBe(NO_VALUE);
-      expect(card.querySelector(".fact-meaning")!.textContent).toMatch(/the app sends no checked decision for this one/);
+      expect(card.querySelector(".fact-meaning")?.textContent ?? "").not.toMatch(/sends no checked decision|malformed|did not pass the shared contract checks/);
+      if (v.current) {
+        expect(lines).toContain(`${s.slot} is shown although Corbel Media could not be read: Corbel Media: ${why}.`);
+        expect(card.querySelector("[data-testid=current-value]")!.textContent).toContain(v.current.value);
+      } else {
+        expect(lines).toContain(`What was not read does not withhold ${s.slot}, although Corbel Media could not be read: Corbel Media: ${why}.`);
+        expect(card.querySelector("[data-testid=current-value]")!.textContent).toBe(NO_VALUE);
+      }
     }
+    // the withheld figures keep their cards, with the server's reason and the contract-qualified name
+    for (const w of cov(mixedFx).withheld) {
+      expect(views.find((x) => x.slotRef === w.fact_ref)!.withheldClass).toBe("access_incomplete");
+      expect(w.slot).toMatch(/ \(MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc\)$/);
+    }
+    await expectNoViolations(container);
   });
   it("the written answer is still not drawn (it states figures this screen cannot check), and the disclosure is drawn instead", () => {
     draw(mixedFx);
@@ -177,8 +206,120 @@ describe("every unread part demonstrably unrelated: the verified figures are sho
 });
 
 describe("the coverage record is the server's; this screen only withholds", () => {
-  const ref = (r: unknown, slot: string) => cov(r).shown_despite.find((s) => s.slot === slot)!.fact_ref;
-  it("a figure withheld beside an envelope: the reply contradicts itself (the server sends none then), so every figure is withheld", () => {
+  // a figure's name in the coverage carries its contract: "MONTHLY FEE (MASTER SERVICES AGREEMENT, …)"
+  const ref = (r: unknown, slot: string) => cov(r).shown_despite.find((s) => s.slot === slot || s.slot.startsWith(`${slot} (`))!.fact_ref;
+  const allWithheld = (r: unknown) => {
+    const views = factsOf(r);
+    expect(views.length).toBeGreaterThan(1);
+    for (const v of views) { expect(v.current).toBeNull(); expect(v.candidates).toEqual([]); expect(v.superseded).toEqual([]); }
+  };
+  const withholdFee = (r: O, fee: string) => {
+    const c = cov(r);
+    const words = `not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`;
+    return { ...r, coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== fee),
+      withheld: [{ fact_ref: fee, slot: "MONTHLY FEE", words, because: [{ kind: "folder", folder: "Corbel", part: "", related: "nothing shows it cannot hold a document of this contract" }] }] } };
+  };
+  it("an envelope that still carries a figure the coverage withholds, as a decision or as a fact of its context: every figure is withheld", () => {
+    const fee = ref(shownFx, "MONTHLY FEE");
+    type Env = { decisions: O[]; context: { facts: { slot: { family: string; key: string } }[] } & O } & O;
+    const env = (shownFx as { resolution: Env }).resolution;
+    const isFee = (f: { slot: { family: string; key: string } }) => `${f.slot.family}#slot:${f.slot.key.toLowerCase()}` === fee;
+    expect(env.context.facts.some(isFee)).toBe(true);
+    // only as a decision
+    allWithheld({ ...withholdFee(shownFx as O, fee), resolution: { ...env, context: { ...env.context, facts: env.context.facts.filter((f) => !isFee(f)) } } });
+    // only as a fact of the context
+    allWithheld({ ...withholdFee(shownFx as O, fee), resolution: { ...env, decisions: env.decisions.filter((d) => d.fact_ref !== fee) } });
+    // as both: nothing of it, or of any figure, is drawn; the withheld figure keeps its card with the server's reason
+    const both = withholdFee(shownFx as O, fee);
+    const card = factsOf(both).find((v) => v.slotRef === fee)!;
+    expect(card.withheldClass).toBe("access_incomplete");
+    expect(card.withheldBecause).toEqual([`not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`]);
+    draw(both);
+    for (const dd of screen.getAllByTestId("current-value")) expect(dd.textContent).toBe(NO_VALUE);   // (quoted passages stay as written)
+    expect(screen.getByTestId("answer-text-withheld")).toBeTruthy();
+    expect(Array.from(document.querySelectorAll(".sk-linestatus li")).every((li) => li.getAttribute("data-status") !== "in_force")).toBe(true);
+  });
+  it("a withheld figure the envelope does not carry keeps its card when the envelope carries another withheld one", () => {
+    const fee = ref(shownFx, "MONTHLY FEE"), cure = ref(shownFx, "Cure Period");
+    const c = cov(withholdFee(shownFx as O, fee) as never);
+    const ghost = { ...c.withheld[0], fact_ref: "fam:ghost#slot:monthly fee" };
+    const r = { ...withholdFee(shownFx as O, fee), coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== cure), withheld: [...c.withheld, ghost] } };
+    const views = factsOf(r);
+    expect(views.find((v) => v.slotRef === "fam:ghost#slot:monthly fee")!.withheldClass).toBe("access_incomplete");
+    expect(views.find((v) => v.slotRef === fee)!.withheldClass).toBe("access_incomplete");
+    expect(views.filter((v) => v.current)).toEqual([]);
+  });
+  it("a coverage record that spells a figure's ref otherwise than runtime-contracts does is not read: every figure is withheld", () => {
+    const fee = ref(shownFx, "MONTHLY FEE");
+    const [fam, key] = fee.split("#slot:");
+    for (const variant of [`${fam}#slot:${key.toUpperCase()}`, `${fam}#slot:${key.replace(" ", "  ")}`]) {
+      const c = cov(shownFx);
+      const r = { ...(shownFx as O), coverage: { ...c, withheld: [{ ...c.shown_despite[0], fact_ref: variant, words: "x", because: c.shown_despite[0].unrelated.map((u) => ({ ...u, related: "x" })) }] } };
+      expect(coverageOf(r)).toBeNull();
+      expect(factsOf(r).every((v) => v.current === null)).toBe(true);
+    }
+  });
+  it("an envelope that cannot be read as cut down to the kept figures counts as carrying a withheld one", () => {
+    const refs = new Set(["fam:a#slot:fee"]);
+    const fact = { slot: { family: "fam:a", key: "Fee" } };
+    for (const env of ["x", {}, { decisions: [], context: {} }, { decisions: {}, context: { facts: [] } },
+      { decisions: [{ fact_ref: 1 }], context: { facts: [] } }, { decisions: ["d"], context: { facts: [] } },
+      { decisions: [], context: { facts: [{ slot: {} }] } }, { decisions: [], context: { facts: [fact] } },
+      { decisions: [{ fact_ref: "fam:a#slot:FEE" }], context: { facts: [] } },
+      { decisions: [{ fact_ref: "fam:b#slot:x", history: [{ fact_ref: "fam:a#slot:fee" }] }], context: { facts: [] } },
+      { decisions: [], context: { facts: [], line_annotations: [{ slot: "fam:a#slot:fee" }] } },
+      { decisions: [], context: { facts: [], line_annotations: "x" } }])
+      expect(carriesAny(env, refs), JSON.stringify(env)).toBe(true);
+    expect(carriesAny(null, refs)).toBe(false);
+    expect(carriesAny({ decisions: [{ fact_ref: "fam:b#slot:x" }], context: { facts: [{ slot: { family: "fam:b", key: "x" } }], line_annotations: [] } }, refs)).toBe(false);
+  });
+  it("a contract-qualified name the free-text rule refuses keeps the figure's own name; a kept card takes only its own name with its contract", () => {
+    const c = cov(mixedFx);
+    const w = c.withheld[0], s0 = c.shown_despite[0];
+    const base = w.slot.split(" (")[0];
+    const r = { ...(mixedFx as O), coverage: { ...c,
+      withheld: [{ ...w, slot: `${base} (SECOND AMENDED MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)` }, ...c.withheld.slice(1)],
+      shown_despite: [{ ...s0, slot: "TERMINATION NOTICE (another figure's name)" }, ...c.shown_despite.slice(1)] } };
+    const views = factsOf(r);
+    expect(views.find((v) => v.slotRef === w.fact_ref)!.label).toBe(base);
+    const kept = views.find((v) => v.slotRef === s0.fact_ref)!;
+    expect(kept.label).not.toBe("TERMINATION NOTICE (another figure's name)");
+    expect(kept.label).toBe(s0.slot.split(" (")[0]);                              // its own name, from its checked decision's fact
+  });
+  it("fact refs are compared as runtime-contracts writes them (casefold, for these letters), and a quoted line labelled with a withheld figure withholds every figure", () => {
+    expect(slotKey("ΤΕΛΟΣ")).toBe("τελοσ");
+    expect(slotKey("τελος")).toBe("τελοσ");
+    expect(slotKey("Straße")).toBe("strasse");
+    expect(slotKey("GROẞE")).toBe("grosse");                                       // capital sharp s, as casefold folds it
+    expect(slotKey("ΟΔΟΣ ΚΑΙ")).toBe("οδοσ και");                                  // a sigma at the end of a word inside the key
+    expect(canonRef("fam:a#slot:Late  Fee")).toBe("fam:a#slot:late fee");
+    expect(carriesAny({ decisions: [], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(false);
+    expect(carriesAny({ decisions: [{ fact_ref: "fam:a#slot:fee" }], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(true);
+    const fee = ref(shownFx, "MONTHLY FEE");
+    const env = (shownFx as { resolution: { decisions: O[]; context: { facts: { slot: { family: string; key: string } }[] } & O } & O }).resolution;
+    const isFee = (f: { slot: { family: string; key: string } }) => `${f.slot.family}#slot:${f.slot.key.toLowerCase()}` === fee;
+    const cut = { ...env, decisions: env.decisions.filter((d) => d.fact_ref !== fee), context: { ...env.context, facts: env.context.facts.filter((f) => !isFee(f)),
+      line_annotations: [] } };
+    const clean = { ...withholdFee(shownFx as O, fee), resolution: cut, citations: [] };
+    expect(factsOf(clean).some((v) => v.current)).toBe(true);                     // control: the cut alone shows the kept figures
+    const cites = [{ passage: "x", line_status: [{ line: "1.1", statuses: [{ fact_ref: fee, status: "in_force" }] }] }];
+    const cited = { ...clean, citations: cites };
+    allWithheld(cited);
+    const card = factsOf(cited).find((v) => v.slotRef === fee)!;                // the withheld figure keeps its card and the server's words
+    expect(card.withheldClass).toBe("access_incomplete");
+    expect(card.withheldBecause).toEqual([`not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`]);
+  });
+  it("beside a withheld figure, a reply the server could not cut down (no envelope): no figure is shown, each says why", () => {
+    const r = { ...(mixedFx as O), resolution: null };
+    const views = factsOf(r);
+    for (const s of cov(mixedFx).shown_despite) {
+      const v = views.find((x) => x.slotRef === s.fact_ref)!;
+      expect(v.current).toBeNull();
+      expect(v.withheldClass).toBe("d6_no_decision");
+    }
+    for (const w of cov(mixedFx).withheld) expect(views.find((x) => x.slotRef === w.fact_ref)!.withheldClass).toBe("access_incomplete");
+  });
+  it("a figure withheld beside an envelope that still carries it: the reply contradicts itself, so every figure is withheld", () => {
     const fee = ref(shownFx, "MONTHLY FEE");
     const c = cov(shownFx);
     const words = `not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`;
@@ -253,8 +394,8 @@ describe("the coverage record is the server's; this screen only withholds", () =
     for (const v of factsOf(r)) expect(v.withheldBecause).toEqual([words]);
   });
   it("an answer withheld as a whole whose coverage names no figure keeps the server's reason and what to do", () => {
-    const c = cov(mixedFx);
-    const r = { ...(mixedFx as O), coverage: { ...c, withheld: [], shown_despite: [] },
+    const c = cov(allFx);
+    const r = { ...(allFx as O), coverage: { ...c, withheld: [], shown_despite: [] },
       contract_facts_withheld: { reason: "timeout", words: "reading the facts of your documents took too long", recovery: "Ask again." } };
     const views = factsOf(r);
     expect(views).toHaveLength(1);

@@ -1,11 +1,11 @@
 {
   "source": "redevops-io/agentic-os",
-  "commit": "04f90834d8e51f5832155c24548d14d6df27ac2f",
-  "made_by": "POST /api/sidekick over the real Context Runtime, with the worlds of tests/test_d6_figure_coverage.py at that commit (a folder denied, a subfolder locked, a folder named for another counterparty); only the registered folders' parent directory is replaced by /data/registered",
+  "commit": "617e99eb20da07f322eb89a3c907df29f886e96f",
+  "made_by": "POST /api/sidekick over the real Context Runtime, with the worlds of tests/test_d6_figure_coverage.py at that commit (redevops-io/agentic-os PR #1274: a folder denied beside two contracts with figures of the same names, a folder denied, a subfolder locked, a folder named for another counterparty); only the registered folders' parent directory is replaced by /data/registered",
   "sha256": {
-    "d6_all_withheld.json": "4b89e2c368f59f2573bd96ae8a545b5ff7f66d0fa1fa150a5bb2959e1c917827",
-    "d6_locked_part.json": "e8495f62d24b70057e6a8a7dbe1cf0da0542aabb31fb3f4934624321c183ab0a",
-    "d6_mixed.json": "1da04e3bd0d3dfdbaf4bb1c20a2023efe1b22043f8ecfb514d1fae620be6e111",
-    "d6_shown_although.json": "9ca273f56d69b1739cd8dff169d1124361ca77899c70124565a4c43d289fd24a"
+    "d6_all_withheld.json": "303e5995bf4dd05b4a1e1ee9ef0c158282497d1aacf98bfeb82b87dc8bf1cf38",
+    "d6_locked_part.json": "7d7e182469f09e3228e3816fb2e92ff9fb75ac87e0031624ce2eeb1902326788",
+    "d6_mixed.json": "3ecbe24bdddc5fc3a6e985559bac63578ee6225d4c2331681230c29d2ff0f952",
+    "d6_shown_although.json": "8e1f72955b06ffc2ffb7d5e5f5c594441ff9692cdbbd6450cbd94ecc2ca081de"
   }
 }
