@@ -1,6 +1,6 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BADGE, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, dateWords, decidedAtWords, factsOf, nextStep, fileOf, personWords, reasonWords, recordWords, serverWithheldOf, unreadFilesOf,
-  type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
+import { BADGE, COVERAGE_CLASSES, REASON_WORDS, UNCERTAINTY_WORDS, UNREADABLE_BADGE, applyRecords, coverageOf, dateWords, decidedAtWords, factsOf, nextStep, fileOf, partLabel, partPhrase,
+  personWords, reasonWords, recordWords, serverWithheldOf, unreadFilesOf, type Candidate, type ConfirmationRecord, type FactView } from "../data/contractFacts";
 import type { CandidateCard, FactConfirmationApi } from "../data/factConfirmation";
 import type { Citation } from "../data/context";
 import { Citations } from "./SidekickExtras";
@@ -28,9 +28,9 @@ function NextStep({ step }: { step: ReturnType<typeof nextStep> }) {
   return <p className={`fact-next fact-next-${step.kind}`} data-testid="fact-next" data-kind={step.kind}>{step.text}</p>;
 }
 
-function UnreadableCard({ label, why, slotRef, step }: { label: string; why: string; slotRef?: string; step?: ReturnType<typeof nextStep> }) {
+function UnreadableCard({ label, why, slotRef, step, nth = "" }: { label: string; why: string; slotRef?: string; step?: ReturnType<typeof nextStep>; nth?: string }) {
   return (
-    <section className="fact fact-incomplete" aria-label={`${label || "A contract figure"}: ${UNREADABLE_BADGE.words}`} data-testid="fact" data-fact-ref={slotRef ?? ""}>
+    <section className="fact fact-incomplete" aria-label={`${label || "A contract figure"}: ${UNREADABLE_BADGE.words}${nth}`} data-testid="fact" data-fact-ref={slotRef ?? ""}>
       <div className="fact-hd"><b>{label || "A contract figure"}</b> <StatusBadge fact={{ status: "incomplete", badge: UNREADABLE_BADGE, unreadable: true }} /></div>
       <dl className="fact-now"><div><dt>Current value</dt><dd data-testid="current-value"><span className="mut">No current value is given</span></dd></div></dl>
       <p className="fact-meaning">This figure could not be read, so no value is given{why ? `: ${why}` : ""}.</p>
@@ -188,17 +188,17 @@ function CandidateRow({ fact, cand, api, onDecided, onDecidedElsewhere }: { fact
   );
 }
 
-export function FactCard({ fact, api, onDecided, onDecidedElsewhere }: { fact: FactView; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void;
-  onDecidedElsewhere?: () => void }) {
+export function FactCard({ fact, api, onDecided, onDecidedElsewhere, nth = "" }: { fact: FactView; api: FactConfirmationApi | null; onDecided: (r: ConfirmationRecord) => void;
+  onDecidedElsewhere?: () => void; /** told apart from a card of the same name and status (figures of two contracts): " (2 of 2)" */ nth?: string }) {
   const result = useRef<HTMLParagraphElement>(null);
   const [said, setSaid] = useState("");
   useEffect(() => { if (said) result.current?.focus(); }, [said]);
-  if (fact.unreadable) return <UnreadableCard label={fact.label} slotRef={fact.slotRef} why={fact.withheldBecause[0] ?? ""} step={nextStep(fact, { canReview: false })} />;
+  if (fact.unreadable) return <UnreadableCard label={fact.label} slotRef={fact.slotRef} why={fact.withheldBecause[0] ?? ""} step={nextStep(fact, { canReview: false })} nth={nth} />;
   const recs = fact.records;
   // a candidate someone already decided on (a record that still holds) is not offered for review again
   const decided = new Set(recs.filter((r) => r.state === "active" || r.state === "rejected").map((r) => r.candidate_ref));
   return (
-    <section className={`fact fact-${fact.status}`} aria-label={`${fact.label}: ${fact.badge.words}`} data-testid="fact" data-fact-ref={fact.slotRef}>
+    <section className={`fact fact-${fact.status}`} aria-label={`${fact.label}: ${fact.badge.words}${nth}`} data-testid="fact" data-fact-ref={fact.slotRef}>
       <div className="fact-hd"><b>{fact.label}</b> <StatusBadge fact={fact} /></div>
       <dl className="fact-now">
         <div>
@@ -246,12 +246,17 @@ export function ContractFacts({ facts, api, onDecided, onDecidedElsewhere }: { f
   onDecidedElsewhere?: () => void }) {
   const list = Array.isArray(facts) ? facts : [];
   if (list.length === 0) return null;
+  // two contracts can each have a figure of the same name: their cards are told apart by place, so every card has a name of its own
+  const name = (f: FactView) => `${f.label}\u0000${f.unreadable ? UNREADABLE_BADGE.words : f.badge.words}`;
+  const total = new Map<string, number>(), seen = new Map<string, number>();
+  for (const f of list) total.set(name(f), (total.get(name(f)) ?? 0) + 1);
+  const nth = list.map((f) => { const n = (seen.get(name(f)) ?? 0) + 1; seen.set(name(f), n); return (total.get(name(f)) ?? 1) > 1 ? ` (${n} of ${total.get(name(f))})` : ""; });
   return (
     <div className="sk-facts" aria-label="Contract figures in this answer" role="group">
       <div className="sk-label">Contract figures, checked against your later documents</div>
       {list.map((f, i) => (
         <FactBoundary key={`${f.key ?? `f${i}`}:${f.resolutionVersion}`} label={f.label} slotRef={f.slotRef}>
-          <FactCard fact={f} api={api ?? null} onDecided={onDecided ?? (() => {})} onDecidedElsewhere={onDecidedElsewhere} />
+          <FactCard fact={f} api={api ?? null} onDecided={onDecided ?? (() => {})} onDecidedElsewhere={onDecidedElsewhere} nth={nth[i]} />
         </FactBoundary>
       ))}
     </div>
@@ -262,7 +267,7 @@ export function ContractFacts({ facts, api, onDecided, onDecidedElsewhere }: { f
 export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, given?: ConfirmationRecord[], verifierVersion?: string) {
   const base = useMemo(() => { try { return factsOf(reply, { verifierVersion }); } catch { return []; } }, [reply, verifierVersion]);
   // the records this answer's figures depend on: "ready" when given or read, "loading" until then, "failed" when they could not be read
-  const needed = !given && !!api && base.length > 0;
+  const needed = !given && !!api && base.some((v) => !recordless(v));
   const [state, setState] = useState<{ reply: unknown; status: "loading" | "ready" | "failed"; records: ConfirmationRecord[] }>(
     { reply, status: needed ? "loading" : "ready", records: given ?? [] });
   const [problem, setProblem] = useState<string | null>(null);
@@ -273,7 +278,7 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
     setState({ reply, status: "loading", records: [] });
     // read at the answer's as-of date, one read per date (an answer has one), so each record is stamped with the decision of that date
     const byDate = new Map<string, string[]>();
-    for (const f of base) if (f.slotRef) byDate.set(f.asOf, [...new Set([...(byDate.get(f.asOf) ?? []), f.slotRef])]);
+    for (const f of base) if (f.slotRef && !recordless(f)) byDate.set(f.asOf, [...new Set([...(byDate.get(f.asOf) ?? []), f.slotRef])]);
     Promise.all([...byDate].map(([d, slots]) => api!.records(slots, d))).then((rs) => rs.flatMap((x) => (Array.isArray(x) ? x : [])))
       .then((r) => { if (live) { setState({ reply, status: "ready", records: Array.isArray(r) ? r : [] }); setProblem(null); } })
       .catch((e) => { if (live) { setState({ reply, status: "failed", records: [] }); setProblem(`What was confirmed earlier could not be read: ${(e as Error).message}`); } });
@@ -288,9 +293,13 @@ export function useAnswerViews(reply: unknown, api: FactConfirmationApi | null, 
   return { views, problem, add: (r: ConfirmationRecord) => setState((x) => ({ ...x, records: [...x.records, r] })), reread: () => setRound((n) => n + 1) };
 }
 
+/** A figure no record can change: one that could not be read, or one withheld for what the app could not read (its reason stays drawn
+ *  while records are read, and its records are not asked for). */
+const recordless = (v: FactView) => v.unreadable || (!!v.withheldClass && COVERAGE_CLASSES.has(v.withheldClass));
+
 /** A figure while its records are being read (or could not be): withheld, nothing that depends on them drawn. */
 function pendingRecords(v: FactView, failed: boolean): FactView {
-  if (v.unreadable) return v;
+  if (recordless(v)) return v;
   const why = failed ? "what was confirmed earlier could not be read" : "the app is still reading what was confirmed earlier";
   return { ...v, status: "incomplete", badge: BADGE.incomplete, current: null, basisRefs: [], basisBindings: [], confirmedBy: [], records: [], candidates: [], superseded: [], cited: [], unbound: [], analysis: null,
     withheldBecause: [why], meaning: `withheld: ${why}`, awaitingConfirmation: false, lines: {}, withheldClass: failed ? "records_failed" : "records_pending" };
@@ -312,6 +321,7 @@ export function DocumentAnswer({ reply, api, citations, grounded, extractive, mo
     <>
       {serverWithheldOf(reply) ? <WithheldReason reply={reply} /> : text ? <AnswerText text={text} reply={reply} views={views} /> : null}
       <UnreadFiles reply={reply} />
+      <CoverageNote reply={reply} views={views} />
       {problem && <p role="alert" className="ctx-err">{problem}</p>}
       <ContractFacts facts={views} api={api ?? null} onDecided={add} onDecidedElsewhere={reread} />
       {citations && <Citations citations={citations} grounded={grounded} extractive={extractive} modelSelected={modelSelected} facts={views} />}
@@ -353,6 +363,39 @@ function UnreadFiles({ reply }: { reply: unknown }) {
     </div>
   );
 }
+
+/** Owner decision D6: what the answer could not read, in the server's words (reply.coverage). The folders searched in full; each folder
+ *  not searched and each part not read, with what to do; and each figure the answer lets through although something was not read, with why
+ *  that cannot bear on it. Each withheld figure says why in its own card. Files already listed above (UnreadFiles) are not listed again. */
+function CoverageNote({ reply, views }: { reply: unknown; views: FactView[] }) {
+  const cov = coverageOf(reply);
+  if (cov === undefined) return null;
+  if (cov === null) return <p className="s" role="note" data-testid="answer-coverage">Something was not read for this answer, and what it was could not be shown, so no contract figure is given. Ask again.</p>;
+  const listed = unreadFilesOf(reply).length > 0;
+  const lines: { key: string; text: string }[] = [];
+  if (cov.searched) lines.push({ key: "searched", text: cov.searched });
+  for (const [i, p] of cov.notRead.entries()) {
+    if (p.kind === "folder" && !(listed && serverWithheldOf(reply))) lines.push({ key: `n${i}`, text: `Not searched: ${p.folder || "a registered folder"}, because ${p.whyWords || "the app cannot read it now"}.` });
+    if (p.kind === "error") lines.push({ key: `n${i}`, text: "The app could not check what it read against what it could not read, so every figure is withheld. Ask again; if it happens again, the app's log says why." });
+  }
+  // what to do, once each (the access fix of a folder or of a locked part, in this platform's words)
+  if (!(listed && serverWithheldOf(reply)?.recovery)) for (const m of [...new Set(cov.notRead.map((p) => p.message).filter(Boolean))]) lines.push({ key: `m${m}`, text: m });
+  for (const [i, s] of cov.shownDespite.entries()) {
+    const label = s.slot || "A contract figure";
+    const phrases = joinAll([...new Set(s.parts.map((x) => partPhrase(x.part)))]);
+    const why = s.parts.map((x) => `${partLabel(x.part)}: ${x.why || "the reason the app gave is not shown here, as it states a number"}`).join("; ");
+    // "shown" only where this screen shows the figure's value; otherwise it says what is true here
+    const shown = views.some((v) => v.slotRef === s.factRef && v.current !== null);
+    lines.push({ key: `s${i}`, text: shown ? `${label} is shown although ${phrases}: ${why}.` : `What was not read does not withhold ${label}, although ${phrases}: ${why}.` });
+  }
+  if (!lines.length) return null;
+  return (
+    <div className="s answer-coverage" role="note" aria-label="What was read for this answer" data-testid="answer-coverage">
+      <ul>{lines.map((l) => <li key={l.key}>{l.text}</li>)}</ul>
+    </div>
+  );
+}
+const joinAll = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, -1).join("; ")}; and ${xs[xs.length - 1]}`);
 
 /** The reply's written answer states the figures in the server's own words. Drawn only when every figure of the answer is shown with its
  *  current value here (the verdict permits it, the client's checks pass, the records are read and none withdraws it); otherwise a figure the

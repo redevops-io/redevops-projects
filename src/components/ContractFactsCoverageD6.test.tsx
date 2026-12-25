@@ -1,0 +1,241 @@
+// @ts-ignore  (no Node typings in this project; Vitest runs in Node: a hash independent of the screen's)
+import { createHash } from "node:crypto";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DocumentAnswer } from "./ContractFacts";
+import { Sidekick } from "./Sidekick";
+import { PendingProvider } from "../hooks/usePending";
+import { coverageOf, factsOf, nextStep, WITHHELD_TAIL } from "../data/contractFacts";
+import { FactConfirmationError, type FactConfirmationApi } from "../data/factConfirmation";
+import type { DataClient } from "../data/client";
+import { expectNoViolations } from "../test/axe";
+import { BY_STATUS, answer } from "../test/factFixtures";
+import manifest from "../test/reply_shapes_d6/MANIFEST.json";
+import mixedFx from "../test/reply_shapes_d6/d6_mixed.json";
+import allFx from "../test/reply_shapes_d6/d6_all_withheld.json";
+import shownFx from "../test/reply_shapes_d6/d6_shown_although.json";
+import lockedFx from "../test/reply_shapes_d6/d6_locked_part.json";
+import rawMixed from "../test/reply_shapes_d6/d6_mixed.json?raw";
+import rawAll from "../test/reply_shapes_d6/d6_all_withheld.json?raw";
+import rawShown from "../test/reply_shapes_d6/d6_shown_although.json?raw";
+import rawLocked from "../test/reply_shapes_d6/d6_locked_part.json?raw";
+
+// Owner decision D6 (2026-12-25): "For authoritative document-derived figures, incomplete access could conceal an amendment, superseding
+// agreement or contradictory evidence. A disclaimer alone does not make a potentially outdated figure safe to present as current."
+// The replies here are agentic-os's own (MANIFEST.json: the commit and the worlds of tests/test_d6_figure_coverage.py), read as they are.
+// Each test checks what the person reads: which figure is withheld and why (no value, candidate, history or review), what was searched,
+// what was not and what to do, and which figures are let through and why.
+afterEach(cleanup);
+type O = Record<string, unknown>;
+type Cov = { not_read: O[]; withheld: { fact_ref: string; slot: string; words: string; because: O[] }[]; shown_despite: { fact_ref: string; slot: string; unrelated: O[] }[] };
+const cov = (r: unknown) => (r as { coverage: Cov }).coverage;
+const RAW: Record<string, string> = { "d6_mixed.json": rawMixed, "d6_all_withheld.json": rawAll, "d6_shown_although.json": rawShown, "d6_locked_part.json": rawLocked };
+const NO_VALUE = "No current value is given";
+const cardOf = (ref: string) => Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fact]")).find((n) => n.dataset.factRef === ref) ?? null;
+const coverageLines = () => Array.from(document.querySelectorAll("[data-testid=answer-coverage] li")).map((li) => li.textContent ?? "");
+const body = () => document.body.textContent ?? "";
+const ACCESS_FIX = "Change the folder's permissions, or choose another folder. Then press Connect & scan again.";
+function draw(reply: unknown, api: FactConfirmationApi | null = null) {
+  const r = reply as O;
+  return render(<DocumentAnswer reply={reply} api={api} citations={r.citations as never} extractive text={r.text as string} />);
+}
+function recordsApi() {
+  return { card: vi.fn(async () => { throw new FactConfirmationError(409, "not_indexed", "The figure cannot be checked now."); }), decide: vi.fn(), records: vi.fn(async () => []) } as unknown as
+    FactConfirmationApi & { card: ReturnType<typeof vi.fn>; records: ReturnType<typeof vi.fn> };
+}
+/** A withheld figure's card: its name, the server's reason, no value, and nothing that could give one. */
+function expectWithheldCard(ref: string, slot: string, words: string) {
+  const card = cardOf(ref)!;
+  expect(card, ref).toBeTruthy();
+  expect(card.querySelector(".fact-hd b")!.textContent).toBe(slot);
+  expect(card.querySelector("[data-testid=current-value]")!.textContent).toBe(NO_VALUE);
+  expect(card.querySelector(".fact-meaning")!.textContent).toBe(`Withheld: ${words}.`);
+  for (const sel of ["[data-testid=fact-candidate]", ".fact-earlier", ".fact-evidence", ".fact-history", ".fact-cands", "button"]) expect(card.querySelector(sel), `${slot}: ${sel}`).toBeNull();
+}
+
+describe("the vendored replies", () => {
+  it("are the files the manifest pins, made by agentic-os at the D6 merge, with no machine path", () => {
+    expect(manifest.source).toBe("redevops-io/agentic-os");
+    expect(manifest.commit).toMatch(/^04f90834[0-9a-f]{32}$/);
+    expect(Object.keys(manifest.sha256).sort()).toEqual(Object.keys(RAW).sort());
+    for (const [f, raw] of Object.entries(RAW)) {
+      expect(createHash("sha256").update(raw, "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
+      expect(raw, f).not.toMatch(/\/Users\/|\/home\/|\/private\/var\/|pytest/);
+    }
+  });
+  it("carry the server's coverage record: rule d6/4, what was not read, and each figure withheld or let through", () => {
+    for (const r of [mixedFx, allFx, shownFx, lockedFx]) {
+      expect((r as O).coverage).toMatchObject({ rule: "d6/4", complete: false });
+      expect(coverageOf(r)).toBeTruthy();
+    }
+    expect((mixedFx as O).resolution).toBeNull();                                  // the server sends no envelope while a figure is withheld
+    expect((mixedFx as { verdict: O }).verdict.withheld_all).toBeNull();
+    expect(cov(mixedFx).withheld.length).toBeGreaterThan(0);
+    expect(cov(mixedFx).shown_despite.length).toBeGreaterThan(0);
+  });
+});
+
+describe("some figures withheld, others let through (the defect: a generic card with no reason, and no disclosure)", () => {
+  it("each withheld figure: its name and the server's reason, no value, candidate, history or review", async () => {
+    const api = recordsApi();
+    const { container } = draw(mixedFx, api);
+    for (const w of cov(mixedFx).withheld) {
+      expect(w.words).toMatch(/^not shown because Corbel Media could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract$/);
+      expectWithheldCard(w.fact_ref, w.slot, w.words);
+    }
+    expect(body()).not.toMatch(/its record is malformed|the server's check of this figure is missing/);
+    // two contracts each have a MONTHLY FEE: every card still has a name of its own
+    expect(screen.getAllByRole("region", { name: /^MONTHLY FEE: Withheld \([12] of 2\)$/ })).toHaveLength(2);
+    // the withheld figures' values (USD 9000 and USD 500 of the other contract) are nowhere on the screen
+    expect(body()).not.toMatch(/9000|USD 500\b/);
+    // no record is asked for a figure no record can change
+    await waitFor(() => expect(api.records).not.toHaveBeenCalled());
+    expect(api.card).not.toHaveBeenCalled();
+    await expectNoViolations(container);
+  });
+  it("what was searched in full, what was not and the access fix, in the server's words", () => {
+    draw(mixedFx);
+    const lines = coverageLines();
+    expect(lines).toContain("Searched in full: Documents (this session only), Fenwick (this session only).");
+    expect(lines).toContain("Not searched: Corbel Media, because the app cannot read it now.");
+    expect(lines.some((l) => l.includes("The app cannot read this folder") && l.includes(ACCESS_FIX))).toBe(true);
+  });
+  it("each figure let through says why what was not read cannot bear on it; 'shown' is said only of a figure shown with its value here", () => {
+    draw(mixedFx);
+    const lines = coverageLines();
+    // the server sends no checked decision for any figure while one is withheld: none is shown with a value here, so none is called "shown"
+    expect(lines.some((l) => / is shown although /.test(l))).toBe(false);
+    for (const s of cov(mixedFx).shown_despite) {
+      const why = String(s.unrelated[0].unrelated);
+      expect(why).toMatch(/^its name names Corbel Media Ltd, a party to another contract/);
+      expect(lines).toContain(`What was not read does not withhold ${s.slot}, although Corbel Media could not be read: Corbel Media: ${why}.`);
+      const card = cardOf(s.fact_ref)!;
+      expect(card.querySelector("[data-testid=current-value]")!.textContent).toBe(NO_VALUE);
+      expect(card.querySelector(".fact-meaning")!.textContent).toMatch(/the app sends no checked decision for this one/);
+    }
+  });
+  it("the written answer is still not drawn (it states figures this screen cannot check), and the disclosure is drawn instead", () => {
+    draw(mixedFx);
+    expect(screen.getByTestId("answer-text-withheld")).toBeTruthy();
+    expect(screen.getByTestId("answer-coverage")).toBeTruthy();
+  });
+  it("in Sidekick: the same disclosure, inside the answer", async () => {
+    const client = { askSidekick: vi.fn(async () => mixedFx), getTemplates: vi.fn(async () => []) } as unknown as DataClient;
+    const { container } = render(<PendingProvider store={null} desktop={null}><Sidekick open ctx={{ projectId: "p", section: "Today" }} client={client} onClose={() => {}}
+      seed={{ text: "What Monthly Fee applies under the Master Services Agreement?", send: true, nonce: 1 }} facts={recordsApi()} /></PendingProvider>);
+    const note = await screen.findByTestId("answer-coverage");
+    expect(container.querySelector(".msg.sk [data-testid=answer-coverage]")).toBe(note);
+    expect(within(note).getByText("Not searched: Corbel Media, because the app cannot read it now.")).toBeTruthy();
+    const w = cov(mixedFx).withheld[0];
+    expectWithheldCard(w.fact_ref, w.slot, w.words);
+    await expectNoViolations(container.querySelector(".msg.sk:last-of-type") ?? container);
+  });
+});
+
+describe("every figure withheld: the existing wording stays", () => {
+  for (const [name, reply, part] of [["a folder that cannot be read", allFx, "QA-Denied could not be read"],
+    ["a locked subfolder", lockedFx, "private/ in Mixed (this session only) was not read (it could not be opened)"]] as const) {
+    it(`${name}: the answer's reason, the unread list and its fix as before; each figure named with its reason; what was searched`, async () => {
+      const { container } = draw(reply);
+      const held = screen.getByTestId("answer-withheld-reason");
+      expect(held.textContent).toBe("No contract figure is given, because a registered folder has not been read completely.");
+      const unread = screen.getByTestId("answer-unread");
+      const partial = (reply as { contract_facts_partial: { recovery: string; unread: { folder: string; file: string; why_words: string }[] } }).contract_facts_partial;
+      for (const u of partial.unread) expect(unread.textContent).toContain(`Not read in ${u.folder}: ${u.file} (${u.why_words}).`);
+      expect(unread.textContent).toContain(partial.recovery);
+      expect(partial.recovery).toContain(ACCESS_FIX);
+      expect(coverageLines()).toEqual(["Searched in full: Documents (this session only)."]);   // nothing said twice
+      for (const w of cov(reply).withheld) {
+        expect(w.words).toBe(`not shown because ${part}, and what was not read ${WITHHELD_TAIL}`);
+        expectWithheldCard(w.fact_ref, w.slot, w.words);
+      }
+      expect(body()).not.toMatch(/16400|47200|16,400|47,200/);
+      await expectNoViolations(container);
+    });
+  }
+});
+
+describe("every unread part demonstrably unrelated: the verified figures are shown, and what was not read is still named", () => {
+  it("'shown although … : why' for each figure shown with its value; the one without a value is not called shown", async () => {
+    const { container } = draw(shownFx);
+    const lines = coverageLines();
+    expect(lines).toContain("Searched in full: Documents (this session only).");
+    expect(lines).toContain("Not searched: Corbel, because the app cannot read it now.");
+    expect(lines.some((l) => l.includes(ACCESS_FIX))).toBe(true);
+    const views = factsOf(shownFx);
+    for (const s of cov(shownFx).shown_despite) {
+      const why = `Corbel: ${String(s.unrelated[0].unrelated)}`;
+      const v = views.find((x) => x.slotRef === s.fact_ref)!;
+      if (v.current) {
+        expect(lines).toContain(`${s.slot} is shown although Corbel could not be read: ${why}.`);
+        expect(cardOf(s.fact_ref)!.querySelector("[data-testid=current-value]")!.textContent).toContain(v.current.value);
+      } else expect(lines).toContain(`What was not read does not withhold ${s.slot}, although Corbel could not be read: ${why}.`);
+    }
+    expect(views.filter((v) => v.current).map((v) => v.current!.value).sort()).toEqual(["120 days", "90 days", "USD 120400", "USD 16400", "deleted"].sort());
+    await expectNoViolations(container);
+  });
+});
+
+describe("the coverage record is the server's; this screen only withholds", () => {
+  const ref = (r: unknown, slot: string) => cov(r).shown_despite.find((s) => s.slot === slot)!.fact_ref;
+  it("a figure the coverage withholds is withheld even when the answer carries a decision for it", () => {
+    const fee = ref(shownFx, "MONTHLY FEE");
+    const c = cov(shownFx);
+    const words = `not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`;
+    const r = { ...(shownFx as O), coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== fee),
+      withheld: [{ fact_ref: fee, slot: "MONTHLY FEE", words, because: [{ kind: "folder", folder: "Corbel", part: "", related: "nothing shows it cannot hold a document of this contract" }] }] } };
+    const v = factsOf(r).find((x) => x.slotRef === fee)!;
+    expect(v.current).toBeNull();
+    expect(v.candidates).toEqual([]);
+    expect(v.superseded).toEqual([]);
+    expect(v.withheldClass).toBe("access_incomplete");
+    expect(nextStep(v, { canReview: true })?.text).toMatch(/what the app could not read, and what to do about it, is listed with this answer/);
+    draw(r);
+    expectWithheldCard(fee, "MONTHLY FEE", words);
+    expect(body()).not.toContain("USD 16400 (from");
+  });
+  it("a coverage record this screen cannot read withholds every figure, and says so", () => {
+    for (const bad of ["nope", { complete: false, not_read: "x", withheld: [], shown_despite: [] }, { ...cov(shownFx), not_read: [] },
+      { ...cov(shownFx), shown_despite: [{ fact_ref: "f", slot: "S", unrelated: [{ kind: "folder", folder: "Elsewhere", part: "", unrelated: "x" }] }] }]) {
+      const r = { ...(shownFx as O), coverage: bad };
+      expect(coverageOf(r)).toBeNull();
+      expect(factsOf(r).every((v) => v.current === null)).toBe(true);
+      draw(r);
+      expect(screen.getByTestId("answer-coverage").textContent).toMatch(/no contract figure is given/);
+      cleanup();
+    }
+  });
+  it("a sentence that states a figure outside the names it carries is not drawn: the same sentence is made from the parts", () => {
+    const c = cov(mixedFx);
+    const w = c.withheld[0];
+    const r = { ...(mixedFx as O), coverage: { ...c, withheld: [{ ...w, words: "not shown because the fee was USD 9000" }, ...c.withheld.slice(1)] } };
+    const v = factsOf(r).find((x) => x.slotRef === w.fact_ref)!;
+    expect(v.withheldBecause).toEqual([`not shown because Corbel Media could not be read, and what was not read ${WITHHELD_TAIL}`]);
+    draw(r);
+    expect(body()).not.toContain("9000");
+  });
+  it("a folder named with a number is a name: its reason is still drawn", () => {
+    const c = cov(allFx);
+    const rename = (x: O) => ({ ...x, folder: "Contracts 2023" });
+    const words = `not shown because Contracts 2023 could not be read, and what was not read ${WITHHELD_TAIL}`;
+    const r = { ...(allFx as O), coverage: { ...c, not_read: c.not_read.map(rename), withheld: c.withheld.map((w) => ({ ...w, words, because: w.because.map(rename) })) } };
+    for (const v of factsOf(r)) expect(v.withheldBecause).toEqual([words]);
+  });
+  it("an answer with no coverage record is drawn as before", () => {
+    const r = answer([BY_STATUS.in_force]);
+    expect(coverageOf(r)).toBeUndefined();
+    draw(r);
+    expect(screen.queryByTestId("answer-coverage")).toBeNull();
+  });
+});
+
+describe("a figure withheld after the answer was given", () => {
+  it("its review says the server's reason (409 not_indexed) and offers no decision", async () => {
+    const said = `The figure cannot be checked now: it is not shown because QA-Denied could not be read, and what was not read ${WITHHELD_TAIL}.`;
+    const api = { card: vi.fn(async () => { throw new FactConfirmationError(409, "not_indexed", said); }), decide: vi.fn(), records: vi.fn(async () => []) } as unknown as FactConfirmationApi;
+    draw(answer([BY_STATUS.unresolved]), api);
+    fireEvent.click(await screen.findByRole("button", { name: /Review to confirm or reject/ }));
+    expect((await screen.findByRole("alert")).textContent).toBe(said);
+    expect(screen.queryByRole("button", { name: /Confirm this proposal|Reject this proposal/ })).toBeNull();
+  });
+});

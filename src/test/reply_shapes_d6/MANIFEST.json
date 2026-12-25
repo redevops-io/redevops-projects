@@ -1,0 +1,11 @@
+{
+  "source": "redevops-io/agentic-os",
+  "commit": "04f90834d8e51f5832155c24548d14d6df27ac2f",
+  "made_by": "POST /api/sidekick over the real Context Runtime, with the worlds of tests/test_d6_figure_coverage.py at that commit (a folder denied, a subfolder locked, a folder named for another counterparty); only the registered folders' parent directory is replaced by /data/registered",
+  "sha256": {
+    "d6_all_withheld.json": "4b89e2c368f59f2573bd96ae8a545b5ff7f66d0fa1fa150a5bb2959e1c917827",
+    "d6_locked_part.json": "e8495f62d24b70057e6a8a7dbe1cf0da0542aabb31fb3f4934624321c183ab0a",
+    "d6_mixed.json": "1da04e3bd0d3dfdbaf4bb1c20a2023efe1b22043f8ecfb514d1fae620be6e111",
+    "d6_shown_although.json": "9ca273f56d69b1739cd8dff169d1124361ca77899c70124565a4c43d289fd24a"
+  }
+}
