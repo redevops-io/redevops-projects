@@ -371,11 +371,15 @@ function CoverageNote({ reply, views }: { reply: unknown; views: FactView[] }) {
   const cov = coverageOf(reply);
   if (cov === undefined) return null;
   if (cov === null) return <p className="s" role="note" data-testid="answer-coverage">Something was not read for this answer, and what it was could not be shown, so no contract figure is given. Ask again.</p>;
-  const listed = unreadFilesOf(reply).length > 0;
+  // the server's own record of an answer with no figure shown lists every part not read, with what to do: nothing is said twice then
+  const own = (k: string) => { const r = reply && typeof reply === "object" ? (reply as Record<string, unknown>)[k] : undefined;
+    return !!r && typeof r === "object" && (r as Record<string, unknown>).reason === "not_indexed"; };
+  const listed = (own("contract_facts_withheld") || own("contract_facts_partial")) && unreadFilesOf(reply).length > 0;
   const lines: { key: string; text: string }[] = [];
   if (cov.searched) lines.push({ key: "searched", text: cov.searched });
   for (const [i, p] of cov.notRead.entries()) {
-    if (p.kind === "folder" && !(listed && serverWithheldOf(reply))) lines.push({ key: `n${i}`, text: `Not searched: ${p.folder || "a registered folder"}, because ${p.whyWords || "the app cannot read it now"}.` });
+    if (p.kind === "folder" && !listed) lines.push({ key: `n${i}`, text: `Not searched: ${p.folder || "a registered folder"}, because ${p.whyWords || "the app cannot read it now"}.` });
+    if (p.kind === "incomplete" && !listed) lines.push({ key: `n${i}`, text: `${p.folder || "A registered folder"} was not read completely; nothing from it is quoted.` });
     if (p.kind === "error") lines.push({ key: `n${i}`, text: "The app could not check what it read against what it could not read, so every figure is withheld. Ask again; if it happens again, the app's log says why." });
   }
   // what to do, once each (the access fix of a folder or of a locked part, in this platform's words)
@@ -383,7 +387,7 @@ function CoverageNote({ reply, views }: { reply: unknown; views: FactView[] }) {
   for (const [i, s] of cov.shownDespite.entries()) {
     const label = s.slot || "A contract figure";
     const phrases = joinAll([...new Set(s.parts.map((x) => partPhrase(x.part)))]);
-    const why = s.parts.map((x) => `${partLabel(x.part)}: ${x.why || "the reason the app gave is not shown here, as it states a number"}`).join("; ");
+    const why = s.parts.map((x) => `${partLabel(x.part)}: ${x.why || "the reason the app gave cannot be shown here"}`).join("; ");
     // "shown" only where this screen shows the figure's value; otherwise it says what is true here
     const shown = views.some((v) => v.slotRef === s.factRef && v.current !== null);
     lines.push({ key: `s${i}`, text: shown ? `${label} is shown although ${phrases}: ${why}.` : `What was not read does not withhold ${label}, although ${phrases}: ${why}.` });

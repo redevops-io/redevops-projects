@@ -178,21 +178,52 @@ describe("every unread part demonstrably unrelated: the verified figures are sho
 
 describe("the coverage record is the server's; this screen only withholds", () => {
   const ref = (r: unknown, slot: string) => cov(r).shown_despite.find((s) => s.slot === slot)!.fact_ref;
-  it("a figure the coverage withholds is withheld even when the answer carries a decision for it", () => {
+  it("a figure withheld beside an envelope: the reply contradicts itself (the server sends none then), so every figure is withheld", () => {
     const fee = ref(shownFx, "MONTHLY FEE");
     const c = cov(shownFx);
     const words = `not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`;
     const r = { ...(shownFx as O), coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== fee),
       withheld: [{ fact_ref: fee, slot: "MONTHLY FEE", words, because: [{ kind: "folder", folder: "Corbel", part: "", related: "nothing shows it cannot hold a document of this contract" }] }] } };
-    const v = factsOf(r).find((x) => x.slotRef === fee)!;
-    expect(v.current).toBeNull();
-    expect(v.candidates).toEqual([]);
-    expect(v.superseded).toEqual([]);
+    const views = factsOf(r);
+    expect(views.length).toBeGreaterThan(1);
+    for (const v of views) { expect(v.current).toBeNull(); expect(v.candidates).toEqual([]); expect(v.superseded).toEqual([]); }
+    draw(r);
+    for (const dd of screen.getAllByTestId("current-value")) expect(dd.textContent).toBe(NO_VALUE);
+    expect(screen.queryAllByRole("button", { name: /Review to confirm or reject/ })).toEqual([]);
+    expect(Array.from(document.querySelectorAll(".sk-linestatus li")).every((li) => li.getAttribute("data-status") !== "in_force")).toBe(true);
+  });
+  it("a figure the coverage does not name is withheld (when something was not read, relevance not known means withheld)", () => {
+    const cure = ref(shownFx, "Cure Period");
+    const c = cov(shownFx);
+    const r = { ...(shownFx as O), coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== cure) } };
+    const views = factsOf(r);
+    expect(views.find((v) => v.slotRef === cure)!.current).toBeNull();
+    expect(views.filter((v) => v.current).map((v) => v.current!.value).sort()).toEqual(["90 days", "USD 120400", "USD 16400", "deleted"].sort());
+    draw(r);
+    expect(cardOf(cure)!.querySelector("[data-testid=current-value]")!.textContent).toBe(NO_VALUE);
+    expect(coverageLines().some((l) => l.startsWith("Cure Period"))).toBe(false);
+  });
+  it("a withheld figure's card says where what to do is listed", () => {
+    const c = cov(mixedFx);
+    const v = factsOf(mixedFx).find((x) => x.slotRef === c.withheld[0].fact_ref)!;
     expect(v.withheldClass).toBe("access_incomplete");
     expect(nextStep(v, { canReview: true })?.text).toMatch(/what the app could not read, and what to do about it, is listed with this answer/);
+  });
+  it("a folder whose reading did not complete is named as such; a folder not searched is still named when the server withholds for another reason", () => {
+    const c = cov(mixedFx);
+    const inc = { kind: "incomplete", folder: "Archive", part: "", why: "incomplete", why_words: "its reading did not complete" };
+    const r = { ...(mixedFx as O), coverage: { ...c, not_read: [...c.not_read, inc] } };
     draw(r);
-    expectWithheldCard(fee, "MONTHLY FEE", words);
-    expect(body()).not.toContain("USD 16400 (from");
+    expect(coverageLines()).toContain("Archive was not read completely; nothing from it is quoted.");
+    expect(body()).not.toMatch(/Archive: its reading did not complete|a file in it was not read/);
+    cleanup();
+    const locked = { kind: "file", folder: "Mixed", part: "private/", why: "unreadable", why_words: "it could not be opened", message: "" };
+    const t = { ...(mixedFx as O), coverage: { ...c, not_read: [...c.not_read, locked] },
+      contract_facts_withheld: { reason: "timeout", words: "reading the facts of your documents took too long", recovery: "Ask again." } };
+    draw(t);
+    expect(coverageLines()).toContain("Not searched: Corbel Media, because the app cannot read it now.");
+    expect(coverageLines().some((l) => l.includes(ACCESS_FIX))).toBe(true);
+    expect(screen.getByTestId("answer-unread").textContent).toContain("Not read in Mixed: private/ (it could not be opened).");
   });
   it("a coverage record this screen cannot read withholds every figure, and says so", () => {
     for (const bad of ["nope", { complete: false, not_read: "x", withheld: [], shown_despite: [] }, { ...cov(shownFx), not_read: [] },

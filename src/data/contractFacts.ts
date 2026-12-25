@@ -163,9 +163,8 @@ export function unreadFilesOf(reply: unknown): UnreadFile[] {
   if (!isObj(w) || get(w, "reason") !== "not_indexed") {
     // no record of its own (some figures are shown): the files and parts of folders that reply.coverage says were not read
     const cov = coverageOf(reply);
-    return (cov ? cov.notRead : []).filter((p) => p.kind === "file" || p.kind === "incomplete")
-      .map((p) => ({ folder: p.folder, file: p.part || "its reading did not complete", why: p.why, words: p.kind === "incomplete" ? "" : p.whyWords }))
-      .slice(0, MAX_UNREAD);
+    return (cov ? cov.notRead : []).filter((p) => p.kind === "file" && p.part)
+      .map((p) => ({ folder: p.folder, file: p.part, why: p.why, words: p.whyWords })).slice(0, MAX_UNREAD);
   }
   return objs(get(w, "unread")).map((u) => ({ folder: str(get(u, "folder")), file: str(get(u, "file")), why: str(get(u, "why")), words: str(get(u, "why_words")) }))
     .filter((u) => u.file !== "").slice(0, MAX_UNREAD);
@@ -209,7 +208,8 @@ function sentence(text: unknown, names: string[]): string {
   const t = typeof text === "string" ? text.trim() : "";
   if (!t) return "";
   let rest = t;
-  for (const n of [...names].filter(Boolean).sort((a, b) => b.length - a.length)) rest = rest.split(n).join(" ");
+  // only a name with a letter in it is taken out: a folder called "2023" never lets "2023" through
+  for (const n of [...names].filter((x) => /\p{L}/u.test(x)).sort((a, b) => b.length - a.length)) rest = rest.split(n).join(" ");
   return freeTextProblem(rest) ? "" : t;
 }
 
@@ -870,7 +870,10 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
     // which figures what was not read may bear on cannot be told: every figure is withheld
     return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
   }
-  const d6 = (w: CoverageFigure, i: number) => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", "", w.words);
+  const d6 = (w: CoverageFigure, i: number, rv = "") => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", rv, w.words);
+  // the server sends no envelope while a figure is withheld: an envelope beside a withheld figure is a reply that contradicts itself
+  if (cov.withheld.length && envelopeOf(reply) != null)
+    return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
   const placeholder = views.length === 1 && views[0].key === "env" ? views[0] : null;
   if (placeholder && (cov.withheld.length || cov.shownDespite.length)) {
     // no envelope: the coverage names the figures. Each withheld one says why; the others keep the reason the answer has no decision for
@@ -880,13 +883,19 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
     const mixed = env === null && !serverWithheldOf(reply) && cov.withheld.length > 0 && isObj(v) && has(v, "withheld_all") && v.withheld_all === null;
     const kept = (s: CoverageFigure, i: number) => (mixed ? withheld(`s${i}`, s.slot, s.factRef, "d6_no_decision")
       : withheld(`s${i}`, s.slot, s.factRef, placeholder.withheldClass ?? "no_decision", "", placeholder.withheldBecause[0] ?? "", placeholder.recovery ?? ""));
-    return [...cov.withheld.map(d6), ...cov.shownDespite.map(kept)];
+    return [...cov.withheld.map((w, i) => d6(w, i)), ...cov.shownDespite.map(kept)];
   }
-  // a figure the coverage withholds is withheld here, whatever else the answer carries for it; one it names that the answer lacks is added
-  const held = new Map(cov.withheld.map((w, i) => [w.factRef, d6(w, i)]));
-  const out = views.map((v) => { const h = v.slotRef ? held.get(v.slotRef) : undefined; return h ? { ...h, key: v.key } : v; });
+  // a figure the coverage withholds is withheld here, whatever else the answer carries for it; one it names that the answer lacks is added;
+  // and one it does not name at all is withheld too (when something was not read, every figure is judged: relevance not known, fail closed)
+  const held = new Map(cov.withheld.map((w, i) => [w.factRef, { w, i }]));
+  const named = new Set([...held.keys(), ...cov.shownDespite.map((s) => s.factRef)]);
+  const out = views.map((v) => {
+    const h = v.slotRef ? held.get(v.slotRef) : undefined;
+    if (h) return { ...d6(h.w, h.i, v.resolutionVersion), key: v.key };
+    return v.unreadable || named.has(v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
+  });
   const present = new Set(views.map((v) => v.slotRef));
-  return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, v]) => v)];
+  return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];
 }
 
 /** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
