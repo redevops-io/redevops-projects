@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentAnswer } from "./ContractFacts";
 import { Sidekick } from "./Sidekick";
 import { PendingProvider } from "../hooks/usePending";
-import { coverageOf, factsOf, nextStep, WITHHELD_TAIL } from "../data/contractFacts";
+import { carriesAny, coverageOf, factsOf, nextStep, WITHHELD_TAIL } from "../data/contractFacts";
 import { FactConfirmationError, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
 import { expectNoViolations } from "../test/axe";
@@ -56,7 +56,7 @@ function expectWithheldCard(ref: string, slot: string, words: string) {
 describe("the vendored replies", () => {
   it("are the files the manifest pins, made by agentic-os at the commit it names, with no machine path", () => {
     expect(manifest.source).toBe("redevops-io/agentic-os");
-    expect(manifest.commit).toMatch(/^a32e23855d4154debe48e8168776787dd0d9fb1c$/);
+    expect(manifest.commit).toMatch(/^a726ce503532385e6599009223af9236bcf6109c$/);
     expect(Object.keys(manifest.sha256).sort()).toEqual(Object.keys(RAW).sort());
     for (const [f, raw] of Object.entries(RAW)) {
       expect(createHash("sha256").update(raw, "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
@@ -125,6 +125,7 @@ describe("some figures withheld, others let through (the defect: a generic card 
       const why = String(s.unrelated[0].unrelated);
       expect(why).toMatch(/^its name names Corbel Media Ltd, a party to another contract/);
       const v = views.find((x) => x.slotRef === s.fact_ref)!;
+      expect(v.label).toBe(s.slot);                                               // named with its contract, as the coverage names it
       const card = cardOf(s.fact_ref)!;
       expect(card.querySelector(".fact-meaning")?.textContent ?? "").not.toMatch(/sends no checked decision|malformed|did not pass the shared contract checks/);
       if (v.current) {
@@ -228,6 +229,59 @@ describe("the coverage record is the server's; this screen only withholds", () =
     allWithheld({ ...withholdFee(shownFx as O, fee), resolution: { ...env, context: { ...env.context, facts: env.context.facts.filter((f) => !isFee(f)) } } });
     // only as a fact of the context
     allWithheld({ ...withholdFee(shownFx as O, fee), resolution: { ...env, decisions: env.decisions.filter((d) => d.fact_ref !== fee) } });
+    // as both: nothing of it, or of any figure, is drawn; the withheld figure keeps its card with the server's reason
+    const both = withholdFee(shownFx as O, fee);
+    const card = factsOf(both).find((v) => v.slotRef === fee)!;
+    expect(card.withheldClass).toBe("access_incomplete");
+    expect(card.withheldBecause).toEqual([`not shown because Corbel could not be read, and what was not read ${WITHHELD_TAIL}`]);
+    draw(both);
+    for (const dd of screen.getAllByTestId("current-value")) expect(dd.textContent).toBe(NO_VALUE);   // (quoted passages stay as written)
+    expect(screen.getByTestId("answer-text-withheld")).toBeTruthy();
+    expect(Array.from(document.querySelectorAll(".sk-linestatus li")).every((li) => li.getAttribute("data-status") !== "in_force")).toBe(true);
+  });
+  it("a withheld figure the envelope does not carry keeps its card when the envelope carries another withheld one", () => {
+    const fee = ref(shownFx, "MONTHLY FEE"), cure = ref(shownFx, "Cure Period");
+    const c = cov(withholdFee(shownFx as O, fee) as never);
+    const ghost = { ...c.withheld[0], fact_ref: "fam:ghost#slot:monthly fee" };
+    const r = { ...withholdFee(shownFx as O, fee), coverage: { ...c, shown_despite: c.shown_despite.filter((s) => s.fact_ref !== cure), withheld: [...c.withheld, ghost] } };
+    const views = factsOf(r);
+    expect(views.find((v) => v.slotRef === "fam:ghost#slot:monthly fee")!.withheldClass).toBe("access_incomplete");
+    expect(views.find((v) => v.slotRef === fee)!.withheldClass).toBe("access_incomplete");
+    expect(views.filter((v) => v.current)).toEqual([]);
+  });
+  it("a coverage record that spells a figure's ref otherwise than runtime-contracts does is not read: every figure is withheld", () => {
+    const fee = ref(shownFx, "MONTHLY FEE");
+    const [fam, key] = fee.split("#slot:");
+    for (const variant of [`${fam}#slot:${key.toUpperCase()}`, `${fam}#slot:${key.replace(" ", "  ")}`]) {
+      const c = cov(shownFx);
+      const r = { ...(shownFx as O), coverage: { ...c, withheld: [{ ...c.shown_despite[0], fact_ref: variant, words: "x", because: c.shown_despite[0].unrelated.map((u) => ({ ...u, related: "x" })) }] } };
+      expect(coverageOf(r)).toBeNull();
+      expect(factsOf(r).every((v) => v.current === null)).toBe(true);
+    }
+  });
+  it("an envelope that cannot be read as cut down to the kept figures counts as carrying a withheld one", () => {
+    const refs = new Set(["fam:a#slot:fee"]);
+    const fact = { slot: { family: "fam:a", key: "Fee" } };
+    for (const env of ["x", {}, { decisions: [], context: {} }, { decisions: {}, context: { facts: [] } },
+      { decisions: [{ fact_ref: 1 }], context: { facts: [] } }, { decisions: ["d"], context: { facts: [] } },
+      { decisions: [], context: { facts: [{ slot: {} }] } }, { decisions: [], context: { facts: [fact] } },
+      { decisions: [{ fact_ref: "fam:a#slot:FEE" }], context: { facts: [] } },
+      { decisions: [{ fact_ref: "fam:b#slot:x", history: [{ fact_ref: "fam:a#slot:fee" }] }], context: { facts: [] } },
+      { decisions: [], context: { facts: [], line_annotations: [{ slot: "fam:a#slot:fee" }] } },
+      { decisions: [], context: { facts: [], line_annotations: "x" } }])
+      expect(carriesAny(env, refs), JSON.stringify(env)).toBe(true);
+    expect(carriesAny(null, refs)).toBe(false);
+    expect(carriesAny({ decisions: [{ fact_ref: "fam:b#slot:x" }], context: { facts: [{ slot: { family: "fam:b", key: "x" } }], line_annotations: [] } }, refs)).toBe(false);
+  });
+  it("beside a withheld figure, a reply the server could not cut down (no envelope): no figure is shown, each says why", () => {
+    const r = { ...(mixedFx as O), resolution: null };
+    const views = factsOf(r);
+    for (const s of cov(mixedFx).shown_despite) {
+      const v = views.find((x) => x.slotRef === s.fact_ref)!;
+      expect(v.current).toBeNull();
+      expect(v.withheldClass).toBe("d6_no_decision");
+    }
+    for (const w of cov(mixedFx).withheld) expect(views.find((x) => x.slotRef === w.fact_ref)!.withheldClass).toBe("access_incomplete");
   });
   it("a figure withheld beside an envelope that still carries it: the reply contradicts itself, so every figure is withheld", () => {
     const fee = ref(shownFx, "MONTHLY FEE");

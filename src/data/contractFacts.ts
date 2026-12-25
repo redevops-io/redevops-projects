@@ -241,7 +241,9 @@ export function coverageOf(reply: unknown): Coverage | null | undefined {
   const figure = (f: Obj, list: string, whyKey: string): CoverageFigure | null => {
     const factRef = str(get(f, "fact_ref")), slot = str(get(f, "slot"));
     const refs = arr(get(f, list));
-    if (!factRef || !refs.length || refs.some((x) => !isObj(x))) return null;
+    // a figure is named by its canonical fact ref (the slot key as runtime-contracts normalises it): one spelled otherwise could name the
+    // same figure twice, withheld and shown, and is a record this screen cannot read
+    if (!factRef || factRef !== canonRef(factRef) || !refs.length || refs.some((x) => !isObj(x))) return null;
     const parts: CoverageFigure["parts"] = [];
     for (const x of refs as Obj[]) { const part = find(x); if (!part) return null; parts.push({ part, why: sentence(get(x, whyKey), names) }); }
     return { factRef, slot: freeTextProblem(slot) ? "" : slot, words: "", parts };
@@ -873,8 +875,14 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   const d6 = (w: CoverageFigure, i: number, rv = "") => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", rv, w.words);
   // beside a withheld figure the server sends the envelope cut down to the figures it keeps (agentic-os facts_render.kept_response): an
   // envelope that still carries a withheld figure, as a decision or as a fact of its context, is a reply that contradicts itself
-  if (cov.withheld.length && carriesAny(envelopeOf(reply), new Set(cov.withheld.map((w) => w.factRef))))
-    return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
+  // (every withheld figure still gets its card, with the server's reason)
+  if (cov.withheld.length && carriesAny(envelopeOf(reply), new Set(cov.withheld.map((w) => w.factRef)))) {
+    const held = new Map(cov.withheld.map((w, i) => [w.factRef, { w, i }]));
+    const out = views.map((v) => { const h = v.slotRef ? held.get(v.slotRef) : undefined;
+      return h ? { ...d6(h.w, h.i, v.resolutionVersion), key: v.key } : v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion); });
+    const present = new Set(views.map((v) => v.slotRef));
+    return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];
+  }
   const placeholder = views.length === 1 && views[0].key === "env" ? views[0] : null;
   if (placeholder && (cov.withheld.length || cov.shownDespite.length)) {
     // no envelope: the coverage names the figures. Each withheld one says why; the others keep the reason the answer has no decision for
@@ -890,9 +898,13 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   // and one it does not name at all is withheld too (when something was not read, every figure is judged: relevance not known, fail closed)
   const held = new Map(cov.withheld.map((w, i) => [w.factRef, { w, i }]));
   const named = new Set([...held.keys(), ...cov.shownDespite.map((s) => s.factRef)]);
+  // a figure let through is named as the coverage names it (with its contract), so two of one name read apart
+  const shownAs = new Map(cov.shownDespite.filter((s) => s.slot).map((s) => [s.factRef, s.slot]));
   const out = views.map((v) => {
     const h = v.slotRef ? held.get(v.slotRef) : undefined;
     if (h) return { ...d6(h.w, h.i, v.resolutionVersion), key: v.key };
+    const as = v.slotRef ? shownAs.get(v.slotRef) : undefined;
+    if (as && !v.unreadable) return { ...v, label: as };
     // the answer-wide card (no figure named, already withheld for its own reason) keeps that reason
     return v.unreadable || named.has(v.slotRef) || (v.key === "env" && !v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
   });
@@ -902,13 +914,26 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
 
 /** Whether an envelope names any of `refs`: a decision's fact_ref, or the slot of a fact of its context (a fact or decision that cannot
  *  be read counts as naming one: fail closed). */
-function carriesAny(env: unknown, refs: Set<string>): boolean {
+export function carriesAny(env: unknown, refs: Set<string>): boolean {
   if (env == null) return false;
   if (!isObj(env)) return true;
-  const decisions = get(env, "decisions"), facts = get(get(env, "context"), "facts");
-  if (!Array.isArray(decisions) || !Array.isArray(facts)) return true;
-  return decisions.some((d) => !isObj(d) || typeof get(d, "fact_ref") !== "string" || refs.has(str(get(d, "fact_ref"))))
-    || facts.some((f) => { const k = slotRefOf(f); return !k || refs.has(k); });
+  const decisions = get(env, "decisions"), ctx = get(env, "context");
+  const facts = get(ctx, "facts"), lines = get(ctx, "line_annotations");
+  if (!Array.isArray(decisions) || !Array.isArray(facts) || (lines !== undefined && !Array.isArray(lines))) return true;
+  const names = (r: unknown) => typeof r !== "string" || !canonRef(r) || refs.has(canonRef(r));
+  return decisions.some((d) => !isObj(d) || names(get(d, "fact_ref"))
+      // an entry of a kept decision that names a withheld figure
+      || ["citations", "candidates", "history", "confirmations"].some((k) => arr(get(d, k)).some((e) => isObj(e) && has(e, "fact_ref") && names(get(e, "fact_ref")))))
+    || facts.some((f) => { const k = slotRefOf(f); return !k || refs.has(k); })
+    || arr(lines).some((a) => isObj(a) && has(a, "slot") && names(get(a, "slot")));
+}
+
+/** A fact ref as runtime-contracts writes it: the family, "#slot:", and the slot key normalised (`slotKey`); "" when it is not one. */
+export function canonRef(r: string): string {
+  const i = r.indexOf("#slot:");
+  if (i <= 0) return "";
+  const k = slotKey(r.slice(i + 6));
+  return k ? `${r.slice(0, i)}#slot:${k}` : "";
 }
 
 /** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
