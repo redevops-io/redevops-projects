@@ -1,0 +1,550 @@
+{
+ "actions": [
+  {
+   "kind": "explain",
+   "label": "Where this came from",
+   "ref": "B0_Master_Services_Agreement.txt:1-15"
+  }
+ ],
+ "app_state": {
+  "as_of": null,
+  "authoritative": true,
+  "cannot_tell": "",
+  "count": 0,
+  "dismissals": 0,
+  "notes": [],
+  "read_at": 1798204986.347221,
+  "read_at_words": "17:23:06 UTC+04:00",
+  "reason": "",
+  "sentence": "From this app, at 17:23:06 UTC+04:00: nothing is waiting for you in Approvals.",
+  "state": "ok"
+ },
+ "citations": [
+  {
+   "excerpt": true,
+   "file_sections": 1,
+   "lines": [
+    "1.2"
+   ],
+   "locator": "B0_Master_Services_Agreement.txt:1-15",
+   "n": 1,
+   "passage": "[...]\n\n1. Definitions\n\n[...]",
+   "source": "Documents (this session only)",
+   "source_id": "src-82f5407a9e8a-1"
+  },
+  {
+   "excerpt": true,
+   "file_sections": 1,
+   "lines": [
+    "2.1",
+    "2.6"
+   ],
+   "locator": "A1_Amendment_No_1.txt:1-11",
+   "n": 2,
+   "passage": "AMENDMENT NO. 1 between Dunmore Retail plc and Ivel Freight Ltd, dated 2022-12-24; the changes below apply from the date of signature.\n\n[...]\n\nExcept as expressly modified by this instrument, all terms remain in full force.",
+   "source": "Documents (this session only)",
+   "source_id": "src-82f5407a9e8a-1"
+  }
+ ],
+ "contract_facts": {
+  "added_by_app": 0,
+  "added_locators": [],
+  "analysis": [],
+  "as_of": "2026-12-25",
+  "complete": false,
+  "context_gaps": [],
+  "coverage": {
+   "complete": false,
+   "not_read": [
+    {
+     "folder": "QA-Denied",
+     "kind": "folder",
+     "message": "The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+     "part": "",
+     "remedy": [
+      {
+       "kind": "permissions"
+      }
+     ],
+     "why": "denied",
+     "why_words": "the app cannot read it now"
+    }
+   ],
+   "rule": "d6/4",
+   "shown_despite": [],
+   "withheld": [
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:cure period",
+     "slot": "Cure Period",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    },
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:late fee",
+     "slot": "LATE FEE",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    },
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:liability cap",
+     "slot": "LIABILITY CAP",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    },
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:monthly fee",
+     "slot": "MONTHLY FEE",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    },
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:termination notice",
+     "slot": "TERMINATION NOTICE",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    },
+    {
+     "because": [
+      {
+       "folder": "QA-Denied",
+       "kind": "folder",
+       "part": "",
+       "related": "nothing shows it cannot hold a document of this contract"
+      }
+     ],
+     "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:warranty period",
+     "slot": "WARRANTY PERIOD",
+     "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+    }
+   ]
+  },
+  "facts": [
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:monthly fee",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "MONTHLY FEE",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:monthly fee",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:cure period",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "Cure Period",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:cure period",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:late fee",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "LATE FEE",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:late fee",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:liability cap",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "LIABILITY CAP",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:liability cap",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:termination notice",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "TERMINATION NOTICE",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:termination notice",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "analysis": null,
+    "analysis_complete": null,
+    "as_of": "2026-12-25",
+    "candidates": [],
+    "citations": [],
+    "completeness": {
+     "reasons": [
+      "access_incomplete"
+     ]
+    },
+    "confirmation": {
+     "reason": "access_incomplete",
+     "state": "withheld"
+    },
+    "confirmations": [],
+    "documents": [],
+    "evidence": [],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:warranty period",
+    "gaps": [],
+    "history": [],
+    "may_present_value_as_current": false,
+    "presentable": false,
+    "reasons": [
+     "access_incomplete"
+    ],
+    "resolution_version": null,
+    "slot": "WARRANTY PERIOD",
+    "slot_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:warranty period",
+    "status": null,
+    "uncertainty": [],
+    "value": null,
+    "value_wire": null,
+    "verifier_version": "",
+    "withheld_reason": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   }
+  ],
+  "line_statuses": {},
+  "scope": {
+   "supported": "Figures are checked for standard agreements and their amendments: common changes to fees, rates, dates and obligations, statements of work and ordinary attachments, and values derived directly from them.",
+   "withheld": "A withheld figure is not an error. It means the documents do not settle the current value safely: a change waits for a condition, documents disagree, a document was not read completely, a model's reading waits for a person to confirm it, or the structure is one this version does not check. The reason is given next to it, and the quoted text is still shown."
+  },
+  "snapshot_id": "rcv1:5833a7299ed91afe206cbbf9ad7b6da197d06a4cc4a2fa792631ea4bd24ac8e0",
+  "status_override_prevented": 0,
+  "unavailable": "",
+  "withheld_lines": [
+   "1.1",
+   "1.3",
+   "1.4",
+   "1.5",
+   "1.6",
+   "1.7",
+   "1.8",
+   "2.2",
+   "2.3",
+   "2.4",
+   "2.5"
+  ]
+ },
+ "contract_facts_partial": {
+  "quoted": [
+   {
+    "folder": "Documents (this session only)",
+    "source_id": "src-82f5407a9e8a-1"
+   }
+  ],
+  "reason": "not_indexed",
+  "recovery": "The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+  "unread": [
+   {
+    "file": "all of it",
+    "folder": "QA-Denied",
+    "why": "denied",
+    "why_words": "the app cannot read it now"
+   }
+  ]
+ },
+ "coverage": {
+  "complete": false,
+  "not_read": [
+   {
+    "folder": "QA-Denied",
+    "kind": "folder",
+    "message": "The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+    "part": "",
+    "remedy": [
+     {
+      "kind": "permissions"
+     }
+    ],
+    "why": "denied",
+    "why_words": "the app cannot read it now"
+   }
+  ],
+  "rule": "d6/4",
+  "shown_despite": [],
+  "withheld": [
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:cure period",
+    "slot": "Cure Period",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:late fee",
+    "slot": "LATE FEE",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:liability cap",
+    "slot": "LIABILITY CAP",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:monthly fee",
+    "slot": "MONTHLY FEE",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:termination notice",
+    "slot": "TERMINATION NOTICE",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   },
+   {
+    "because": [
+     {
+      "folder": "QA-Denied",
+      "kind": "folder",
+      "part": "",
+      "related": "nothing shows it cannot hold a document of this contract"
+     }
+    ],
+    "fact_ref": "fam:62f78772dac8723f96682402d06c4d3ef2d69dac1787b6b0f70c0970c0c3bf3f#slot:warranty period",
+    "slot": "WARRANTY PERIOD",
+    "words": "not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract"
+   }
+  ]
+ },
+ "extractive": true,
+ "grounded": false,
+ "model_selected": false,
+ "notes": [
+  "Figures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given."
+ ],
+ "provenance": {
+  "checked": [
+   "the file and place of every passage"
+  ],
+  "class": "evidence",
+  "label": "Quoted from your documents",
+  "not_checked": [
+   "that the passages answer your question"
+  ]
+ },
+ "resolution": null,
+ "text": "From this app, at 17:23:06 UTC+04:00: nothing is waiting for you in Approvals.\nOnly that sentence says what is happening in the app (and only about approvals). Whatever is quoted below comes from your files, or was chosen by a model from them; it is not the app speaking.\n\nFrom your documents: the closest passages are quoted under \"Where this comes from\", exactly as your files have them. I cannot tell from them alone that they answer your question.\nFigures are quoted as written. I do not add, convert or derive figures: a value that is not written in these passages is not given.\n\nChecked against the later documents in the folders you registered, as of 2026-12-25 (a quoted line that a later document replaced is marked, and is not the current value):\nMONTHLY FEE: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nCure Period: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLATE FEE: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nLIABILITY CAP: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nTERMINATION NOTICE: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\nWARRANTY PERIOD: withheld as of 2026-12-25: not shown because QA-Denied could not be read, and what was not read could contain a later amendment or a superseding agreement of this contract.\n\nSearched in full: Documents (this session only).\n\nNot searched: QA-Denied, because the app cannot read it now. The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+ "topic": "Your documents",
+ "unreadable_folders": [
+  {
+   "location": "/data/registered/QA-Denied",
+   "message": "The app cannot read this folder: your operating system denied it access (the folder or its files are not readable by your user account). Change the folder's permissions, or choose another folder. Then press Connect & scan again.",
+   "name": "QA-Denied",
+   "remedy": [
+    {
+     "kind": "permissions"
+    }
+   ],
+   "source_id": "src-71bb4e16fcee-1"
+  }
+ ],
+ "verdict": {
+  "facts": {},
+  "withheld_all": "not_indexed"
+ }
+}

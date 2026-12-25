@@ -118,6 +118,10 @@ export const CLASS_WORDS: Record<string, string> = {
   no_decision: "no validated decision was given for this figure",
   no_verdict: "the server's check of this figure is missing or did not permit showing it",
   partial_context: "a document of this contract was not read completely",
+  // owner decision D6 (agentic-os knowledge/coverage.py): a part the app could not read may bear on the figure; and, while one figure of an
+  // answer is withheld for that, the server sends no checked decision (no envelope) for the others either
+  access_incomplete: "something the app could not read may bear on it",
+  d6_no_decision: "while another figure of this answer is withheld for what the app could not read, the app sends no checked decision for this one",
   legacy_member: "the answer mixes an older form with the checked one",
   // the whole answer withheld before any figure was checked (agentic-os knowledge/facts.py FactsUnavailable.WORDS, the same words)
   not_indexed: "a registered folder has not been read completely",
@@ -156,9 +160,109 @@ const MAX_UNREAD = 20;
 export function unreadFilesOf(reply: unknown): UnreadFile[] {
   const whole = get(reply, "contract_facts_withheld");
   const w = isObj(whole) ? whole : get(reply, "contract_facts_partial");
-  if (!isObj(w) || get(w, "reason") !== "not_indexed") return [];
+  if (!isObj(w) || get(w, "reason") !== "not_indexed") {
+    // no record of its own (some figures are shown): the files and parts of folders that reply.coverage says were not read
+    const cov = coverageOf(reply);
+    return (cov ? cov.notRead : []).filter((p) => p.kind === "file" && p.part)
+      .map((p) => ({ folder: p.folder, file: p.part, why: p.why, words: p.whyWords })).slice(0, MAX_UNREAD);
+  }
   return objs(get(w, "unread")).map((u) => ({ folder: str(get(u, "folder")), file: str(get(u, "file")), why: str(get(u, "why")), words: str(get(u, "why_words")) }))
     .filter((u) => u.file !== "").slice(0, MAX_UNREAD);
+}
+
+// ── owner decision D6: what could not be read, and which figures it withholds (agentic-os knowledge/coverage.py, reply.coverage) ──────────
+// "For authoritative document-derived figures, incomplete access could conceal an amendment, superseding agreement or contradictory
+// evidence." The server decides (RULE d6/4); this screen only says what it decided, in its words, and withholds every figure it names.
+/** A part the app did not read: a registered folder it cannot read now (folder), a file or subfolder of one (file), a folder whose reading
+ *  did not complete (incomplete), or the check itself failing (error). The names are the person's own (shown as names); the sentences are
+ *  the server's (shown only when, outside the names, they state no figure). */
+export interface CoveragePart { kind: string; folder: string; part: string; why: string; whyWords: string; message: string }
+/** A figure the coverage names: withheld (`words`: why, in the server's sentence) or shown despite parts that cannot bear on it. */
+export interface CoverageFigure { factRef: string; slot: string; words: string; parts: { part: CoveragePart; why: string }[] }
+export interface Coverage { notRead: CoveragePart[]; withheld: CoverageFigure[]; shownDespite: CoverageFigure[]; searched: string }
+/** The server's words for what a part that was not read could contain (coverage.WITHHELD_TAIL). */
+export const WITHHELD_TAIL = "could contain a later amendment or a superseding agreement of this contract";
+const PART_KINDS = new Set(["folder", "file", "incomplete", "error"]);
+const MAX_COVERAGE = 200;
+/** The figure classes that are withheld for what could not be read: nothing a person confirmed earlier can change them. */
+export const COVERAGE_CLASSES = new Set(["access_incomplete", "d6_no_decision"]);
+
+/** A part's name, as the server's sentences give it (coverage.Part.label). */
+export function partLabel(p: CoveragePart): string {
+  if (p.kind === "error") return "what the app read";
+  if (p.kind === "file") return `${p.part} in ${p.folder}`;
+  return p.folder || "a registered folder";
+}
+/** "<part> could not be read" and the like: true of the part (coverage.Part.phrase, the server's words). */
+export function partPhrase(p: CoveragePart): string {
+  if (p.kind === "folder") return `${partLabel(p)} could not be read`;
+  if (p.kind === "error") return "the app could not check what it read against what it could not read";
+  if (p.kind === "incomplete") return `${partLabel(p)} was not read completely`;
+  if (p.why === "pages_unread") return `${partLabel(p)} was only partly read (${p.whyWords || "some pages could not be read"})`;
+  return `${partLabel(p)} was not read (${p.whyWords || "it could not be read"})`;
+}
+const joinPhrases = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, -1).join("; ")}; and ${xs[xs.length - 1]}`);
+
+/** A sentence of the server, or "" when, once the names it carries are taken out, it states a figure (the free-text rule). */
+function sentence(text: unknown, names: string[]): string {
+  const t = typeof text === "string" ? text.trim() : "";
+  if (!t) return "";
+  let rest = t;
+  // only a name with a letter in it is taken out: a folder called "2023" never lets "2023" through
+  for (const n of [...names].filter((x) => /\p{L}/u.test(x)).sort((a, b) => b.length - a.length)) rest = rest.split(n).join(" ");
+  return freeTextProblem(rest) ? "" : t;
+}
+
+/** reply.coverage. undefined: the reply has none (every registered folder was read in full). null: it has one this screen cannot read,
+ *  so which figures it withholds cannot be told (every figure is then withheld). Otherwise the parts not read, the figures withheld with the
+ *  server's reason, the figures shown despite parts that cannot bear on them with why, and the folders searched in full. */
+export function coverageOf(reply: unknown): Coverage | null | undefined {
+  if (!isObj(reply) || !has(reply, "coverage") || reply.coverage === undefined) return undefined;
+  const c = reply.coverage;
+  if (!isObj(c) || get(c, "complete") !== false || !["not_read", "withheld", "shown_despite"].every((k) => Array.isArray(get(c, k)))) return null;
+  const lists = ["not_read", "withheld", "shown_despite"].map((k) => arr(get(c, k)));
+  if (lists.some((l) => l.length > MAX_COVERAGE || l.some((x) => !isObj(x)))) return null;
+  const [rawParts, rawHeld, rawShown] = lists as Obj[][];
+  const names: string[] = [];
+  const name = (v: unknown) => { const t = str(v); if (t) names.push(t, ...t.split("/").filter(Boolean)); return t; };
+  for (const p of rawParts) { name(get(p, "folder")); name(get(p, "part")); }
+  const notRead: CoveragePart[] = [];
+  for (const p of rawParts) {
+    const kind = str(get(p, "kind"));
+    if (!PART_KINDS.has(kind)) return null;
+    notRead.push({ kind, folder: str(get(p, "folder")), part: str(get(p, "part")), why: str(get(p, "why")),
+      whyWords: sentence(get(p, "why_words"), names), message: sentence(get(p, "message"), names) });
+  }
+  if (notRead.length === 0) return null;                                    // incomplete, yet nothing named as not read
+  const find = (x: Obj): CoveragePart | null => {
+    const kind = str(get(x, "kind")), folder = str(get(x, "folder")), part = str(get(x, "part"));
+    return notRead.find((p) => p.kind === kind && p.folder === folder && p.part === part) ?? null;
+  };
+  const figure = (f: Obj, list: string, whyKey: string): CoverageFigure | null => {
+    const factRef = str(get(f, "fact_ref")), slot = str(get(f, "slot"));
+    const refs = arr(get(f, list));
+    if (!factRef || !refs.length || refs.some((x) => !isObj(x))) return null;
+    const parts: CoverageFigure["parts"] = [];
+    for (const x of refs as Obj[]) { const part = find(x); if (!part) return null; parts.push({ part, why: sentence(get(x, whyKey), names) }); }
+    return { factRef, slot: freeTextProblem(slot) ? "" : slot, words: "", parts };
+  };
+  const withheld: CoverageFigure[] = [];
+  for (const w of rawHeld) {
+    const f = figure(w, "because", "related");
+    if (!f) return null;
+    // the server's sentence; when it cannot be shown, the same sentence made from the parts (coverage.Judgement.reason)
+    const phrases = [...new Set(f.parts.map((x) => partPhrase(x.part)))];
+    const made = f.parts.every((x) => x.part.kind === "error") ? `not shown because ${joinPhrases(phrases)}`
+      : `not shown because ${joinPhrases(phrases)}, and what was not read ${WITHHELD_TAIL}`;
+    withheld.push({ ...f, words: sentence(get(w, "words"), names) || made });
+  }
+  const shownDespite: CoverageFigure[] = [];
+  for (const s of rawShown) { const f = figure(s, "unrelated", "unrelated"); if (!f) return null; shownDespite.push(f); }
+  const held = new Set(withheld.map((w) => w.factRef));
+  if (shownDespite.some((s) => held.has(s.factRef))) return null;           // one figure both withheld and shown: contradictory
+  // the folders searched in full: the server's own line of the reply (it names folders only)
+  const line = str(get(reply, "text")).split("\n").map((l) => l.trim()).find((l) => /^Searched in full: .+\.$/.test(l)) ?? "";
+  return { notRead, withheld, shownDespite, searched: line.length <= 2000 ? line : "" };
 }
 export const reasonWords = (r: string) => lookup(REASON_WORDS, r) ?? lookup(UNCERTAINTY_WORDS, r) ?? lookup(CLASS_WORDS, r) ?? "a reason this app does not know";
 
@@ -697,6 +801,8 @@ const CONFIRMATION = new Set(["proposed_only", "unconfirmed", "unconfirmed_model
 export function nextStep(v: FactView, opts: { canReview: boolean }): { kind: "unsupported" | "check"; text: string } | null {
   if (v.current || ["superseded", "not_stated", "in_force", "deleted"].includes(v.status) || v.withheldClass === "records_pending") return null;
   if (v.recovery) return { kind: "check", text: v.recovery };            // the server said what to do: the changed document is read again, ask again
+  if (v.withheldClass && COVERAGE_CLASSES.has(v.withheldClass))
+    return { kind: "check", text: "Needs checking: what the app could not read, and what to do about it, is listed with this answer. Then ask again." };
   const codes = new Set<string>([...(v.withheldClass ? [v.withheldClass] : []), ...v.reasons, ...(v.analysis?.reasons ?? []),
     ...(v.analysis?.documents ?? []).flatMap((d) => d.reasons)]);
   if (v.status === "conflicted") codes.add("conflicting_changes");
@@ -754,8 +860,47 @@ export function buildViews(reply: unknown, records: unknown = [], opts: ViewOpti
   return factsOf(reply, opts).map((v) => applyRecords(v, records));
 }
 
-/** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
+/** Every figure, from the envelope's decisions, gated by the server's verdict, and withheld wherever reply.coverage says something the app
+ *  could not read may bear on it (owner decision D6); records not applied. */
 export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
+  const views = decidedFacts(reply, opts);
+  const cov = coverageOf(reply);
+  if (cov === undefined) return views;
+  if (cov === null) {
+    // which figures what was not read may bear on cannot be told: every figure is withheld
+    return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
+  }
+  const d6 = (w: CoverageFigure, i: number, rv = "") => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", rv, w.words);
+  // the server sends no envelope while a figure is withheld: an envelope beside a withheld figure is a reply that contradicts itself
+  if (cov.withheld.length && envelopeOf(reply) != null)
+    return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
+  const placeholder = views.length === 1 && views[0].key === "env" ? views[0] : null;
+  if (placeholder && (cov.withheld.length || cov.shownDespite.length)) {
+    // no envelope: the coverage names the figures. Each withheld one says why; the others keep the reason the answer has no decision for
+    // them. With no other reason (the verdict withholds nothing as a whole), that is D6's own: while one figure is withheld, the server
+    // sends no checked decision for any.
+    const env = envelopeOf(reply), v = verdictOf(reply);
+    const mixed = env === null && !serverWithheldOf(reply) && cov.withheld.length > 0 && isObj(v) && has(v, "withheld_all") && v.withheld_all === null;
+    const kept = (s: CoverageFigure, i: number) => (mixed ? withheld(`s${i}`, s.slot, s.factRef, "d6_no_decision")
+      : withheld(`s${i}`, s.slot, s.factRef, placeholder.withheldClass ?? "no_decision", "", placeholder.withheldBecause[0] ?? "", placeholder.recovery ?? ""));
+    return [...cov.withheld.map((w, i) => d6(w, i)), ...cov.shownDespite.map(kept)];
+  }
+  // a figure the coverage withholds is withheld here, whatever else the answer carries for it; one it names that the answer lacks is added;
+  // and one it does not name at all is withheld too (when something was not read, every figure is judged: relevance not known, fail closed)
+  const held = new Map(cov.withheld.map((w, i) => [w.factRef, { w, i }]));
+  const named = new Set([...held.keys(), ...cov.shownDespite.map((s) => s.factRef)]);
+  const out = views.map((v) => {
+    const h = v.slotRef ? held.get(v.slotRef) : undefined;
+    if (h) return { ...d6(h.w, h.i, v.resolutionVersion), key: v.key };
+    // the answer-wide card (no figure named, already withheld for its own reason) keeps that reason
+    return v.unreadable || named.has(v.slotRef) || (v.key === "env" && !v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
+  });
+  const present = new Set(views.map((v) => v.slotRef));
+  return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];
+}
+
+/** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
+function decidedFacts(reply: unknown, opts: ViewOptions = {}): FactView[] {
   let quoted: QuotedClause[] = [];
   try { quoted = quotedClauses(get(reply, "citations")); } catch { quoted = []; }
   const env = envelopeOf(reply);
