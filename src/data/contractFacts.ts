@@ -892,7 +892,8 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   const out = views.map((v) => {
     const h = v.slotRef ? held.get(v.slotRef) : undefined;
     if (h) return { ...d6(h.w, h.i, v.resolutionVersion), key: v.key };
-    return v.unreadable || named.has(v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
+    // the answer-wide card (no figure named, already withheld for its own reason) keeps that reason
+    return v.unreadable || named.has(v.slotRef) || (v.key === "env" && !v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
   });
   const present = new Set(views.map((v) => v.slotRef));
   return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];

@@ -252,6 +252,15 @@ describe("the coverage record is the server's; this screen only withholds", () =
     const r = { ...(allFx as O), coverage: { ...c, not_read: c.not_read.map(rename), withheld: c.withheld.map((w) => ({ ...w, words, because: w.because.map(rename) })) } };
     for (const v of factsOf(r)) expect(v.withheldBecause).toEqual([words]);
   });
+  it("an answer withheld as a whole whose coverage names no figure keeps the server's reason and what to do", () => {
+    const c = cov(mixedFx);
+    const r = { ...(mixedFx as O), coverage: { ...c, withheld: [], shown_despite: [] },
+      contract_facts_withheld: { reason: "timeout", words: "reading the facts of your documents took too long", recovery: "Ask again." } };
+    const views = factsOf(r);
+    expect(views).toHaveLength(1);
+    expect(views[0].withheldClass).toBe("timeout");
+    expect(nextStep(views[0], { canReview: false })?.text).toBe("Ask again.");
+  });
   it("an answer with no coverage record is drawn as before", () => {
     const r = answer([BY_STATUS.in_force]);
     expect(coverageOf(r)).toBeUndefined();
