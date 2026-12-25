@@ -871,8 +871,9 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
     return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
   }
   const d6 = (w: CoverageFigure, i: number, rv = "") => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", rv, w.words);
-  // the server sends no envelope while a figure is withheld: an envelope beside a withheld figure is a reply that contradicts itself
-  if (cov.withheld.length && envelopeOf(reply) != null)
+  // beside a withheld figure the server sends the envelope cut down to the figures it keeps (agentic-os facts_render.kept_response): an
+  // envelope that still carries a withheld figure, as a decision or as a fact of its context, is a reply that contradicts itself
+  if (cov.withheld.length && carriesAny(envelopeOf(reply), new Set(cov.withheld.map((w) => w.factRef))))
     return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
   const placeholder = views.length === 1 && views[0].key === "env" ? views[0] : null;
   if (placeholder && (cov.withheld.length || cov.shownDespite.length)) {
@@ -897,6 +898,17 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   });
   const present = new Set(views.map((v) => v.slotRef));
   return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];
+}
+
+/** Whether an envelope names any of `refs`: a decision's fact_ref, or the slot of a fact of its context (a fact or decision that cannot
+ *  be read counts as naming one: fail closed). */
+function carriesAny(env: unknown, refs: Set<string>): boolean {
+  if (env == null) return false;
+  if (!isObj(env)) return true;
+  const decisions = get(env, "decisions"), facts = get(get(env, "context"), "facts");
+  if (!Array.isArray(decisions) || !Array.isArray(facts)) return true;
+  return decisions.some((d) => !isObj(d) || typeof get(d, "fact_ref") !== "string" || refs.has(str(get(d, "fact_ref"))))
+    || facts.some((f) => { const k = slotRefOf(f); return !k || refs.has(k); });
 }
 
 /** Every figure, from the envelope's decisions, gated by the server's verdict (records not applied). */
