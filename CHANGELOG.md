@@ -1,11 +1,13 @@
 # Changelog
 
-Release notes of the Projects UI. Each release is a version-bump commit on `main`; its tag is signed by the release owner.
+Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
+owner.
 
 ## 0.5.19
 
-Replaces 0.5.18, which was never tagged: 0.5.19 is the release that carries owner decision D6 complete, together with the agentic-os
-change that sends the response envelope cut down to the figures it lets through (agentic-os #1274).
+Replaces 0.5.18, which was never tagged: 0.5.19 is the release that carries owner decision D6 complete. Showing the figures let through
+beside a withheld one needs the agentic-os change that sends the response envelope cut down to them (agentic-os #1274); against a server
+without it, those figures say "What was not read does not withhold …" and show no value.
 
 Since 0.5.17:
 
@@ -18,8 +20,8 @@ Since 0.5.17:
   - A figure let through although something was not read is shown with its value, from the envelope cut down to the kept figures, with
     "… is shown although …: <why that part cannot bear on it>" (#98). A kept figure without a current value says "What was not read does
     not withhold …".
-  - Figures are named with their contract when two contracts have a figure of the same name.
-  - Fails closed: a coverage record the screen cannot read, a figure the coverage does not name, or an envelope that still carries a withheld
-    figure withholds every figure. When every figure is withheld, the earlier wording stays.
+  - Where something was not read, figures are named with their contract (in the server's words), so two figures of the same name read apart.
+  - Fails closed: a figure the coverage does not name is withheld; a coverage record the screen cannot read, or an envelope that still carries
+    a withheld figure, withholds every figure. When every figure is withheld, the earlier wording stays.
 - **Models: an environment-configured address** (#95, W-4). Settings > Models shows an address set by an environment variable as the app
   says, and Authorize moves its key into the store; choosing another address or confirming one again moves no key.
