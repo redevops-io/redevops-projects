@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentAnswer } from "./ContractFacts";
 import { Sidekick } from "./Sidekick";
 import { PendingProvider } from "../hooks/usePending";
-import { carriesAny, coverageOf, factsOf, nextStep, WITHHELD_TAIL } from "../data/contractFacts";
+import { canonRef, carriesAny, coverageOf, factsOf, nextStep, slotKey, WITHHELD_TAIL } from "../data/contractFacts";
 import { FactConfirmationError, type FactConfirmationApi } from "../data/factConfirmation";
 import type { DataClient } from "../data/client";
 import { expectNoViolations } from "../test/axe";
@@ -56,7 +56,7 @@ function expectWithheldCard(ref: string, slot: string, words: string) {
 describe("the vendored replies", () => {
   it("are the files the manifest pins, made by agentic-os at the commit it names, with no machine path", () => {
     expect(manifest.source).toBe("redevops-io/agentic-os");
-    expect(manifest.commit).toMatch(/^a726ce503532385e6599009223af9236bcf6109c$/);
+    expect(manifest.commit).toMatch(/^c567b12e48e0b36a257423461cb5a1997fc1f34b$/);
     expect(Object.keys(manifest.sha256).sort()).toEqual(Object.keys(RAW).sort());
     for (const [f, raw] of Object.entries(RAW)) {
       expect(createHash("sha256").update(raw, "utf8").digest("hex"), f).toBe((manifest.sha256 as Record<string, string>)[f]);
@@ -272,6 +272,36 @@ describe("the coverage record is the server's; this screen only withholds", () =
       expect(carriesAny(env, refs), JSON.stringify(env)).toBe(true);
     expect(carriesAny(null, refs)).toBe(false);
     expect(carriesAny({ decisions: [{ fact_ref: "fam:b#slot:x" }], context: { facts: [{ slot: { family: "fam:b", key: "x" } }], line_annotations: [] } }, refs)).toBe(false);
+  });
+  it("a contract-qualified name the free-text rule refuses keeps the figure's own name; a kept card takes only its own name with its contract", () => {
+    const c = cov(mixedFx);
+    const w = c.withheld[0], s0 = c.shown_despite[0];
+    const base = w.slot.split(" (")[0];
+    const r = { ...(mixedFx as O), coverage: { ...c,
+      withheld: [{ ...w, slot: `${base} (SECOND AMENDED MASTER SERVICES AGREEMENT, Corbel Media Ltd and Fenwick Tools plc)` }, ...c.withheld.slice(1)],
+      shown_despite: [{ ...s0, slot: "TERMINATION NOTICE (another figure's name)" }, ...c.shown_despite.slice(1)] } };
+    const views = factsOf(r);
+    expect(views.find((v) => v.slotRef === w.fact_ref)!.label).toBe(base);
+    const kept = views.find((v) => v.slotRef === s0.fact_ref)!;
+    expect(kept.label).not.toBe("TERMINATION NOTICE (another figure's name)");
+    expect(kept.label).toBe(s0.slot.split(" (")[0]);                              // its own name, from its checked decision's fact
+  });
+  it("fact refs are compared as runtime-contracts writes them (casefold), and a quoted line labelled with a withheld figure withholds every figure", () => {
+    expect(slotKey("ΤΕΛΟΣ")).toBe("τελοσ");
+    expect(slotKey("τελος")).toBe("τελοσ");
+    expect(slotKey("Straße")).toBe("strasse");
+    expect(canonRef("fam:a#slot:Late  Fee")).toBe("fam:a#slot:late fee");
+    expect(carriesAny({ decisions: [], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(false);
+    expect(carriesAny({ decisions: [{ fact_ref: "fam:a#slot:fee" }], context: { facts: [] } }, new Set(["fam:a#slot:FEE"]))).toBe(true);
+    const fee = ref(shownFx, "MONTHLY FEE");
+    const env = (shownFx as { resolution: { decisions: O[]; context: { facts: { slot: { family: string; key: string } }[] } & O } & O }).resolution;
+    const isFee = (f: { slot: { family: string; key: string } }) => `${f.slot.family}#slot:${f.slot.key.toLowerCase()}` === fee;
+    const cut = { ...env, decisions: env.decisions.filter((d) => d.fact_ref !== fee), context: { ...env.context, facts: env.context.facts.filter((f) => !isFee(f)),
+      line_annotations: [] } };
+    const clean = { ...withholdFee(shownFx as O, fee), resolution: cut, citations: [] };
+    expect(factsOf(clean).some((v) => v.current)).toBe(true);                     // control: the cut alone shows the kept figures
+    const cites = [{ passage: "x", line_status: [{ line: "1.1", statuses: [{ fact_ref: fee, status: "in_force" }] }] }];
+    allWithheld({ ...clean, citations: cites });
   });
   it("beside a withheld figure, a reply the server could not cut down (no envelope): no figure is shown, each says why", () => {
     const r = { ...(mixedFx as O), resolution: null };

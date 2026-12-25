@@ -246,7 +246,10 @@ export function coverageOf(reply: unknown): Coverage | null | undefined {
     if (!factRef || factRef !== canonRef(factRef) || !refs.length || refs.some((x) => !isObj(x))) return null;
     const parts: CoverageFigure["parts"] = [];
     for (const x of refs as Obj[]) { const part = find(x); if (!part) return null; parts.push({ part, why: sentence(get(x, whyKey), names) }); }
-    return { factRef, slot: freeTextProblem(slot) ? "" : slot, words: "", parts };
+    // a name the free-text rule refuses as a whole (a number in its contract's title, say) keeps the figure's own name before " (", when
+    // that can be shown
+    const base = slot.split(" (")[0];
+    return { factRef, slot: !freeTextProblem(slot) ? slot : !freeTextProblem(base) ? base : "", words: "", parts };
   };
   const withheld: CoverageFigure[] = [];
   for (const w of rawHeld) {
@@ -846,7 +849,8 @@ export function verdictOf(reply: unknown): unknown { return get(reply, "verdict"
 /** runtime-contracts `normalize_key`: NFC, Unicode case folding, quotes dropped, whitespace collapsed. JavaScript has no casefold; upper- then
  *  lower-casing applies the full (multi-character) case mappings, so "Straße" and "strasse" fold together as with Python's str.casefold. */
 export function slotKey(k: string): string {
-  return k.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC").replace(/["'\u2018\u2019\u201c\u201d]/g, "").split(/\s+/).filter(Boolean).join(" ");
+  // (and the two folds upper-then-lower casing leaves apart from casefold: final sigma, sharp s)
+  return k.normalize("NFC").toUpperCase().toLowerCase().replace(/\u03c2/g, "\u03c3").replace(/\u00df/g, "ss").normalize("NFC").replace(/["'\u2018\u2019\u201c\u201d]/g, "").split(/\s+/).filter(Boolean).join(" ");
 }
 
 /** The fact ref of a slot, normalised as runtime-contracts normalises keys (NFC, case-folded, quotes dropped, spaces collapsed). */
@@ -872,15 +876,16 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
     // which figures what was not read may bear on cannot be told: every figure is withheld
     return views.map((v) => (v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion)));
   }
-  const d6 = (w: CoverageFigure, i: number, rv = "") => withheld(`w${i}`, w.slot, w.factRef, "access_incomplete", rv, w.words);
+  const d6 = (w: CoverageFigure, i: number, rv = "", label = "") => withheld(`w${i}`, w.slot || label, w.factRef, "access_incomplete", rv, w.words);
   // beside a withheld figure the server sends the envelope cut down to the figures it keeps (agentic-os facts_render.kept_response): an
   // envelope that still carries a withheld figure, as a decision or as a fact of its context, is a reply that contradicts itself
   // (every withheld figure still gets its card, with the server's reason)
-  if (cov.withheld.length && carriesAny(envelopeOf(reply), new Set(cov.withheld.map((w) => w.factRef)))) {
+  const heldRefs = new Set(cov.withheld.map((w) => w.factRef));
+  if (cov.withheld.length && (carriesAny(envelopeOf(reply), heldRefs) || citesAny(get(reply, "citations"), heldRefs))) {
     const held = new Map(cov.withheld.map((w, i) => [w.factRef, { w, i }]));
-    const out = views.map((v) => { const h = v.slotRef ? held.get(v.slotRef) : undefined;
-      return h ? { ...d6(h.w, h.i, v.resolutionVersion), key: v.key } : v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion); });
-    const present = new Set(views.map((v) => v.slotRef));
+    const out = views.map((v) => { const h = v.slotRef ? held.get(canonRef(v.slotRef)) : undefined;
+      return h ? { ...d6(h.w, h.i, v.resolutionVersion, v.label), key: v.key } : v.unreadable ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion); });
+    const present = new Set(views.map((v) => canonRef(v.slotRef ?? "")));
     return [...out, ...[...held].filter(([ref]) => !present.has(ref)).map(([, h]) => d6(h.w, h.i))];
   }
   const placeholder = views.length === 1 && views[0].key === "env" ? views[0] : null;
@@ -902,9 +907,10 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
   const shownAs = new Map(cov.shownDespite.filter((s) => s.slot).map((s) => [s.factRef, s.slot]));
   const out = views.map((v) => {
     const h = v.slotRef ? held.get(v.slotRef) : undefined;
-    if (h) return { ...d6(h.w, h.i, v.resolutionVersion), key: v.key };
+    if (h) return { ...d6(h.w, h.i, v.resolutionVersion, v.label), key: v.key };
+    // (only a name that is this figure's own name with its contract after it)
     const as = v.slotRef ? shownAs.get(v.slotRef) : undefined;
-    if (as && !v.unreadable) return { ...v, label: as };
+    if (as && !v.unreadable && (slotKey(as) === slotKey(v.label) || slotKey(as).startsWith(`${slotKey(v.label)} (`))) return { ...v, label: as };
     // the answer-wide card (no figure named, already withheld for its own reason) keeps that reason
     return v.unreadable || named.has(v.slotRef) || (v.key === "env" && !v.slotRef) ? v : withheld(v.key, v.label, v.slotRef, "malformed", v.resolutionVersion);
   });
@@ -917,15 +923,31 @@ export function factsOf(reply: unknown, opts: ViewOptions = {}): FactView[] {
 export function carriesAny(env: unknown, refs: Set<string>): boolean {
   if (env == null) return false;
   if (!isObj(env)) return true;
+  const want = new Set([...refs].map(canonRef).filter(Boolean));
   const decisions = get(env, "decisions"), ctx = get(env, "context");
   const facts = get(ctx, "facts"), lines = get(ctx, "line_annotations");
   if (!Array.isArray(decisions) || !Array.isArray(facts) || (lines !== undefined && !Array.isArray(lines))) return true;
-  const names = (r: unknown) => typeof r !== "string" || !canonRef(r) || refs.has(canonRef(r));
-  return decisions.some((d) => !isObj(d) || names(get(d, "fact_ref"))
-      // an entry of a kept decision that names a withheld figure
-      || ["citations", "candidates", "history", "confirmations"].some((k) => arr(get(d, k)).some((e) => isObj(e) && has(e, "fact_ref") && names(get(e, "fact_ref")))))
-    || facts.some((f) => { const k = slotRefOf(f); return !k || refs.has(k); })
-    || arr(lines).some((a) => isObj(a) && has(a, "slot") && names(get(a, "slot")));
+  if (decisions.some((d) => !isObj(d) || typeof get(d, "fact_ref") !== "string" || !canonRef(str(get(d, "fact_ref"))))) return true;
+  if (facts.some((f) => { const k = slotRefOf(f); return !k || want.has(k); })) return true;
+  return namesAny(env, want);
+}
+
+/** Whether the quoted passages label a line with a withheld figure (the server withholds every such line). */
+function citesAny(citations: unknown, refs: Set<string>): boolean {
+  const want = new Set([...refs].map(canonRef).filter(Boolean));
+  return arr(citations).some((c) => arr(get(c, "line_status")).some((l) => arr(get(l, "statuses")).some((st) => namesAny(get(st, "fact_ref"), want))));
+}
+
+/** Whether any string anywhere in `x` is (as a canonical fact ref) one of `want`. */
+function namesAny(x: unknown, want: Set<string>): boolean {
+  const stack: unknown[] = [x];
+  while (stack.length) {
+    const o = stack.pop();
+    if (typeof o === "string") { if (o.includes("#slot:") && want.has(canonRef(o))) return true; }
+    else if (Array.isArray(o)) stack.push(...o);
+    else if (isObj(o)) stack.push(...Object.values(o));
+  }
+  return false;
 }
 
 /** A fact ref as runtime-contracts writes it: the family, "#slot:", and the slot key normalised (`slotKey`); "" when it is not one. */
