@@ -6,7 +6,7 @@
 import type {
   ActivityEvent, AppCapability, AppsConnectInfo, AttentionItem, ConnectOutcome, ContextSource, DeploymentInspection,
   DiscoveryFinding, MissionSummary, MissionDetail, MissionTemplate, ProjectOverview, ProjectRef,
-  RuntimeHealth, SidekickContext, SidekickReply, SocialMissionView, SourceProposal, TodayDetail, TodayFeed,
+  RuntimeHealth, ViewRef, SidekickContext, SidekickReply, SocialMissionView, SourceProposal, TodayDetail, TodayFeed,
   TodayItemOptions, WorkflowSummary, CaptureItem, BatchRequest, BatchResult, UndoResult, TodayNotifications,
   NotificationPrefs,
 } from "./types";
@@ -36,6 +36,7 @@ export interface DataClient {
   getActivity(projectId: string): Promise<ActivityEvent[]>;
   getDeploymentInspection(projectId: string): Promise<DeploymentInspection>;
   getSocialIntelligence(projectId: string): Promise<SocialMissionView>;
+  getInteractive?(ref: ViewRef, project: string): Promise<{view_id: string; native_url?: string; origin: {thread_id: string; ref: string}}>;
   askSidekick(ctx: SidekickContext, text: string): Promise<SidekickReply>;
   proposeSource(projectId: string, text: string): Promise<SourceProposal>;
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string): Promise<ContextSource[]>;
@@ -416,6 +417,10 @@ export class HttpDataClient implements DataClient {
   getNotifications(id: string) { return this.today<TodayNotifications>("GET", `/api/projects/${id}/today/notifications`); }
   ackNotifications(id: string, keys: string[]) { return this.today<{ acknowledged: number }>("POST", `/api/projects/${id}/today/notifications/ack`, { keys }); }
   setNotificationPrefs(id: string, prefs: Partial<NotificationPrefs> & { clear_quiet?: boolean }) { return this.today<NotificationPrefs>("PUT", `/api/projects/${id}/today/notification-prefs`, prefs); }
+  getInteractive(ref: ViewRef, project: string) {
+    const query = new URLSearchParams({ thread: ref.thread_id, project });
+    return this.get<{view_id: string; native_url?: string; origin: {thread_id: string; ref: string}}>(`/api/products/interactive/${encodeURIComponent(ref.view_id)}?${query}`);
+  }
   askSidekick(ctx: SidekickContext, text: string) { return this.post<SidekickReply>("/api/sidekick", { ctx: { ...ctx, ...browserZone() }, text }, SIDEKICK_TIMEOUT_MS); }
   proposeSource(projectId: string, text: string) { return this.post<SourceProposal>("/api/sources/propose", { project_id: projectId, text }); }
   confirmSources(projectId: string, sources: SourceProposal["sources"], confirmedBy: string) {

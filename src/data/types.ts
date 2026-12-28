@@ -198,7 +198,26 @@ export interface ProjectOverview {
 }
 
 // Sidekick context contract — every invocation carries where the user is.
+export interface ViewRef {
+  schema: "aos.interactive-view/v1";
+  view_id: string;
+  thread_id: string;
+  kind: "case" | "run";
+  step_id?: string;
+}
+export interface ViewQuestion {
+  schema: "aos.interactive-view/v1";
+  kind: "ask_sidekick";
+  view_id: string;
+  thread_id: string;
+  event_id: string;
+  step_id: string;
+  selection: { binding: string; index: number } | null;
+  question: string;
+  expected_revision: string;
+}
 export interface SidekickContext {
+  interactive?: ViewQuestion;
   projectId: string;
   section: string;
   objectRef?: string;
@@ -219,6 +238,7 @@ export interface ReplyAppState { state: string; authoritative: boolean; count: n
   /** the time label the app's sentence used, on the person's own clock ("14:55:57 CET"); older apps do not send it */
   read_at_words?: string; sentence?: string }
 export interface SidekickReply {
+  interactive_view?: ViewRef;
   text: string;
   provenance?: ReplyProvenance;
   /** a model only chose the quoted lines (or the built-in help entry); none of its words is in `text` */
