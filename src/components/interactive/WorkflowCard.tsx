@@ -25,7 +25,7 @@ export function WorkflowCard({ client, ctx, surface, source, ask, onResume }: Pr
   const key = "aos.view." + ctx.projectId + "." + surface;
   const [resume] = useState<ViewRef | undefined>(() => {
     if (source) return;
-    try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return; }
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return; }
   });
   const ref = source || resume;
   const project = ctx.projectId;
@@ -44,7 +44,7 @@ export function WorkflowCard({ client, ctx, surface, source, ask, onResume }: Pr
         if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
             !url.search && !url.hash && url.pathname.endsWith(suffix)) native = url.href;
       }
-      try { sessionStorage.setItem(key, JSON.stringify({ schema: ref.schema, view_id: ref.view_id, thread_id: ref.thread_id, kind: ref.kind })); }
+      try { localStorage.setItem(key, JSON.stringify({ schema: ref.schema, view_id: ref.view_id, thread_id: ref.thread_id, kind: ref.kind })); }
       catch { /* A disabled storage API never blocks a current read. */ }
       return view;
     };
