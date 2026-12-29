@@ -132,6 +132,11 @@ export function viewCard(label, load, handlers = {}) {
     const top = node("div", null, "iv-tools");
     const refresh = button("Refresh", () => read(stepId));
     top.append(back, width, refresh);
+    const resumeKey = "aos.cursor." + handlers.route;
+    let cursor;
+    if (handlers.route) {
+      try { cursor = JSON.parse(sessionStorage.getItem(resumeKey)); } catch { /* optional */ }
+    }
     const rail = node("nav", null, "iv-rail");
     rail.setAttribute("aria-label", "Review steps");
     const heading = node("div", null, "iv-head");
@@ -179,6 +184,13 @@ export function viewCard(label, load, handlers = {}) {
         }
         function select(s) {
           stepId = s.id;
+          function remember(row) {
+            cursor = {step: s.id, revision, row};
+            if (handlers.route) {
+              try { sessionStorage.setItem(resumeKey, JSON.stringify(cursor)); } catch { /* optional */ }
+            }
+          }
+          if (cursor?.step !== s.id || cursor.revision !== revision) remember(null);
           if (handlers.route) {
             const u = new URL(location.href);
             u.searchParams.set(key, handlers.route + "." + s.id);
@@ -201,6 +213,9 @@ export function viewCard(label, load, handlers = {}) {
           const actions = node("div", null, "iv-actions");
           const ask = node("div", null, "iv-ask");
           body.append(title, filter, results, detail, actions, ask);
+          for (const turn of list(v.conversation)) {
+            body.append(node("p", "You · " + show(turn.question)), node("p", "Sidekick · " + show(turn.answer)));
+          }
           function question(selection) {
             ask.replaceChildren();
             const prompt = node("textarea");
@@ -214,9 +229,20 @@ export function viewCard(label, load, handlers = {}) {
             const send = button("Ask Sidekick", () => {
               if (!prompt.value.trim() || send.disabled) return;
               send.disabled = true;
-              handlers.ask({schema, view_id: v.view_id, expected_revision: v.revision, step_id: s.id,
+              const pending = handlers.ask({schema, view_id: v.view_id, expected_revision: v.revision, step_id: s.id,
                 selection, event_id: crypto.randomUUID(), question: prompt.value.trim(), kind: "ask_sidekick"});
-              close();
+              if (!pending) { close(); return; }
+              send.textContent = "Waiting for Sidekick…";
+              Promise.resolve(pending).then(answer => {
+                if (!send.isConnected) return;
+                if (answer?.interactive_view?.view_id === v.view_id) return read(s.id);
+                ask.append(node("p", answer?.text || "Check the conversation for the response."));
+              }).catch(() => {
+                if (send.isConnected) ask.append(node("p", "Question unavailable. Check access."));
+              }).finally(() => {
+                send.textContent = "Ask Sidekick";
+                send.disabled = false;
+              });
             });
             ask.append(prompt, send);
           }
@@ -235,12 +261,13 @@ export function viewCard(label, load, handlers = {}) {
                 const item = value && typeof value === "object" ? value : {detail: value};
                 const record = node("div", null, "iv-record");
                 if (b.rows.length > 1 || ["evidence", "assertions", "timeline"].includes(block.kind)) {
-                  const name = item.assertion_id || item.event_id || item.artifact_id || item.path || item.claim || item.field || item.type || item.lane_id || "Record " + (index + 1);
+                  const name = item.evidence_id || item.assertion_id || item.event_id || item.artifact_id || item.path || item.claim || item.field || item.type || item.lane_id || "Record " + (index + 1);
                   const choose = button(show(name), () => {
                     for (const other of results.querySelectorAll("[aria-pressed]")) other.setAttribute("aria-pressed", "false");
                     choose.setAttribute("aria-pressed", "true");
                     detail.replaceChildren(facts(item));
-                    question({binding: block.binding, index});
+                    remember({binding: block.binding, index});
+                    question(cursor.row);
                     if (handlers.evidence && block.kind === "evidence") {
                       const view = button("View evidence", async () => {
                         view.disabled = true;
@@ -257,6 +284,7 @@ export function viewCard(label, load, handlers = {}) {
                     detail.scrollIntoView({block:"nearest"});
                   }, "iv-select");
                   choose.setAttribute("aria-pressed", "false");
+                  if (cursor.row?.binding === block.binding && cursor.row.index === index) choose.click();
                   record.append(choose, node("small", [item.status, item.verdict, item.result_status, item.state, item.role, item.at].filter(Boolean).join(" · ")));
                 } else record.append(facts(item));
                 section.append(record);
@@ -290,7 +318,7 @@ export function viewCard(label, load, handlers = {}) {
         if (mine === token) refresh.disabled = false;
       }
     }
-    read(initial);
+    read(initial || cursor?.step);
   }
   const route = new URLSearchParams(location.search).get(key);
   if (handlers.route && route?.startsWith(handlers.route + ".")) {

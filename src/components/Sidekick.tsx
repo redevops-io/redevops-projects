@@ -82,6 +82,7 @@ export function Sidekick({ open, ctx, client, onClose, onResume, seed, go, conte
     try {
       const reply = await client.askSidekick(interactive ? { ...ctx, interactive } : ctx, text);
       setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
+      return reply;
     } catch (e) {
       // a refused or failed request must be said, not swallowed: the person asked something and is waiting
       const why = sidekickFailureWords(e);

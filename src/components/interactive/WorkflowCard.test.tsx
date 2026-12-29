@@ -62,3 +62,21 @@ it("withholds stale data and questions when the thread changes or a block is unk
   expect(screen.queryByText("Ask Sidekick")).toBeNull();
   expect(ask).not.toHaveBeenCalled();
 });
+
+it("continues in place and drops selection when evidence changes", async () => {
+  const read = vi.fn().mockResolvedValue(view);
+  const client = Object.assign(new MockDataClient(), { getInteractive: read });
+  const ask = vi.fn(async () => ({interactive_view: ref}));
+  render(<WorkflowCard ask={ask} client={client} ctx={ctx} surface="tab" source={ref} />);
+  fireEvent.click(screen.getByText("Investigate case"));
+  fireEvent.click(await screen.findByText("abc"));
+  read.mockResolvedValue({...view, conversation: [{question:"Why?", answer:"Because"}]});
+  fireEvent.click(screen.getByText("Ask Sidekick"));
+  await screen.findByText("Sidekick · Because");
+  expect(screen.getByRole("button", {name:"abc"}).getAttribute("aria-pressed")).toBe("true");
+  read.mockResolvedValue({...view, revision:"two"});
+  fireEvent.click(screen.getByText("Refresh"));
+  await screen.findByText(/Source revised/);
+  expect(screen.getByRole("button", {name:"abc"}).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByText("Sidekick · Because")).toBeNull();
+});

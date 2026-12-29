@@ -3,6 +3,10 @@
 Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
 owner.
 
+## 0.5.20
+
+Sidekick opens QA and Sentinel reviews in place. Returning to a step restores its selection on the same source revision and shows available review history.
+
 ## 0.5.19
 
 Replaces 0.5.18, which was never tagged: 0.5.19 is the release that carries owner decision D6 complete. Showing the figures let through

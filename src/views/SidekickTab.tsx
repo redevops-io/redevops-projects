@@ -155,6 +155,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
     try {
       const reply = await client.askSidekick(interactive ? { ...ctx, interactive } : ctx, text);
       setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
+      return reply;
     } catch (e) {
       // the person is waiting for an answer: say what happened, in words that match the cause
       setMsgs((m) => [...m, { who: "sk", text: sidekickFailureWords(e) }]);
