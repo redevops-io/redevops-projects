@@ -276,7 +276,7 @@ export function App({ client, desktop, installed: installedProp }: { client?: Da
       <NotificationToasts pending={notif.state?.pending ?? []} unconfirmed={unknown || (unknownApp && pending.state !== "ok")}
         onOpen={(n) => { setSection("today"); setFocusItem(n.id); void notif.ack([n.key]); }}
         onDismiss={(n) => void notif.ack([n.key])} onDismissAll={() => void notif.ack((notif.state?.pending ?? []).map((p) => p.key))} />
-      <Sidekick open={skOpen} ctx={ctx} client={api} seed={skSeed} onClose={() => setSkOpen(false)}
+      <Sidekick open={skOpen} onResume={() => setSkOpen(true)} ctx={ctx} client={api} seed={skSeed} onClose={() => setSkOpen(false)}
         go={(s) => { setSection(s); setSkOpen(false); }}
         context={desk?.context && features?.context ? desk.context : null}
         facts={desk?.facts && features?.fact_confirmation === true ? desk.facts : null}

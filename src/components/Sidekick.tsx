@@ -1,3 +1,5 @@
+import { WorkflowCard } from "../components/interactive/WorkflowCard";
+import type { ViewQuestion } from "../data/types";
 import { useEffect, useRef, useState } from "react";
 import type { DataClient } from "../data/client";
 import type { Section } from "./Rail";
@@ -14,7 +16,7 @@ import { STILL_WORKING, sidekickFailureWords, useStillWorking } from "../data/si
 export interface Msg {
   who: "you" | "sk"; text: string; provenance?: SidekickReply["provenance"]; actions?: { label: string; kind: string; ref?: string }[];
   // only the installed app sends these; a reply without them is drawn as it always was
-  extras?: Pick<SidekickReply, "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage;
+  extras?: Pick<SidekickReply, "interactive_view" | "citations" | "grounded" | "extractive"> & { modelSelected?: boolean; appState?: ReplyAppState; proposals?: FollowupProposal[]; shaped?: FollowupContext; page?: FollowupPage;
     /** a document answer (it carries contract figures): drawn by DocumentAnswer, figures and quotations from one set of views */
     doc?: SidekickReply };
 }
@@ -29,8 +31,8 @@ export function extrasOf(r: SidekickReply): Msg["extras"] {
   const page: FollowupPage = { total: pick("total"), shown: pick("shown"), truncated: pick("truncated"), notes: pick("notes") };
   const hasPage = page.truncated === true || (page.notes?.length ?? 0) > 0;
   const doc = r.resolution !== undefined || r.resolved_context !== undefined ? r : undefined;
-  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state && !doc) return undefined;
-  return { citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined,
+  if (!r.citations?.length && !proposals?.length && !shaped && !hasPage && !r.app_state && !doc && !r.interactive_view) return undefined;
+  return { interactive_view: r.interactive_view, citations: r.citations, grounded: r.grounded, extractive: r.extractive, modelSelected: r.model_selected, appState: r.app_state, proposals, shaped, page: hasPage ? page : undefined,
     doc };
 }
 
@@ -39,8 +41,8 @@ export function extrasOf(r: SidekickReply): Msg["extras"] {
 // opens straight onto the answer. `nonce` lets the same text re-trigger and is consumed once.
 export interface SidekickSeed { text: string; send: boolean; nonce: number; }
 
-export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEntry, facts }:
-  { open: boolean; ctx: SidekickContext; client: DataClient; onClose: () => void;
+export function Sidekick({ open, ctx, client, onClose, onResume, seed, go, context, openEntry, facts }:
+  { open: boolean; ctx: SidekickContext; client: DataClient; onClose: () => void; onResume?: () => void;
     seed?: SidekickSeed | null; go?: (s: Section) => void;
     /** the installed app's context routes, when it offers them (follow-ups are applied through them) */
     context?: ContextApi | null; openEntry?: (id: string) => void;
@@ -72,13 +74,13 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
 
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs, stillWorking]);
 
-  async function send(text: string) {
+  async function send(text: string, interactive?: ViewQuestion) {
     if (!text.trim()) return;
     setMsgs((m) => [...m, { who: "you", text }]);
     setInput("");
     setPending((n) => n + 1);
     try {
-      const reply = await client.askSidekick(ctx, text);
+      const reply = await client.askSidekick(interactive ? { ...ctx, interactive } : ctx, text);
       setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // a refused or failed request must be said, not swallowed: the person asked something and is waiting
@@ -122,10 +124,12 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
         <div className="ctxchip">Project <b>{deployment.projectName}</b> · Section <b>{ctx.section}</b>{objectLine}</div>
         <ErrorBoundary resetKey={String(msgs.length)}>
         <div className="body" ref={bodyRef}>
+          <WorkflowCard client={client} ctx={ctx} surface="drawer" ask={send} onResume={onResume} />
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.who}`}>
               {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
               {m.extras?.doc === undefined && m.text}
+              {m.extras?.interactive_view && <WorkflowCard client={client} ctx={ctx} surface="drawer" ask={send} source={m.extras.interactive_view} />}
               {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={waitsNow} />}
               {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} text={m.text} /></MessageBoundary>}
               {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
@@ -133,7 +137,7 @@ export function Sidekick({ open, ctx, client, onClose, seed, go, context, openEn
               {m.extras?.shaped && <ShapedBy context={m.extras.shaped} openEntry={openEntry} />}
               {m.actions && (
                 <div className="acts">
-                  {m.actions.map((a, j) => (
+                  {m.actions.filter(a => !m.extras?.interactive_view || a.kind !== "open").map((a, j) => (
                     <button key={j} className={`btn sm ${a.kind === "edit" ? "" : "pri"}`}
                       onClick={() => {
                         if (a.kind === "navigate" && a.ref && go) { go(a.ref as Section); return; }

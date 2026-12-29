@@ -1,3 +1,5 @@
+import { WorkflowCard } from "../components/interactive/WorkflowCard";
+import type { ViewQuestion } from "../data/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePending } from "../hooks/usePending";
 import { useLiveRead } from "../hooks/useLiveRead";
@@ -132,11 +134,11 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
         /(database|postgres|drive|files|folder|pdfs?)/.test(s));
   }
 
-  async function send(text: string) {
+  async function send(text: string, interactive?: ViewQuestion) {
     if (!text.trim()) return;
     setMsgs((m) => [...m, { who: "you", text }]);
     setInput("");
-    if (isSourceIntent(text)) {
+    if (!interactive && isSourceIntent(text)) {
       const prop = await client.proposeSource(ctx.projectId, text);
       setPendingSource(prop);
       const lines = prop.sources.map((s) => `${s.kind} · ${s.location}`).join("; ") || "(nothing recognised)";
@@ -151,7 +153,7 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
     }
     setPending((n) => n + 1);
     try {
-      const reply = await client.askSidekick(ctx, text);
+      const reply = await client.askSidekick(interactive ? { ...ctx, interactive } : ctx, text);
       setMsgs((m) => [...m, { who: "sk", text: reply.text, provenance: reply.provenance, actions: reply.actions, extras: extrasOf(reply) }]);
     } catch (e) {
       // the person is waiting for an answer: say what happened, in words that match the cause
@@ -207,16 +209,18 @@ export function SidekickTab({ client, go, ctx, facts }: { client: DataClient; go
           <div className="hd"><span className="eyebrow">Ask or describe a Mission</span></div>
           <div className="bd">
             <div ref={bodyRef} style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 380, overflowY: "auto", marginBottom: 12 }}>
+              <WorkflowCard client={client} ctx={ctx} surface="tab" ask={send} />
               {msgs.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.provenance && <ProvenanceBadge provenance={m.provenance} />}
                   {m.extras?.doc === undefined && m.text}
+                  {m.extras?.interactive_view && <WorkflowCard client={client} ctx={ctx} surface="tab" ask={send} source={m.extras.interactive_view} />}
                   {m.extras?.appState && <AppStateNote appState={m.extras.appState} pending={tick} />}
                   {m.extras?.doc !== undefined && <MessageBoundary><DocumentAnswer reply={m.extras.doc} api={facts ?? null} citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} text={m.text} /></MessageBoundary>}
                   {m.extras?.doc === undefined && m.extras?.citations && <MessageBoundary><Citations citations={m.extras.citations} grounded={m.extras.grounded} extractive={m.extras.extractive} modelSelected={m.extras.modelSelected} /></MessageBoundary>}
                   {m.actions && (
                     <div className="acts">
-                      {m.actions.map((a, j) => (
+                      {m.actions.filter(a => !m.extras?.interactive_view || a.kind !== "open").map((a, j) => (
                         <button key={j} className={`btn sm ${a.kind === "edit" ? "" : "pri"}`}
                           onClick={() => runAction(a)}>{a.label}</button>
                       ))}
