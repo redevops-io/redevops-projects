@@ -16,7 +16,7 @@ const view = {
 const ctx = { projectId: "main", section: "today" };
 
 beforeEach(() => {
-  sessionStorage.clear();
+  localStorage.clear();
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -39,7 +39,7 @@ it("reads on demand, asks about the selected record once and stores only an opaq
     thread_id: ref.thread_id, view_id: ref.view_id, step_id: "timeline", expected_revision: "one",
     selection: { binding: "timeline.0", index: 0 }, kind: "ask_sidekick",
   }));
-  expect(JSON.parse(sessionStorage.getItem("aos.view.main.drawer")!)).toEqual(ref);
+  expect(JSON.parse(localStorage.getItem("aos.view.main.drawer")!)).toEqual(ref);
   card.unmount();
   render(<WorkflowCard {...props} />);
   await screen.findByText("Resume review");

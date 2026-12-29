@@ -132,10 +132,10 @@ export function viewCard(label, load, handlers = {}) {
     const top = node("div", null, "iv-tools");
     const refresh = button("Refresh", () => read(stepId));
     top.append(back, width, refresh);
-    const resumeKey = "aos.cursor." + handlers.route;
+    const resumeKey = "aos.cursor." + location.pathname + "." + handlers.route;
     let cursor;
     if (handlers.route) {
-      try { cursor = JSON.parse(sessionStorage.getItem(resumeKey)); } catch { /* optional */ }
+      try { cursor = JSON.parse(localStorage.getItem(resumeKey)); } catch { /* optional */ }
     }
     const rail = node("nav", null, "iv-rail");
     rail.setAttribute("aria-label", "Review steps");
@@ -187,7 +187,7 @@ export function viewCard(label, load, handlers = {}) {
           function remember(row) {
             cursor = {step: s.id, revision, row};
             if (handlers.route) {
-              try { sessionStorage.setItem(resumeKey, JSON.stringify(cursor)); } catch { /* optional */ }
+              try { localStorage.setItem(resumeKey, JSON.stringify(cursor)); } catch { /* optional */ }
             }
           }
           if (cursor?.step !== s.id || cursor.revision !== revision) remember(null);
@@ -277,15 +277,17 @@ export function viewCard(label, load, handlers = {}) {
                           if (content instanceof Node) preview.append(content);
                           else preview.textContent = content;
                         } catch { preview.textContent = "Evidence unavailable. Check access or refresh the source."; }
-                        if (view.isConnected) detail.append(preview);
+                        if (view.isConnected) view.replaceWith(preview);
                       });
                       detail.append(view);
+                      view.click();
                     }
                     detail.scrollIntoView({block:"nearest"});
                   }, "iv-select");
                   choose.setAttribute("aria-pressed", "false");
-                  if (cursor.row?.binding === block.binding && cursor.row.index === index) choose.click();
+                  const restoreRow = cursor.row?.binding === block.binding && cursor.row.index === index;
                   record.append(choose, node("small", [item.status, item.verdict, item.result_status, item.state, item.role, item.at].filter(Boolean).join(" · ")));
+                  if (restoreRow) choose.click();
                 } else record.append(facts(item));
                 section.append(record);
               }
