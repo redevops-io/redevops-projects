@@ -7,9 +7,10 @@ import type { AgentListing, AllowedFolders } from "../data/desktop";
 import type { AppCapability } from "../data/types";
 import { appIdentity } from "../data/appIdentity";
 import { deployment } from "../data/deployment";
+import { modelAnswering, modelSelected, selectedWords } from "../data/modelStatus";
 
 // "Set up rAIls Apps": the first steps of the installed app, on Today and on Summary (audit TF-3). Each step is ticked from what the app
-// itself answers, never from a click here: the model that answers questions (GET /api/model-egress), a verified app connection
+// itself answers, never from a click here: a selected model that can answer (GET /api/model-egress `answering`), a verified app connection
 // (the apps list and /api/apps/connect-info), an active AI agent (GET /api/local-agents), a workflow run, and an allowed folder or a
 // data source. A step the app could not answer for is "Not known", not ticked. The card is the same in both editions; only the
 // folder step says where a folder is allowed (the Mac App Store build allows it in the app's own window). The workflow step is optional
@@ -25,20 +26,28 @@ export interface SetupReads {
 }
 
 type Done = boolean | null;          // null: the app did not answer, so it is not known
-export interface SetupState { model: Done; apps: Done; agent: Done; workflow: Done; folder: Done }
+export interface SetupState { model: Done; apps: Done; agent: Done; workflow: Done; folder: Done;
+  /** while a model is selected but cannot answer (or that is not known): the app's words about it */
+  modelWords?: string }
 
 const HIDE_KEY = "aos.setup-checklist.hidden";
 const verified = (a: AppCapability) => a.state === "VERIFIED_READ" || a.state === "VERIFIED_WRITE" || a.state === "MISSION_READY";
 
-async function tell<T>(read: (() => Promise<T>) | undefined, done: (v: T) => boolean): Promise<Done> {
+async function tell<T>(read: (() => Promise<T>) | undefined, done: (v: T) => Done): Promise<Done> {
   if (!read) return null;
   try { return done(await read()); } catch { return null; }
 }
 
 export async function readSetup(r: SetupReads): Promise<SetupState> {
   const pid = deployment.projectId;
+  let modelWords = "";
   const [model, apps, business, agent, workflow, folders, sources] = await Promise.all([
-    tell(r.egress, (e) => !!e.serving || e.endpoints.some((x) => x.in_use || x.serves_questions)),
+    // done only when the selected model can answer: a selected one whose key cannot be read is not done, and says why
+    tell(r.egress, (e) => {
+      const done = modelAnswering(e);
+      if (done !== true && modelSelected(e)) modelWords = selectedWords(e);
+      return done;
+    }),
     tell(() => r.client.getApps(pid), (l) => Array.isArray(l) && l.some(verified)),
     tell(() => r.client.getAppsConnectInfo(), (i) => !!i?.business_apps?.some(verified)),
     tell(r.agents, (l) => l.agents.some((a) => a.active)),
@@ -47,7 +56,7 @@ export async function readSetup(r: SetupReads): Promise<SetupState> {
     tell(() => r.client.getSources(pid), (l) => Array.isArray(l) && l.length > 0),
   ]);
   const any = (...d: Done[]): Done => (d.some((x) => x === true) ? true : d.every((x) => x === null) ? null : false);
-  return { model, apps: any(apps, business), agent, workflow, folder: any(folders, sources) };
+  return { model, apps: any(apps, business), agent, workflow, folder: any(folders, sources), ...(modelWords ? { modelWords } : {}) };
 }
 
 interface Step { key: keyof SetupState; title: string; how: string; link: string; go: () => void; recheck?: string; optional?: boolean }
@@ -94,7 +103,9 @@ export function SetupChecklist({ reads, go, where }: { reads: SetupReads; go: (s
             <li className="row" key={s.key} data-step={s.key} data-done={d === true ? "yes" : d === false ? "no" : "unknown"}>
               <span className="grow">
                 <span className="t">{i + 1}. {s.title}{s.optional ? " (optional)" : ""}</span>
-                <span className="s"> {s.how}</span>
+                {s.key === "model" && d !== true && state.modelWords
+                  ? <span className="s" role="status"> {state.modelWords}</span>
+                  : <span className="s"> {s.how}</span>}
               </span>
               {d === true ? <Pill tone="ok">Done</Pill> : d === null ? <Pill tone="mut">Not known</Pill> : null}
               {d !== true && <button className="btn sm" aria-label={`${s.title}: open ${s.link}`} onClick={s.go}>{s.link}</button>}

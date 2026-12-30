@@ -62,16 +62,29 @@ export interface Place { path: string; label: string; remembered?: boolean }
 
 export interface Endpoint {
   id: string; url: string; model: string; boundary: "inside" | "outside"; categories: string[]; key_env: string; note: string; authorized_at: number | null;
-  /** whether this address is the one that answers questions now */
+  /** this address is selected AND usable (an older app: only selected); see `selected` and `usable` */
   serves_questions?: boolean; in_use?: boolean;
   /** a key for this address is kept in the app's credential store (the key itself is never sent back) */
   key_stored?: boolean;
+  /** the person's choice as routing resolves it: selected says nothing about whether it can answer now */
+  selected?: boolean;
+  /** whether the key it needs can be read now; undefined from an older app (then it is not known) */
+  key?: KeyState;
+  /** selected or not, whether it could answer now: its key is readable or none is needed, and nothing waits for a confirmation */
+  usable?: boolean;
+  problem?: ModelProblem | null;
+  /** the app's words for that problem */
+  problem_words?: string;
   /** who uses this address when the person named it: "sidekick", "apps" (their apps and suite services), "planner" (mission planning) */
   roles?: string[];
   /** authorized as inside the network, but the app's boundary rule now counts the address as outside: it is not used until the person
    *  confirms it again */
   needs_consent?: boolean;
 }
+/** Whether the key an address needs can be read now. `inaccessible`: a key is saved but the app's credential store is not open (locked,
+ *  cancelled or denied: one state); `missing`: the store is open but the saved key is absent, or the variable named is not set. */
+export type KeyState = "none_needed" | "readable" | "inaccessible" | "missing";
+export type ModelProblem = "key_inaccessible" | "key_missing" | "needs_consent";
 /** Where the app keeps a key typed here: whether it can, which store holds the store's own key, and the app's words for it. */
 export interface Credentials {
   available: boolean;
@@ -85,6 +98,8 @@ export interface Credentials {
   env_keys?: boolean;
   /** Where such a variable must be set for this app, in words. */
   env_words?: string;
+  /** "key_mismatch": the store opened with another key than the one the saved keys were kept with */
+  problem?: string;
 }
 export interface EnvEndpoint {
   name: string; url: string; state: string;
@@ -94,8 +109,13 @@ export interface EnvEndpoint {
   key_env_words?: string;
 }
 export interface Egress {
-  /** the id of the authorized address that answers questions; null when none does */
+  /** the id of the authorized address selected to answer questions (the same as `selected`); null when none is */
   serving?: string | null;
+  /** the selected address, and the one that can answer: the selected one when it is usable, else null. Absent from an older app. */
+  selected?: string | null; answering?: string | null;
+  selected_problem?: ModelProblem | null;
+  /** the app's one sentence about the selected model, and what to do when it cannot answer */
+  selected_words?: string; selected_remedy?: string | null;
   state: string; endpoints: Endpoint[]; environment: EnvEndpoint[]; categories: Record<string, string>; note: string; local_only: boolean;
   /** present when the app can keep a key itself (then a key is typed here, not named by an environment variable) */
   credentials?: Credentials;
@@ -121,6 +141,8 @@ export interface Authorize {
   url: string; categories: string[]; model?: string; allow_external?: boolean; key_env?: string; note?: string;
   /** the key itself, kept by the app in its credential store; only sent when the app said it can keep one */
   key?: string; keep_key?: boolean;
+  /** remove the key saved for this address and model (an app that keeps a saved key by default; see `keepsKeysByDefault`) */
+  forget_key?: boolean;
   /** the NAME of the variable holding the key of an address configured through the environment: the app moves that key into its store */
   key_from_env?: string;
   /** who may use the address; sent only when the person ticked one */

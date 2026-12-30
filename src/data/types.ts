@@ -148,7 +148,9 @@ export interface ContextSource extends Provenance {
 
 // ── Runtime/stack health (doc §17) — the compact "YOUR STACK" card.
 export interface RuntimeUnit { name: string; state: Health; detail: string; }
-export interface RuntimeModel { name: string; role: "primary" | "fallback"; state: Health; }
+/** `detail`: the app's words ("Selected", "Selected, but it cannot answer now: …", "Allowed, not selected"); an older app said "In use" or
+ *  "Allowed, not in use", or nothing. `state` is "ok" only when the model is selected and can answer. */
+export interface RuntimeModel { name: string; role: "primary" | "fallback"; state: Health; detail?: string }
 export interface RuntimeHealth extends Provenance {
   runtimes: RuntimeUnit[];
   models: RuntimeModel[];
