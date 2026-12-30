@@ -3,6 +3,10 @@
 Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
 owner.
 
+## 0.5.23
+
+The model status follows the credential store: when the store opens again (after an unlock), Settings › Models, Your context, Summary and the Set up card update without a reload, and the selected model answers with its kept key; nothing is entered again. Summary shows one pill per problem: "Selected · cannot answer now" for a key that cannot be read now, "Selected · key missing" for a missing key, and "Selected · needs your confirmation" for an address that needs confirming again. The Set up card says when a model needs your confirmation. 0.5.22 was not tagged or released; this release contains its changes.
+
 ## 0.5.22
 
 Model status separates the selected model from one that can answer. Settings › Models, Your context, Summary and the Set up card on Today say "Selected" and, when the selected model cannot answer, why: its key cannot be read now (the credential store is not open; the key is kept), its key is missing, or its address needs confirming again. "In use" is no longer shown. Setup step 1 is done only when the selected model can answer. Confirm again keeps a saved key; removing it is the explicit box.
