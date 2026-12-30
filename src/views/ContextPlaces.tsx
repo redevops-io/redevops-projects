@@ -6,6 +6,7 @@ import { deployment } from "../data/deployment";
 import { appIdentity } from "../data/appIdentity";
 import type { Authorize, ContextApi, ContextState, Egress, Endpoint, EndpointTest, LocalModels, ModelList, Place, SuiteEnvLines } from "../data/context";
 import type { Env } from "./ContextShared";
+import { endpointStatus, keepsKeysByDefault, selectedWords, statusPill } from "../data/modelStatus";
 
 // Three small screens that are not about entries: the folders Sidekick remembers, the model addresses it may use,
 // and removing everything.
@@ -89,17 +90,12 @@ export function baseOf(url: string): string {
   return u;
 }
 
-/** whether this authorized address is the one answering questions; undefined when the app does not say */
-function inUse(eg: Egress, e: Endpoint): boolean | undefined {
-  if (typeof e.in_use === "boolean") return e.in_use;
-  if (typeof e.serves_questions === "boolean") return e.serves_questions;
-  return eg.serving === undefined ? undefined : eg.serving === e.id;
-}
-function servingWords(eg: Egress): string {
-  if (eg.serving === undefined) return "";
-  const e = eg.serving ? eg.endpoints.find((x) => x.id === eg.serving) : undefined;
-  if (e) return `Your questions are answered through ${e.url}${e.model ? ` (${e.model})` : ""}.`;
-  return eg.endpoints.length > 0 ? "None of the authorized addresses is answering your questions at the moment." : "";
+/** the "Key:" line of an authorized address with a saved key, by whether that key can be read now */
+function keyWords(eg: Egress, e: Endpoint): string {
+  const key = endpointStatus(eg, e).key;
+  if (key === "inaccessible") return "Key: saved, but it cannot be read now. It is kept: nothing needs to be entered again.";
+  if (key === "missing") return "Key: missing. Type it again under API key below, then Authorize this address again.";
+  return "Key: saved. This app keeps it on this computer and never shows it again.";
 }
 
 /** Your context, Where your words may go: what leaves this computer, in short. The model itself is chosen and changed in one place, Settings › Models. */
@@ -111,7 +107,7 @@ export function ContextEgressSummary({ api, toModels }: { api: ContextApi; toMod
   }, [api]);
   useEffect(() => { void load(); }, [load]);
   useAutoRetry(broken !== null, load);
-  const serving = eg ? servingWords(eg) : "";
+  const serving = eg ? selectedWords(eg) : "";
   return (
     <div className="card"><div className="hd"><h2 className="eyebrow">Where your words may go</h2></div><div className="bd">
       {broken !== null && <CouldNotLoad what="where your words may go" meaning="so it is not known whether anything leaves this computer" error={broken} onRetry={() => void load()} />}
@@ -172,6 +168,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   // model server on this computer and test an address; an older app only reads a key from a named environment variable.
   const newer = eg?.credentials !== undefined;
   const keeps = eg?.credentials?.available === true;
+  const byDefault = keepsKeysByDefault(eg);
   const store = eg?.credentials?.store ?? "";
   const storeWords = eg?.credentials?.words ?? "";
   // while the store is not open: a key named by an environment variable is offered only where one can reach this app (not an
@@ -208,12 +205,17 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     const body: Authorize = { url: url.trim(), categories: [...cats] };
     if (model.trim()) body.model = model.trim();
     if (typed) body.key = typed;
-    // a blank key field keeps the key already saved for this address and model; removing it is the separate box below
+    // a blank key field keeps the key already saved for this address and model, also while the store is closed; removing it is the
+    // separate box below. An app that keeps it by default is sent nothing about the key; an older one is asked to keep it.
     const keepsSaved = keeps && !typed && !!saved && !forgetKey;
-    if (keepsSaved) body.keep_key = true;
+    if (keepsSaved && !byDefault) body.keep_key = true;
+    const forgets = keeps && !typed && !!saved && forgetKey;
+    if (forgets && byDefault) body.forget_key = true;
     const moving = keeps && !typed && !keepsSaved && !!moveEnv;
     if (moving) body.key_from_env = moveEnv;
     if (envKeys && keyEnv.trim()) body.key_env = keyEnv.trim();
+    // what the message may say: kept unless the key was replaced or removed (and the app's answer does not say otherwise)
+    const keptSaved = byDefault ? !!savedRow && !typed && !forgetKey && !body.key_env && !body.key_from_env : keepsSaved;
     if (roles.size > 0) body.roles = ROLES.filter((r) => roles.has(r));
     if (outside && allow) body.allow_external = true;       // only after the server said so and the person ticked
     if (anyway) body.save_anyway = true;                     // only after the test failed and the person chose to keep it
@@ -225,7 +227,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       // with Save anyway the app does not test again: the words of the test that failed are said again
       const why = r?.check?.words || (anyway ? failWords : "");
       const tested = anyway ? (why ? ` It was kept although its test did not pass: ${why}` : " It was kept although its test did not pass.") : r?.check?.words ? ` Test: ${r.check.words}` : "";
-      const keyWords = keepsSaved ? " Its saved key was kept." : keeps && saved && forgetKey && !typed ? " Its saved key was removed." : "";
+      const keyWords = keptSaved && r?.authorization?.key_stored !== false ? " Its saved key was kept." : forgets ? " Its saved key was removed." : "";
       const movedWords = r?.moved_from_env?.words ? ` ${r.moved_from_env.words}` : "";
       setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.${keyWords}${movedWords}${tested}`);
       setMoveEnv("");
@@ -280,15 +282,18 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
     setUrl(e.url); setModel(e.model); setCats(new Set(e.categories)); setRoles(new Set((e.roles ?? []).filter((r) => ROLES.includes(r))));
     dropKey(); setKeyEnv(e.key_env); setMoveEnv(""); setForgetKey(false); setOutside(true); setAllow(false); setError(null); setListed(null); setFailed(false);
     const dropsEnv = !!e.key_env && !keeps && !envKeys;   // the variable cannot reach this app here: the new authorization does not name it
-    setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${e.key_stored ? " Its saved key is kept." : ""}${dropsEnv ? ` The variable ${e.key_env} is no longer named: it cannot reach this app here.` : ""}`);
+    // nothing about the key is sent: an app that keeps a saved key by default keeps it, with its store open or closed
+    const kept = !!e.key_stored && (byDefault || keeps);
+    setMessage(`Tick the confirmation below, then Authorize ${e.url} again.${kept ? " Its saved key is kept." : ""}${dropsEnv ? ` The variable ${e.key_env} is no longer named: it cannot reach this app here.` : ""}`);
     document.getElementById("ctx-egress-url")?.focus();
   }
   async function copyLines() {
     if (!suite) return;
     try { await navigator.clipboard.writeText(suite.lines.join("\n") + "\n"); setCopied(true); } catch { setCopied(false); }
   }
-  // the address and model typed match one already authorized with a saved key
-  const saved = keeps && url.trim() ? eg?.endpoints.find((e) => e.key_stored && baseOf(e.url) === baseOf(url) && e.model === model.trim()) : undefined;
+  // the address and model typed match one already authorized with a saved key (removable only while the store is open)
+  const savedRow = url.trim() ? eg?.endpoints.find((e) => e.key_stored && baseOf(e.url) === baseOf(url) && e.model === model.trim()) : undefined;
+  const saved = keeps ? savedRow : undefined;
   const words = (c: string) => eg?.categories?.[c] ?? c.replace(/_/g, " ");
   const tick = (c: string) => setCats((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
   const tickRole = (r: string) => setRoles((s) => { const n = new Set(s); if (n.has(r)) n.delete(r); else n.add(r); return n; });
@@ -302,19 +307,21 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
         {!eg ? (broken === null && <div className="placeholder" role="status">Loading…</div>) : (<>
           {eg.local_only && <p><strong>Nothing leaves this computer.</strong> No model address is authorized.</p>}
           {eg.note && <p className="s">{eg.note}</p>}
-          {servingWords(eg) && <p role="status">{servingWords(eg)}</p>}
-          {eg.endpoints.map((e) => (
+          {selectedWords(eg) && <p role="status">{selectedWords(eg)}</p>}
+          {eg.endpoints.map((e) => { const pill = statusPill(endpointStatus(eg, e)); const missingEnv = !e.key_stored && endpointStatus(eg, e).key === "missing"; return (
             <div className="row" key={e.id}>
               <div className="grow">
                 <div className="t">{e.url}{e.model ? ` (${e.model})` : ""}</div>
-                {inUse(eg, e) !== undefined && <div className="s"><span className={`pill ${inUse(eg, e) ? "ok" : "mut"}`}><span className="dot" />{inUse(eg, e) ? "In use" : "Authorized, not in use"}</span></div>}
+                {pill && <div className="s"><span className={`pill ${pill.tone}`}><span className="dot" />{pill.label}</span></div>}
                 {e.needs_consent
                   ? <div className="s ctx-warn">Needs your confirmation again: this address now counts as outside your network, so nothing is sent there until you confirm it.</div>
                   : <div className="s">{e.boundary === "outside" ? "Outside your network" : "Inside your network"}</div>}
                 <ul className="grants">{e.categories.map((c) => <li key={c}>{words(c)}</li>)}</ul>
                 {e.roles && e.roles.length > 0 && <div className="s">Used by: {e.roles.map((r) => ROLE_WORDS[r] ?? r).join(", ")}.</div>}
-                {e.key_stored && <div className="s">Key: saved. This app keeps it on this computer and never shows it again.</div>}
-                {e.key_env && (envKeys || keeps
+                {e.key_stored && <div className="s">{keyWords(eg, e)}</div>}
+                {e.key_env && (missingEnv
+                  ? <div className="s">Its key was to be read from the variable named {e.key_env}, which is not set for this app, so no key is sent.</div>
+                  : envKeys || keeps
                   ? <div className="s">Its key is read from the variable named {e.key_env}.</div>
                   : <div className="s">Its key was to be read from the variable named {e.key_env}, which cannot reach this app here, so no key is sent.</div>)}
                 {tests[e.id] && tests[e.id] !== "busy" && (
@@ -330,7 +337,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
                 </span>
               ) : <button className="btn sm" aria-label={`Revoke ${e.url}`} onClick={() => setRevoking(e.id)}>Revoke</button>}
             </div>
-          ))}
+          ); })}
           {eg.environment.map((e) => e.state === "authorized" ? (
             <div className="row" key={e.name + e.url}>
               <div className="grow"><div className="t">The model address configured for this app ({e.url}) is authorized above.</div>

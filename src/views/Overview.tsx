@@ -1,6 +1,6 @@
 import { Pill } from "../components/Pill";
 import type { Section } from "../components/Rail";
-import type { Health, ProjectOverview, SourceHealthState, WorkflowState } from "../data/types";
+import type { Health, ProjectOverview, RuntimeModel, SourceHealthState, WorkflowState } from "../data/types";
 import { askedBy, cardNamed, cannotTell, insteadOfNothing } from "../data/pending";
 import { lastRead } from "../data/when";
 import { destinationOfItem, openAt, type Go } from "../data/destinations";
@@ -50,6 +50,15 @@ function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: 
       </div>
     </div>
   );
+}
+
+// A model row says what the app says: selected or not, and whether it can answer now (detail and state). An older app said "In use" or
+// nothing, which means selected only: whether it can answer is then not known, so it is never green.
+function modelRow(m: RuntimeModel): { label: string; tone: Health; why?: string } {
+  const older = !m.detail || m.detail === "In use" || m.detail === "Allowed, not in use";
+  if (older) return { label: (m.detail ? m.detail === "In use" : m.role === "primary") ? "Selected" : "Allowed, not selected", tone: "mut" };
+  if (m.state === "warn") return { label: "Selected · cannot answer now", tone: "warn", why: m.detail };
+  return { label: m.detail as string, tone: m.state === "ok" ? "ok" : "mut" };
 }
 
 // An empty line says what to do about it and leads there (audit TF-1).
@@ -150,7 +159,8 @@ export function Overview({ data, failed = false, readAt = null, retry, go, setup
             <div>
               <div className="eyebrow">Models</div>
               {data.runtime.models.length === 0 ? <Empty block text="No model is set up yet" link="Set up a model" onClick={() => go("settings", "models")} /> : null}
-              {data.runtime.models.map((m) => <div className="row" key={m.name}><span className="grow t">{m.name}</span><Pill tone={m.state}>{m.role === "primary" ? "Primary" : "Fallback"}</Pill></div>)}
+              {data.runtime.models.map((m) => { const r = modelRow(m); return (
+                <div className="row" key={m.name}><span className="grow"><span className="t">{m.name}</span>{r.why && <span className="s"> {r.why}</span>}</span><Pill tone={r.tone}>{r.label}</Pill></div>); })}
             </div>
             <div>
               <div className="eyebrow">Services</div>

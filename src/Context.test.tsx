@@ -6,6 +6,10 @@ import { makeDesktopApi } from "./data/desktop";
 import { makeContextApi } from "./data/context";
 import { Sidekick } from "./components/Sidekick";
 import { resetDeployment, setDeployment } from "./data/deployment";
+import { Overview } from "./views/Overview";
+import { SetupChecklist, readSetup } from "./components/SetupChecklist";
+import { OVERVIEW } from "./data/mock";
+import type { RuntimeModel } from "./data/types";
 
 // The installed app's "Your context" screens and the Sidekick panel's new reply fields, against a router that stands in
 // for the app's routes (mocked fetch, as in Desktop.test.tsx). Every request is recorded so bodies can be asserted.
@@ -601,7 +605,7 @@ describe("where your words may go", () => {
     const w = world({ egress: { ...EGRESS(), local_only: false, serving: "ep1", endpoints: [{ id: "ep1", url: "http://models.lan:8000", model: "qwen", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, serves_questions: true, in_use: true }] } });
     await open(w);
     tab("Where your words may go");
-    expect(await screen.findByText("Your questions are answered through http://models.lan:8000 (qwen).")).toBeTruthy();
+    expect(await screen.findByText("Your questions go to http://models.lan:8000 (qwen).")).toBeTruthy();
     expect(screen.getByText(/^One model address is authorized/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revoke http://models.lan:8000" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Authorize a model address" })).toBeNull();
@@ -629,17 +633,17 @@ describe("where your words may go", () => {
     expect(await screen.findByText("Nothing leaves this computer.")).toBeTruthy();
   });
 
-  it("says which authorized address answers questions and which is not in use, and keeps Revoke", async () => {
+  it("says which authorized address is selected and which is not, and keeps Revoke", async () => {
     const ep = (id: string, url: string, over: Record<string, unknown> = {}) => ({ id, url, model: "qwen", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1, ...over });
     const w = world({ egress: { ...EGRESS(), local_only: false, serving: "ep1", endpoints: [
       ep("ep1", "http://models.lan:8000", { serves_questions: true, in_use: true }),
       ep("ep2", "http://spare.lan:8000", { serves_questions: false, in_use: false })] } });
     await openModels(w);
-    expect(await screen.findByText("Your questions are answered through http://models.lan:8000 (qwen).")).toBeTruthy();
+    expect(await screen.findByText("Your questions go to http://models.lan:8000 (qwen).")).toBeTruthy();
     const rowOf = (url: string) => screen.getByText(new RegExp(`^${url}`)).closest(".row") as HTMLElement;
-    expect(within(rowOf("http://models.lan:8000")).getByText("In use")).toBeTruthy();
-    expect(within(rowOf("http://spare.lan:8000")).getByText("Authorized, not in use")).toBeTruthy();
-    expect(within(rowOf("http://spare.lan:8000")).queryByText("In use")).toBeNull();
+    expect(within(rowOf("http://models.lan:8000")).getByText("Selected")).toBeTruthy();
+    expect(within(rowOf("http://spare.lan:8000")).getByText("Allowed, not selected")).toBeTruthy();
+    expect(within(rowOf("http://spare.lan:8000")).queryByText("Selected")).toBeNull();
     expect(screen.getByRole("button", { name: "Revoke http://models.lan:8000" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Revoke http://spare.lan:8000" })).toBeTruthy();
   });
@@ -710,7 +714,7 @@ describe("where your words may go, in an app that keeps the key itself", () => {
     const body = w.w.to("POST /api/model-egress")[0].body;
     expect(body).toEqual({ url: "http://192.0.2.9:9092", categories: ["question"], model: "qa-keyed-7b", key_from_env: "REDEVOPS_LLM_API_KEY" });
     expect(await screen.findByText(/You can remove REDEVOPS_LLM_API_KEY from your environment variables; this app has not changed them\./)).toBeTruthy();
-    // after it, the row agrees with the app: authorized, never "In use" next to "NOT authorized"
+    // after it, the row agrees with the app: authorized, never "Selected" next to "NOT authorized"
     expect(screen.queryByText(/but NOT authorized/)).toBeNull();
     expect(screen.getByText("The model address configured for this app (http://192.0.2.9:9092) is authorized above.")).toBeTruthy();
     expect(screen.getByText(/You can remove the variable REDEVOPS_LLM_API_KEY/)).toBeTruthy();
@@ -876,7 +880,7 @@ describe("where your words may go, in an app that keeps the key itself", () => {
     const w = world({ egress: kept({ local_only: false, serving: "ep1", endpoints: [ep] }) });
     await show(makeDesktopApi("/", w.fetchMock), "#/settings");
     fireEvent.click(await screen.findByRole("tab", { name: "Models" }));
-    expect(await screen.findByText("Your questions are answered through http://127.0.0.1:11434 (llama-a).")).toBeTruthy();
+    expect(await screen.findByText("Your questions go to http://127.0.0.1:11434 (llama-a).")).toBeTruthy();
     expect(screen.queryByText(/Managed by the operator/)).toBeNull();
     expect(screen.getByRole("button", { name: "Revoke http://127.0.0.1:11434" })).toBeTruthy();
     expect(screen.getByRole("form", { name: "Authorize a model address" })).toBeTruthy();
@@ -1343,5 +1347,209 @@ describe("the Set up card leads to the one model screen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
     expect(window.location.hash).toBe("#/settings/models");
     expect(await screen.findByRole("form", { name: "Authorize a model address" })).toBeTruthy();
+  });
+});
+
+// B8-01: a selected model is not necessarily one that can answer. Every screen reads the same status: the pill and the line on Settings ›
+// Models, the summary on Your context, the Summary's model rows and the Set up card's first step. Inaccessible (the store is closed: locked,
+// cancelled or denied) is never shown as a missing key, and the reverse; what an older app does not say is never shown as usable or done.
+describe("B8-01: selected is not available, on every screen", () => {
+  const URL_ = "https://models.example.com", NAME = `${URL_} (m1)`;
+  const OPEN = { available: true, store: "macos-keychain", words: "Keys are kept encrypted on this computer." };
+  const CLOSED = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.", remedy: "Start the app from its launcher window (Start & open).", env_keys: false };
+  const ep = (over: Record<string, unknown> = {}) => ({ id: "ep1", url: URL_, model: "m1", boundary: "outside", categories: ["question"], key_env: "", note: "", authorized_at: 1, roles: ["sidekick"], ...over });
+  const spare = { id: "ep2", url: "http://spare.lan:8000", model: "qwen", boundary: "inside", categories: ["question"], key_env: "", note: "", authorized_at: 1,
+    selected: false, key: "none_needed", usable: true, problem: null, problem_words: "", in_use: false, serves_questions: false };
+  const top = (over: Record<string, unknown>) => ({ ...EGRESS(), local_only: false, serving: "ep1", selected: "ep1", ...over });
+  const INACCESSIBLE_WORDS = `${NAME} is selected, but it cannot answer now: its key cannot be read (the app's credential store is not open).`;
+  const MISSING_WORDS = `${NAME} is selected, but its key is missing: enter it again in Settings › Models.`;
+  const CONSENT_WORDS = `${NAME} needs your confirmation again: nothing is sent there until you confirm it in Settings › Models.`;
+
+  interface Case {
+    name: string; egress: any; model: RuntimeModel;
+    pill: string; tone: string; line: string; keyLine: RegExp | null; done: boolean | null; stepWords: string | null; summary: { label: string; tone: string; why?: string };
+  }
+  const CASES: Case[] = [
+    { name: "none_needed (a keyless server, also while the store is closed)",
+      egress: top({ answering: "ep1", selected_problem: null, selected_words: `Your questions go to ${NAME}.`, selected_remedy: null, credentials: CLOSED,
+        endpoints: [ep({ selected: true, key: "none_needed", usable: true, problem: null, problem_words: "", in_use: true, serves_questions: true }), spare] }),
+      model: { name: "m1", role: "primary", state: "ok", detail: "Selected" },
+      pill: "Selected", tone: "ok", line: `Your questions go to ${NAME}.`, keyLine: null, done: true, stepWords: null, summary: { label: "Selected", tone: "ok" } },
+    { name: "readable",
+      egress: top({ answering: "ep1", selected_problem: null, selected_words: `Your questions go to ${NAME}.`, selected_remedy: null, credentials: OPEN,
+        endpoints: [ep({ key_stored: true, selected: true, key: "readable", usable: true, problem: null, problem_words: "", in_use: true, serves_questions: true }), spare] }),
+      model: { name: "m1", role: "primary", state: "ok", detail: "Selected" },
+      pill: "Selected", tone: "ok", line: `Your questions go to ${NAME}.`, keyLine: /^Key: saved\. This app keeps it/, done: true, stepWords: null, summary: { label: "Selected", tone: "ok" } },
+    { name: "inaccessible (locked, cancelled or denied)",
+      egress: top({ answering: null, selected_problem: "key_inaccessible", selected_words: INACCESSIBLE_WORDS, selected_remedy: CLOSED.remedy, credentials: CLOSED,
+        endpoints: [ep({ key_stored: true, selected: true, key: "inaccessible", usable: false, problem: "key_inaccessible", problem_words: "Its key cannot be read now.", in_use: false, serves_questions: false }), spare] }),
+      model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." },
+      pill: "Selected · cannot answer now", tone: "warn", line: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
+      keyLine: /^Key: saved, but it cannot be read now\. It is kept: nothing needs to be entered again\.$/, done: false, stepWords: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
+      summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." } },
+    { name: "missing (the store is open, the saved key is gone)",
+      egress: top({ answering: null, selected_problem: "key_missing", selected_words: MISSING_WORDS, selected_remedy: "Enter the key again in Settings › Models.", credentials: OPEN,
+        endpoints: [ep({ key_stored: true, selected: true, key: "missing", usable: false, problem: "key_missing", problem_words: "Its key is missing.", in_use: false, serves_questions: false }), spare] }),
+      model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key is missing." },
+      pill: "Selected · key missing", tone: "warn", line: `${MISSING_WORDS} Enter the key again in Settings › Models.`, keyLine: /^Key: missing\. Type it again/,
+      done: false, stepWords: `${MISSING_WORDS} Enter the key again in Settings › Models.`,
+      summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: its key is missing." } },
+    { name: "needs_consent",
+      egress: top({ answering: null, selected_problem: "needs_consent", selected_words: CONSENT_WORDS, selected_remedy: null, credentials: OPEN,
+        endpoints: [ep({ key_stored: true, needs_consent: true, selected: true, key: "readable", usable: false, problem: "needs_consent", problem_words: "It needs your confirmation again.", in_use: false, serves_questions: false }), spare] }),
+      model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: it needs your confirmation again." },
+      pill: "Selected · needs your confirmation", tone: "warn", line: CONSENT_WORDS, keyLine: /^Key: saved\. This app keeps it/, done: false, stepWords: CONSENT_WORDS,
+      summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: it needs your confirmation again." } },
+    { name: "an older app, store closed (no new fields: the closed store is still seen)",
+      egress: { ...EGRESS(), local_only: false, serving: "ep1", credentials: CLOSED, endpoints: [ep({ key_stored: true, in_use: true, serves_questions: true }),
+        { ...spare, selected: undefined, key: undefined, usable: undefined, problem: undefined, problem_words: undefined }] },
+      model: { name: "m1", role: "primary", state: "ok", detail: "In use" },
+      pill: "Selected · cannot answer now", tone: "warn", line: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
+      keyLine: /^Key: saved, but it cannot be read now\./, done: false, stepWords: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`, summary: { label: "Selected", tone: "mut" } },
+    { name: "an older app, store open (whether the key can be read is not known)",
+      egress: { ...EGRESS(), local_only: false, serving: "ep1", credentials: OPEN, endpoints: [ep({ key_stored: true, in_use: true, serves_questions: true }),
+        { ...spare, selected: undefined, key: undefined, usable: undefined, problem: undefined, problem_words: undefined }] },
+      model: { name: "m1", role: "primary", state: "ok", detail: "In use" },
+      pill: "Selected", tone: "mut", line: `${NAME} is selected to answer your questions.`, keyLine: /^Key: saved\. This app keeps it/,
+      done: null, stepWords: `${NAME} is selected to answer your questions.`, summary: { label: "Selected", tone: "mut" } },
+  ];
+  const pillOf = (row: HTMLElement) => row.querySelector(".pill") as HTMLElement;
+  const rowOf = (url: string) => screen.getByText(new RegExp(`^${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(`), { selector: ".t" }).closest(".row") as HTMLElement;
+  afterEach(() => { resetDeployment(); });
+
+  for (const c of CASES) {
+    describe(c.name, () => {
+      it("Settings › Models: the pill, the line and the Key line say the same; 'In use' is never shown", async () => {
+        const w = world({ egress: c.egress });
+        await openModels(w);
+        expect(await screen.findByText(c.line)).toBeTruthy();
+        const row = rowOf(URL_);
+        expect(pillOf(row).textContent).toBe(c.pill);
+        expect(pillOf(row).className).toBe(`pill ${c.tone}`);
+        expect(pillOf(rowOf("http://spare.lan:8000")).textContent).toBe("Allowed, not selected");
+        const keyLine = [...row.querySelectorAll(".s")].map((x) => x.textContent ?? "").find((t) => t.startsWith("Key:"));
+        if (c.keyLine) expect(keyLine).toMatch(c.keyLine); else expect(keyLine).toBeUndefined();
+        // inaccessible is never worded as a missing key, nor the reverse
+        if (c.pill.includes("cannot answer")) expect(document.body.textContent).not.toMatch(/key is missing|Key: missing/);
+        if (c.pill.includes("key missing")) expect(document.body.textContent).not.toMatch(/cannot be read now/);
+        expect(document.body.textContent).not.toMatch(/In use|answered through|not in use/);
+      });
+
+      it("Your context: the summary card says the same line", async () => {
+        const w = world({ egress: c.egress });
+        await open(w);
+        tab("Where your words may go");
+        expect(await screen.findByText(c.line)).toBeTruthy();
+        expect(document.body.textContent).not.toMatch(/In use|answered through/);
+      });
+
+      it("Summary: the model row shows the app's words and state, not 'Primary' alone", () => {
+        render(<Overview data={{ ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: [c.model, { name: "qwen", role: "fallback", state: "mut", detail: c.model.detail === "In use" ? "Allowed, not in use" : "Allowed, not selected" }] } }} go={vi.fn()} />);
+        const row = screen.getByText("m1", { selector: ".t" }).closest(".row") as HTMLElement;
+        expect(pillOf(row).textContent).toBe(c.summary.label);
+        expect(pillOf(row).className).toBe(`pill ${c.summary.tone}`);
+        if (c.summary.why) expect(within(row).getByText(c.summary.why)).toBeTruthy();
+        expect(pillOf(screen.getByText("qwen", { selector: ".t" }).closest(".row") as HTMLElement).textContent).toBe("Allowed, not selected");
+        const models = screen.getByText("Models", { selector: ".eyebrow" }).parentElement as HTMLElement;
+        expect(models.textContent).not.toMatch(/Primary|Fallback|In use/);
+      });
+
+      it("the Set up card: step 1 is done only when the selected model can answer, else it says why", async () => {
+        const s = await readSetup({ client: new MockDataClient(), egress: async () => c.egress });
+        expect(s.model).toBe(c.done);
+        expect(s.modelWords).toBe(c.stepWords ?? undefined);
+        setDeployment({ sample: false });
+        render(<SetupChecklist reads={{ client: new MockDataClient(), egress: async () => c.egress }} go={vi.fn()} where="today" />);
+        const card = await screen.findByTestId("setup-checklist-today").catch(() => null);
+        if (!card) { expect(c.done).toBe(true); return; }      // every counted step done: no card (only possible when the model step is done)
+        const step = card.querySelector('[data-step="model"]') as HTMLElement;
+        expect(step.getAttribute("data-done")).toBe(c.done === true ? "yes" : c.done === false ? "no" : "unknown");
+        if (c.stepWords) expect(within(step).getByText(c.stepWords)).toBeTruthy();
+        if (c.done !== true) expect(within(step).queryByText("Done")).toBeNull();
+      });
+    });
+  }
+
+  it("a variable named for the key that is not set is said so, not as a saved key", async () => {
+    const eg = top({ answering: null, selected_problem: "key_missing", selected_words: `${NAME} is selected, but its key is missing: the variable LAN_KEY is not set for this app.`, credentials: OPEN,
+      endpoints: [ep({ key_env: "LAN_KEY", selected: true, key: "missing", usable: false, problem: "key_missing", in_use: false, serves_questions: false })] });
+    await openModels(world({ egress: eg }));
+    expect(await screen.findByText(/the variable LAN_KEY is not set for this app\.$/, { selector: "p" })).toBeTruthy();
+    expect(screen.getByText("Its key was to be read from the variable named LAN_KEY, which is not set for this app, so no key is sent.")).toBeTruthy();
+    expect(screen.queryByText(/^Key: /)).toBeNull();
+  });
+
+  it("S8: Confirm again with the store closed sends nothing about the key, says it is kept, and it is", async () => {
+    const eg = top({ answering: null, selected_problem: "needs_consent", selected_words: CONSENT_WORDS, credentials: CLOSED,
+      endpoints: [ep({ key_stored: true, needs_consent: true, selected: true, key: "inaccessible", usable: false, problem: "needs_consent", in_use: false, serves_questions: false })] });
+    const w = world({ egress: eg });
+    w.w.on("POST /api/model-egress", (b) => (b.allow_external ? { authorization: { id: "ep1", url: b.url, key_stored: true } } : new Fail(422, "external_not_allowed", "That address is outside your network.")));
+    await openModels(w);
+    fireEvent.click(await screen.findByRole("button", { name: `Confirm ${URL_} again` }));
+    expect(await screen.findByText(`Tick the confirmation below, then Authorize ${URL_} again. Its saved key is kept.`)).toBeTruthy();
+    expect(screen.queryByLabelText(/^API key/)).toBeNull();                                     // the store is closed: no key field
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network\. I understand/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    const body = w.w.to("POST /api/model-egress")[0].body;
+    expect(body).toEqual({ url: URL_, categories: ["question"], model: "m1", roles: ["sidekick"], allow_external: true });
+    for (const k of ["key", "keep_key", "forget_key", "key_env", "key_from_env"]) expect(body).not.toHaveProperty(k);
+    expect(await screen.findByText(/Its saved key was kept\./)).toBeTruthy();
+  });
+
+  it("S8: Confirm again with the store open also sends nothing about the key (the app keeps it by default)", async () => {
+    const eg = top({ answering: null, selected_problem: "needs_consent", selected_words: CONSENT_WORDS, credentials: OPEN,
+      endpoints: [ep({ key_stored: true, needs_consent: true, selected: true, key: "readable", usable: false, problem: "needs_consent", in_use: false, serves_questions: false })] });
+    const w = world({ egress: eg });
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url, key_stored: true } }));
+    await openModels(w);
+    fireEvent.click(await screen.findByRole("button", { name: `Confirm ${URL_} again` }));
+    expect(await screen.findByText(/Its saved key is kept\.$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /This address is outside your network\. I understand/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: URL_, categories: ["question"], model: "m1", roles: ["sidekick"], allow_external: true });
+  });
+
+  it("S8: a key the app did not keep is not said kept", async () => {
+    const eg = top({ answering: null, selected_problem: "key_inaccessible", selected_words: INACCESSIBLE_WORDS, credentials: CLOSED,
+      endpoints: [ep({ boundary: "inside", key_stored: true, selected: true, key: "inaccessible", usable: false, problem: "key_inaccessible", in_use: false, serves_questions: false })] });
+    const w = world({ egress: eg });
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url, key_stored: false } }));
+    await openModels(w);
+    await screen.findByText(INACCESSIBLE_WORDS);
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: URL_ } });
+    fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: "m1" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: URL_, categories: ["question"], model: "m1" });
+    expect(await screen.findByText(/^Authorized /)).toBeTruthy();
+    expect(screen.queryByText(/Its saved key was kept/)).toBeNull();
+  });
+
+  it("the remove box sends forget_key; a blank key field otherwise sends nothing about the key", async () => {
+    const eg = top({ answering: "ep1", selected_problem: null, selected_words: `Your questions go to ${NAME}.`, credentials: OPEN,
+      endpoints: [ep({ boundary: "inside", key_stored: true, selected: true, key: "readable", usable: true, problem: null, in_use: true, serves_questions: true })] });
+    const w = world({ egress: eg });
+    w.w.on("POST /api/model-egress", (b) => ({ authorization: { id: "ep1", url: b.url, key_stored: !b.forget_key } }));
+    await openModels(w);
+    await screen.findByText(`Your questions go to ${NAME}.`);
+    const fill = () => {
+      fireEvent.change(screen.getByLabelText("Address"), { target: { value: `${URL_}/v1` } });
+      fireEvent.change(screen.getByLabelText("Model name (optional)"), { target: { value: "m1" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    };
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(1));
+    expect(w.w.to("POST /api/model-egress")[0].body).toEqual({ url: `${URL_}/v1`, categories: ["question"], model: "m1" });
+    expect(await screen.findByText(/Its saved key was kept\./)).toBeTruthy();
+    fill();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Remove the key saved for this address and model/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
+    expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: `${URL_}/v1`, categories: ["question"], model: "m1", forget_key: true });
+    expect(await screen.findByText(/Its saved key was removed\./)).toBeTruthy();
   });
 });

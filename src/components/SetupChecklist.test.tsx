@@ -29,7 +29,8 @@ class Installed extends MockDataClient {
   async getSources() { return this.sources; }
 }
 
-const egress = (serving: string | null): Egress => ({ serving, state: "", endpoints: [], environment: [], categories: {}, note: "", local_only: !serving });
+// an app whose selected model can answer: `answering` is the selected one (B8-01: selected alone is not done)
+const egress = (serving: string | null): Egress => ({ serving, selected: serving, answering: serving, state: "", endpoints: [], environment: [], categories: {}, note: "", local_only: !serving });
 const agents = (active: boolean): AgentListing => ({ agents: active ? [{ id: "a1", name: "Claude", grants: [], created_at: 0, last_used_at: null, revoked_at: null, client: "claude", active }] : [],
   grantable: [], clients: [], default_days: 30, max_days: 90 });
 const folders = (granted: string[]): AllowedFolders => ({ store: true, granted, app: { name: "rAIls Apps", store: true } });
