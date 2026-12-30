@@ -1,5 +1,5 @@
 import type { Egress, Endpoint, KeyState, ModelProblem } from "./context";
-import type { Health } from "./types";
+import type { Health, RuntimeModel } from "./types";
 
 // One reading of the model status for every screen that shows it (Settings › Models, Your context, the Set up card on Today and Summary).
 // A selected model is not necessarily one that can answer: the app says which is selected and, separately, whether its key can be read.
@@ -108,4 +108,57 @@ export function modelAnswering(eg: Egress): boolean | null {
 /** whether a model is selected at all (then the Set up card says what keeps it from answering) */
 export function modelSelected(eg: Egress): boolean {
   return !!selectedId(eg) || eg.endpoints.some((x) => isSelected(eg, x) === true);
+}
+
+/** The Set up card's words for its first step while it is not done: about the selected model, or, when none is selected only because the
+ *  one chosen needs confirming again (the app's `selected_problem` "needs_consent"), the app's words about that; else none (the step's
+ *  own text is shown). */
+export function setupWords(eg: Egress): string {
+  if (modelSelected(eg)) return selectedWords(eg);
+  if (eg.selected_problem === "needs_consent" && eg.selected_words) return eg.selected_words;
+  return "";
+}
+
+/** the authorized address a Summary ("Your stack") model row is about: its url and name (the model, else the url) */
+function endpointOfRow(eg: Egress, m: RuntimeModel): Endpoint | undefined {
+  const named = eg.endpoints.filter((e) => (e.model || e.url) === m.name);
+  if (m.url) return named.find((e) => e.url === m.url);
+  return named.length === 1 ? named[0] : undefined;
+}
+
+/** What a selected row's own words say its problem is, when the app's status cannot be read (the server's fixed words, model_egress
+ *  cannot_answer). */
+function problemOfDetail(detail: string): ModelProblem | undefined {
+  if (/key is missing/.test(detail)) return "key_missing";
+  if (/key cannot be read/.test(detail)) return "key_inaccessible";
+  if (/needs your confirmation/.test(detail)) return "needs_consent";
+  return undefined;
+}
+
+/** A Summary model row's pill: the same pill as Settings › Models for the same address (statusPill), from the app's status when it is
+ *  read (`eg`), else from the row itself. A row that is not selected never gets a "Selected …" pill, whatever its state says (B8-01 N2);
+ *  what it needs is said next to it. An older app said "In use" or nothing, which means selected only: never green. */
+export function runtimeModelPill(m: RuntimeModel, eg?: Egress | null): { label: string; tone: Health; why?: string } {
+  const older = !m.detail || m.detail === "In use" || m.detail === "Allowed, not in use";
+  const detail = m.detail ?? "";
+  const e = eg ? endpointOfRow(eg, m) : undefined;
+  if (eg && e) {
+    const s = endpointStatus(eg, e);
+    const pill = statusPill(s);
+    if (pill) {
+      if (!s.selected) return { ...pill, ...(s.problem === "needs_consent" ? { why: e.problem_words || "It needs your confirmation again in Settings › Models." } : {}) };
+      if (pill.tone !== "warn") return pill;
+      // the row's words when it says the same, else the address's own (the row is read less often than the status)
+      return { ...pill, why: !older && m.state === "warn" && m.role === "primary" ? detail : e.problem_words || undefined };
+    }
+  }
+  if (older) return { label: (m.detail ? m.detail === "In use" : m.role === "primary") ? "Selected" : "Allowed, not selected", tone: "mut" };
+  if (m.role !== "primary") return { label: "Allowed, not selected", tone: "mut", ...(detail !== "Allowed, not selected" ? { why: detail } : {}) };
+  if (m.state === "ok") return { label: "Selected", tone: "ok" };
+  if (m.state === "warn") {
+    const problem = problemOfDetail(detail);
+    const pill = statusPill({ selected: true, key: undefined, usable: false, problem });
+    return { label: pill?.label ?? "Selected · cannot answer now", tone: "warn", why: detail };
+  }
+  return { label: "Selected", tone: "mut" };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pill } from "./Pill";
 import type { Section } from "../nav";
 import type { DataClient } from "../data/client";
@@ -7,7 +7,8 @@ import type { AgentListing, AllowedFolders } from "../data/desktop";
 import type { AppCapability } from "../data/types";
 import { appIdentity } from "../data/appIdentity";
 import { deployment } from "../data/deployment";
-import { modelAnswering, modelSelected, selectedWords } from "../data/modelStatus";
+import { modelAnswering, setupWords } from "../data/modelStatus";
+import { storeClosed, useModelStatusRefresh } from "../hooks/useModelStatusRefresh";
 
 // "Set up rAIls Apps": the first steps of the installed app, on Today and on Summary (audit TF-3). Each step is ticked from what the app
 // itself answers, never from a click here: a selected model that can answer (GET /api/model-egress `answering`), a verified app connection
@@ -38,15 +39,22 @@ async function tell<T>(read: (() => Promise<T>) | undefined, done: (v: T) => Don
   try { return done(await read()); } catch { return null; }
 }
 
+/** The first step from the model status: done only when the selected model can answer. A selected one whose key cannot be read is not
+ *  done, and says why; so does a chosen one that is not selected only because it needs confirming again (the app's words). */
+export function modelStep(e: Egress): Pick<SetupState, "model" | "modelWords"> {
+  const model = modelAnswering(e);
+  const words = model !== true ? setupWords(e) : "";
+  return { model, ...(words ? { modelWords: words } : {}) };
+}
+
 export async function readSetup(r: SetupReads): Promise<SetupState> {
   const pid = deployment.projectId;
   let modelWords = "";
   const [model, apps, business, agent, workflow, folders, sources] = await Promise.all([
-    // done only when the selected model can answer: a selected one whose key cannot be read is not done, and says why
     tell(r.egress, (e) => {
-      const done = modelAnswering(e);
-      if (done !== true && modelSelected(e)) modelWords = selectedWords(e);
-      return done;
+      const step = modelStep(e);
+      modelWords = step.modelWords ?? "";
+      return step.model;
     }),
     tell(() => r.client.getApps(pid), (l) => Array.isArray(l) && l.some(verified)),
     tell(() => r.client.getAppsConnectInfo(), (i) => !!i?.business_apps?.some(verified)),
@@ -64,8 +72,24 @@ interface Step { key: keyof SetupState; title: string; how: string; link: string
 export function SetupChecklist({ reads, go, where }: { reads: SetupReads; go: (s: Section, item?: string) => void; where: "today" | "summary" }) {
   const [state, setState] = useState<SetupState | null>(null);
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === "1"; } catch { return false; } });
-  const load = useCallback(async () => setState(await readSetup(reads)), [reads]);
+  // whether the app's credential store was closed at the last read of the model status: then only that status is read again, every few
+  // seconds, until the store opens (B8-01 N-L1); the whole card is read again when the page is returned to
+  const [closed, setClosed] = useState(false);
+  const egress = useMemo(() => reads.egress && (async () => { const e = await reads.egress!(); setClosed(storeClosed(e)); return e; }), [reads.egress]);
+  const load = useCallback(async () => setState(await readSetup({ ...reads, egress })), [reads, egress]);
+  const recheckModel = useCallback(async () => {
+    if (!egress) return;
+    let step: Pick<SetupState, "model" | "modelWords">;
+    try { step = modelStep(await egress()); } catch { step = { model: null }; }
+    setState((s) => {
+      if (!s) return s;
+      const { modelWords: _old, ...rest } = s;          // eslint-disable-line @typescript-eslint/no-unused-vars
+      return { ...rest, ...step };
+    });
+  }, [egress]);
+  const live = !!reads.egress && !deployment.sample && !hidden;
   useEffect(() => { if (reads.egress && !deployment.sample) void load(); }, [load, reads.egress]);
+  useModelStatusRefresh(live ? load : null, closed, { poll: recheckModel });
   if (!reads.egress || deployment.sample || hidden || !state) return null;
 
   const name = appIdentity.name;

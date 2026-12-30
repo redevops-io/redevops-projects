@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pill } from "../components/Pill";
 import type { Section } from "../components/Rail";
 import type { Health, ProjectOverview, RuntimeModel, SourceHealthState, WorkflowState } from "../data/types";
@@ -7,6 +8,9 @@ import { destinationOfItem, openAt, type Go } from "../data/destinations";
 import { usePending } from "../hooks/usePending";
 import { deployment } from "../data/deployment";
 import { SetupChecklist, type SetupReads } from "../components/SetupChecklist";
+import type { Egress } from "../data/context";
+import { runtimeModelPill } from "../data/modelStatus";
+import { storeClosed, useModelStatusRefresh } from "../hooks/useModelStatusRefresh";
 
 const WF_TONE: Record<WorkflowState, "run" | "mut"> = { active: "run", scheduled: "run", paused: "mut" };
 const SRC_TONE: Record<SourceHealthState, Health> = { healthy: "ok", degraded: "warn", stale: "warn", error: "bad" };
@@ -52,13 +56,41 @@ function NeedsYou({ data, failed, go, retry }: { data: ProjectOverview; failed: 
   );
 }
 
-// A model row says what the app says: selected or not, and whether it can answer now (detail and state). An older app said "In use" or
-// nothing, which means selected only: whether it can answer is then not known, so it is never green.
-function modelRow(m: RuntimeModel): { label: string; tone: Health; why?: string } {
-  const older = !m.detail || m.detail === "In use" || m.detail === "Allowed, not in use";
-  if (older) return { label: (m.detail ? m.detail === "In use" : m.role === "primary") ? "Selected" : "Allowed, not selected", tone: "mut" };
-  if (m.state === "warn") return { label: "Selected · cannot answer now", tone: "warn", why: m.detail };
-  return { label: m.detail as string, tone: m.state === "ok" ? "ok" : "mut" };
+// A model row has the same pill as Settings › Models for the same problem (data/modelStatus runtimeModelPill): from the installed app's
+// model status where it can be read, else from the row. That status is read again when the page is returned to and, while the app's
+// credential store is closed, every few seconds (B8-01 N-L1); when it changes, the Summary is read again so the row's words follow.
+const statusKey = (e: Egress) => JSON.stringify([e.selected ?? e.serving ?? null, e.answering ?? null, e.credentials?.available ?? null,
+  e.endpoints.map((x) => [x.id, x.selected ?? null, x.usable ?? null, x.problem ?? null])]);
+
+function useStackEgress(read: (() => Promise<Egress>) | undefined, changed?: () => void): Egress | null {
+  const [eg, setEg] = useState<Egress | null>(null);
+  const seen = useRef<string | null>(null);
+  const after = useRef(changed);
+  after.current = changed;
+  const load = useCallback(async () => {
+    if (!read) return;
+    let e: Egress;
+    try { e = await read(); } catch { setEg(null); return; }      // not read: the rows say what they say
+    const k = statusKey(e);
+    if (seen.current !== null && seen.current !== k) after.current?.();
+    seen.current = k;
+    setEg(e);
+  }, [read]);
+  useEffect(() => { if (read && !deployment.sample) void load(); }, [load, read]);
+  useModelStatusRefresh(read && !deployment.sample ? load : null, storeClosed(eg));
+  return eg;
+}
+
+function StackModels({ models, egress, retry, go }: { models: RuntimeModel[]; egress?: () => Promise<Egress>; retry?: () => void; go: Go }) {
+  const eg = useStackEgress(egress, retry);
+  return (
+    <div>
+      <div className="eyebrow">Models</div>
+      {models.length === 0 ? <Empty block text="No model is set up yet" link="Set up a model" onClick={() => go("settings", "models")} /> : null}
+      {models.map((m) => { const r = runtimeModelPill(m, eg); return (
+        <div className="row" key={m.name}><span className="grow"><span className="t">{m.name}</span>{r.why && <span className="s"> {r.why}</span>}</span><Pill tone={r.tone}>{r.label}</Pill></div>); })}
+    </div>
+  );
 }
 
 // An empty line says what to do about it and leads there (audit TF-1).
@@ -156,12 +188,7 @@ export function Overview({ data, failed = false, readAt = null, retry, go, setup
               {data.runtime.sources.length === 0 ? <Empty block text="None connected yet" link="Add a data source" onClick={() => go("sources")} /> : null}
               {data.runtime.sources.map((s) => <div className="row" key={s.name}><span className="grow t">{s.name}</span><Pill tone={s.state}>{s.state === "ok" ? "Ready" : "Stale"}</Pill></div>)}
             </div>
-            <div>
-              <div className="eyebrow">Models</div>
-              {data.runtime.models.length === 0 ? <Empty block text="No model is set up yet" link="Set up a model" onClick={() => go("settings", "models")} /> : null}
-              {data.runtime.models.map((m) => { const r = modelRow(m); return (
-                <div className="row" key={m.name}><span className="grow"><span className="t">{m.name}</span>{r.why && <span className="s"> {r.why}</span>}</span><Pill tone={r.tone}>{r.label}</Pill></div>); })}
-            </div>
+            <StackModels models={data.runtime.models} egress={setup?.egress} retry={retry} go={go} />
             <div>
               <div className="eyebrow">Services</div>
               {data.runtime.runtimes.length === 0 ? <div className="s">None reported</div> : null}
