@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAutoRetry } from "../hooks/useAutoRetry";
+import { storeClosed, useModelStatusRefresh } from "../hooks/useModelStatusRefresh";
 import { CouldNotLoad } from "../components/CouldNotLoad";
 import type { DataClient } from "../data/client";
 import { deployment } from "../data/deployment";
@@ -107,6 +108,7 @@ export function ContextEgressSummary({ api, toModels }: { api: ContextApi; toMod
   }, [api]);
   useEffect(() => { void load(); }, [load]);
   useAutoRetry(broken !== null, load);
+  useModelStatusRefresh(load, storeClosed(eg));            // the store opened after this page did: said without a reload (B8-01 N-L1)
   const serving = eg ? selectedWords(eg) : "";
   return (
     <div className="card"><div className="hd"><h2 className="eyebrow">Where your words may go</h2></div><div className="bd">
@@ -157,13 +159,21 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const [listed, setListed] = useState<ModelList | null>(null), [listing, setListing] = useState(false), [noList, setNoList] = useState(false);
 
   const [broken, setBroken] = useState<unknown>(null);
-  const load = useCallback(async () => {
-    try { setEg(await api.egress()); setError(null); setBroken(null); } catch (e) { setBroken(e); }
+  const readSuite = useCallback(async () => {
     // the Store build writes no model.env outside its own folder: it says which lines to put there (never the key)
     if (appIdentity.store && api.suiteEnvLines) {
       try { const r = await api.suiteEnvLines(); setSuite(r.store_build ? r : null); } catch { setSuite(null); }
     }
   }, [api]);
+  const load = useCallback(async () => {
+    try { setEg(await api.egress()); setError(null); setBroken(null); } catch (e) { setBroken(e); }
+    await readSuite();
+  }, [api, readSuite]);
+  // the status read again (page returned to; the store still closed): what the person was told and is typing stays as it is
+  const refresh = useCallback(async () => {
+    try { setEg(await api.egress()); setBroken(null); } catch (e) { setBroken(e); }
+    await readSuite();
+  }, [api, readSuite]);
   // An app that reports `credentials` keeps a key itself (the key is typed here and never shown again) and can look for a
   // model server on this computer and test an address; an older app only reads a key from a named environment variable.
   const newer = eg?.credentials !== undefined;
@@ -176,6 +186,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
   const envKeys = !keeps && eg?.credentials?.env_keys !== false;
   useEffect(() => { void load(); }, [load]);
   useAutoRetry(broken !== null, load);
+  useModelStatusRefresh(refresh, storeClosed(eg));         // the store opened after this page did: said without a reload (B8-01 N-L1)
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();

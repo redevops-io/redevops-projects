@@ -1393,13 +1393,13 @@ describe("B8-01: selected is not available, on every screen", () => {
       model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key is missing." },
       pill: "Selected · key missing", tone: "warn", line: `${MISSING_WORDS} Enter the key again in Settings › Models.`, keyLine: /^Key: missing\. Type it again/,
       done: false, stepWords: `${MISSING_WORDS} Enter the key again in Settings › Models.`,
-      summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: its key is missing." } },
+      summary: { label: "Selected · key missing", tone: "warn", why: "Selected, but it cannot answer now: its key is missing." } },
     { name: "needs_consent",
       egress: top({ answering: null, selected_problem: "needs_consent", selected_words: CONSENT_WORDS, selected_remedy: null, credentials: OPEN,
         endpoints: [ep({ key_stored: true, needs_consent: true, selected: true, key: "readable", usable: false, problem: "needs_consent", problem_words: "It needs your confirmation again.", in_use: false, serves_questions: false }), spare] }),
       model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: it needs your confirmation again." },
       pill: "Selected · needs your confirmation", tone: "warn", line: CONSENT_WORDS, keyLine: /^Key: saved\. This app keeps it/, done: false, stepWords: CONSENT_WORDS,
-      summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: it needs your confirmation again." } },
+      summary: { label: "Selected · needs your confirmation", tone: "warn", why: "Selected, but it cannot answer now: it needs your confirmation again." } },
     { name: "an older app, store closed (no new fields: the closed store is still seen)",
       egress: { ...EGRESS(), local_only: false, serving: "ep1", credentials: CLOSED, endpoints: [ep({ key_stored: true, in_use: true, serves_questions: true }),
         { ...spare, selected: undefined, key: undefined, usable: undefined, problem: undefined, problem_words: undefined }] },
@@ -1452,6 +1452,16 @@ describe("B8-01: selected is not available, on every screen", () => {
         expect(pillOf(screen.getByText("qwen", { selector: ".t" }).closest(".row") as HTMLElement).textContent).toBe("Allowed, not selected");
         const models = screen.getByText("Models", { selector: ".eyebrow" }).parentElement as HTMLElement;
         expect(models.textContent).not.toMatch(/Primary|Fallback|In use/);
+      });
+
+      it("Summary, where the app's model status is read: the row has the same pill as Settings › Models", async () => {
+        setDeployment({ sample: false });
+        const rows = [c.model, { name: "qwen", role: "fallback" as const, state: "mut" as const, detail: c.model.detail === "In use" ? "Allowed, not in use" : "Allowed, not selected" }];
+        render(<Overview data={{ ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: rows } }} go={vi.fn()} setup={{ client: new MockDataClient(), egress: async () => c.egress }} />);
+        const row = screen.getByText("m1", { selector: ".t" }).closest(".row") as HTMLElement;
+        await waitFor(() => expect(pillOf(row).textContent).toBe(c.pill));
+        expect(pillOf(row).className).toBe(`pill ${c.tone}`);
+        expect(pillOf(screen.getByText("qwen", { selector: ".t" }).closest(".row") as HTMLElement).textContent).toBe("Allowed, not selected");
       });
 
       it("the Set up card: step 1 is done only when the selected model can answer, else it says why", async () => {
@@ -1551,5 +1561,240 @@ describe("B8-01: selected is not available, on every screen", () => {
     await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
     expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: `${URL_}/v1`, categories: ["question"], model: "m1", forget_key: true });
     expect(await screen.findByText(/Its saved key was removed\./)).toBeTruthy();
+  });
+});
+
+// B8-01 N-L1: Start & open opens the page before the launcher hands the store's key to the app. Every screen that shows the model status
+// reads the app's own status again when the page is returned to and, while the store is closed, every 5 seconds until it opens; then the
+// timer stops. Only the app's own routes are read: nothing goes to a model server.
+describe("B8-01 N-L1: the model status is read again once the store opens", () => {
+  const URL_ = "https://models.example.com", NAME = `${URL_} (m1)`;
+  const OPEN = { available: true, store: "secret-service", words: "Keys are kept encrypted on this computer." };
+  const CLOSED = { available: false, words: "This app's credential store is not open, so a key cannot be kept here.", remedy: "Start the app from its launcher window (Start & open)." };
+  const INACCESSIBLE_WORDS = `${NAME} is selected, but it cannot answer now: its key cannot be read (the app's credential store is not open).`;
+  const ep = (over: Record<string, unknown>) => ({ id: "ep1", url: URL_, model: "m1", boundary: "outside", categories: ["question"], key_env: "", note: "", authorized_at: 1,
+    roles: ["sidekick"], key_stored: true, selected: true, ...over });
+  const closed = () => ({ ...EGRESS(), local_only: false, serving: "ep1", selected: "ep1", answering: null, selected_problem: "key_inaccessible",
+    selected_words: INACCESSIBLE_WORDS, selected_remedy: CLOSED.remedy, credentials: CLOSED,
+    endpoints: [ep({ key: "inaccessible", usable: false, problem: "key_inaccessible", problem_words: "Its key cannot be read now.", in_use: false, serves_questions: false })] });
+  const opened = () => ({ ...EGRESS(), local_only: false, serving: "ep1", selected: "ep1", answering: "ep1", selected_problem: null,
+    selected_words: `Your questions go to ${NAME}.`, selected_remedy: null, credentials: OPEN,
+    endpoints: [ep({ key: "readable", usable: true, problem: null, problem_words: "", in_use: true, serves_questions: true })] });
+  const tick = async (ms: number) => { await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); }); };
+  const pillOf = (row: HTMLElement) => row.querySelector(".pill") as HTMLElement;
+  const setVisibility = (v: "visible" | "hidden") => Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v });
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); });
+  afterEach(() => { vi.useRealTimers(); setVisibility("visible"); resetDeployment(); });
+
+  it("Settings › Models: every 5 s while the store is closed, then no more; nothing is asked of the model server", async () => {
+    const w = world({ egress: closed() });
+    await openModels(w);
+    expect(await screen.findByText(`${INACCESSIBLE_WORDS} ${CLOSED.remedy}`)).toBeTruthy();
+    const before = w.w.to("GET /api/model-egress").length;
+    await tick(5_000);
+    await waitFor(() => expect(w.w.to("GET /api/model-egress").length).toBe(before + 1));
+    w.w.egress = opened();                                                    // the launcher handed the key over: the store is open
+    await tick(5_000);
+    expect(await screen.findByText(`Your questions go to ${NAME}.`)).toBeTruthy();
+    const row = screen.getByText(`${URL_} (m1)`, { selector: ".t" }).closest(".row") as HTMLElement;
+    expect(pillOf(row).textContent).toBe("Selected");
+    expect(screen.queryByText(/cannot answer now/)).toBeNull();
+    const after = w.w.to("GET /api/model-egress").length;
+    await tick(30_000);
+    expect(w.w.to("GET /api/model-egress").length).toBe(after);              // open: the timer stopped
+    // only the app's own model-status route was read for this; no test, no model list
+    expect(w.w.calls.filter((c) => c.path.startsWith("/api/model-egress/"))).toEqual([]);
+  });
+
+  it("Settings › Models: a read again keeps what the person was told", async () => {
+    const w = world({ egress: closed() });
+    w.w.on("POST /api/model-egress", () => new Fail(400, "bad_url", "That is not an address."));
+    await openModels(w);
+    await screen.findByText(`${INACCESSIBLE_WORDS} ${CLOSED.remedy}`);
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "nonsense" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "The question you ask" }));
+    fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
+    expect(await screen.findByText("That is not an address.")).toBeTruthy();
+    const before = w.w.to("GET /api/model-egress").length;
+    await tick(5_000);
+    await waitFor(() => expect(w.w.to("GET /api/model-egress").length).toBe(before + 1));
+    expect(screen.getByText("That is not an address.")).toBeTruthy();
+  });
+
+  it("Settings › Models: read again when the page is returned to (focus or shown again), not while it is hidden", async () => {
+    const w = world({ egress: opened() });
+    await openModels(w);
+    await screen.findByText(`Your questions go to ${NAME}.`);
+    const before = w.w.to("GET /api/model-egress").length;
+    await tick(30_000);
+    expect(w.w.to("GET /api/model-egress").length).toBe(before);              // the store is open: no timer
+    w.w.egress = closed();
+    setVisibility("hidden");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(w.w.to("GET /api/model-egress").length).toBe(before);
+    setVisibility("visible");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(await screen.findByText(`${INACCESSIBLE_WORDS} ${CLOSED.remedy}`)).toBeTruthy();
+    w.w.egress = opened();
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(await screen.findByText(`Your questions go to ${NAME}.`)).toBeTruthy();
+  });
+
+  it("Your context: the summary card follows the store opening", async () => {
+    const w = world({ egress: closed() });
+    await open(w);
+    tab("Where your words may go");
+    expect(await screen.findByText(`${INACCESSIBLE_WORDS} ${CLOSED.remedy}`)).toBeTruthy();
+    w.w.egress = opened();
+    await tick(5_000);
+    expect(await screen.findByText(`Your questions go to ${NAME}.`)).toBeTruthy();
+    const after = w.w.to("GET /api/model-egress").length;
+    await tick(30_000);
+    expect(w.w.to("GET /api/model-egress").length).toBe(after);
+  });
+
+  it("the Set up card: step 1 becomes Done once the store opens; only the model status is polled; then the timer stops", async () => {
+    setDeployment({ sample: false });
+    let eg: any = closed();
+    const egress = vi.fn(async () => eg);
+    const client = new MockDataClient();
+    const getApps = vi.spyOn(client, "getApps");
+    render(<SetupChecklist reads={{ client, egress }} go={vi.fn()} where="today" />);
+    const card = await screen.findByTestId("setup-checklist-today");
+    const step = () => card.querySelector('[data-step="model"]') as HTMLElement;
+    expect(step().getAttribute("data-done")).toBe("no");
+    expect(within(step()).getByText(`${INACCESSIBLE_WORDS} ${CLOSED.remedy}`)).toBeTruthy();
+    const left = card.querySelector(".hd .s")?.textContent;
+    const apps = getApps.mock.calls.length;
+    await tick(5_000);
+    await waitFor(() => expect(egress).toHaveBeenCalledTimes(2));
+    expect(getApps.mock.calls.length).toBe(apps);                              // the timer reads the model status only
+    eg = opened();
+    await tick(5_000);
+    await waitFor(() => expect(step().getAttribute("data-done")).toBe("yes"));
+    expect(within(step()).getByText("Done")).toBeTruthy();
+    expect(within(card).queryByText(/cannot answer now/)).toBeNull();
+    expect(card.querySelector(".hd .s")?.textContent).not.toBe(left);         // one step fewer left
+    const calls = egress.mock.calls.length;
+    await tick(30_000);
+    expect(egress).toHaveBeenCalledTimes(calls);
+  });
+
+  it("the Set up card: read again, whole, when the page is returned to", async () => {
+    setDeployment({ sample: false });
+    let eg: any = opened();
+    eg = { ...eg, answering: null, selected_problem: "key_missing", selected_words: `${NAME} is selected, but its key is missing. Enter the key again in Settings › Models.`,
+      selected_remedy: "Enter the key again in Settings › Models.", endpoints: [ep({ key: "missing", usable: false, problem: "key_missing" })] };
+    const egress = vi.fn(async () => eg);
+    const client = new MockDataClient();
+    const getApps = vi.spyOn(client, "getApps");
+    render(<SetupChecklist reads={{ client, egress }} go={vi.fn()} where="summary" />);
+    const card = await screen.findByTestId("setup-checklist-summary");
+    expect(card.querySelector('[data-step="model"]')?.getAttribute("data-done")).toBe("no");
+    await tick(30_000);
+    expect(egress).toHaveBeenCalledTimes(1);                                   // the store is open: nothing polled
+    const apps = getApps.mock.calls.length;
+    eg = opened();
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await waitFor(() => expect(card.querySelector('[data-step="model"]')?.getAttribute("data-done")).toBe("yes"));
+    expect(getApps.mock.calls.length).toBe(apps + 1);
+  });
+
+  it("Summary: the model row follows the store opening, and the Summary is read again", async () => {
+    setDeployment({ sample: false });
+    let eg: any = closed();
+    const egress = vi.fn(async () => eg);
+    const retry = vi.fn();
+    const rows: RuntimeModel[] = [{ name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open).", url: URL_ }];
+    render(<Overview data={{ ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: rows } }} go={vi.fn()} retry={retry} setup={{ client: new MockDataClient(), egress }} />);
+    const row = screen.getByText("m1", { selector: ".t" }).closest(".row") as HTMLElement;
+    await waitFor(() => expect(egress).toHaveBeenCalled());
+    expect(pillOf(row).textContent).toBe("Selected · cannot answer now");
+    eg = opened();
+    await tick(5_000);
+    await waitFor(() => expect(pillOf(row).textContent).toBe("Selected"));
+    expect(pillOf(row).className).toBe("pill ok");
+    expect(within(row).queryByText(/cannot answer now/)).toBeNull();           // the row's older words are not shown next to it
+    expect(retry).toHaveBeenCalled();
+    const calls = egress.mock.calls.length;
+    await tick(30_000);
+    expect(egress).toHaveBeenCalledTimes(calls);
+  });
+});
+
+// B8-01 N2: on the Summary, a row with a problem has the pill Settings › Models has for that problem, and a row that is not selected never
+// has a "Selected …" pill, whatever state an app sends for it. The Set up card says the app's words when the model chosen needs confirming.
+describe("B8-01 N2: one pill per problem on the Summary; the confirmation words in Set up", () => {
+  const URL_ = "http://b801-consent.test:18443";
+  const CONSENT = "Not used: it needs your confirmation again in Settings › Models";
+  const consentEgress = (): any => ({ ...EGRESS(), local_only: false, serving: null, selected: null, answering: null, selected_problem: "needs_consent",
+    selected_words: "The model you chose for Sidekick needs your confirmation again: its address no longer counts as inside your network. Nothing is sent to it, or to any other model, until you confirm it in Settings › Models.",
+    selected_remedy: "Confirm it again in Settings › Models.", credentials: { available: true },
+    endpoints: [{ id: "ep1", url: URL_, model: "qa-keyed-1", boundary: "outside", categories: ["question"], key_env: "", note: "", authorized_at: 1, roles: ["sidekick"],
+      key_stored: true, needs_consent: true, selected: false, key: "readable", usable: false, problem: "needs_consent",
+      problem_words: "Needs your confirmation again: this address now counts as outside your network.", in_use: false, serves_questions: false }] });
+  const pillOf = (row: HTMLElement) => row.querySelector(".pill") as HTMLElement;
+  afterEach(() => { resetDeployment(); });
+
+  for (const state of ["mut", "warn"] as const) {
+    it(`a not-selected row that needs confirming (state "${state}") is "Allowed, not selected", with and without the app's status`, async () => {
+      setDeployment({ sample: false });
+      const rows: RuntimeModel[] = [{ name: "qa-keyed-1", role: "fallback", state, detail: CONSENT, url: URL_ }];
+      const data = { ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: rows } };
+      render(<Overview data={data} go={vi.fn()} />);
+      let row = screen.getByText("qa-keyed-1", { selector: ".t" }).closest(".row") as HTMLElement;
+      expect(pillOf(row).textContent).toBe("Allowed, not selected");
+      expect(pillOf(row).className).toBe("pill mut");
+      expect(within(row).getByText(CONSENT)).toBeTruthy();
+      expect(row.textContent).not.toMatch(/Selected ·/);
+      cleanup();
+      const egress = vi.fn(async () => consentEgress());
+      render(<Overview data={data} go={vi.fn()} setup={{ client: new MockDataClient(), egress }} />);
+      row = screen.getByText("qa-keyed-1", { selector: ".t" }).closest(".row") as HTMLElement;
+      await waitFor(() => expect(egress).toHaveBeenCalled());
+      await waitFor(() => expect(within(row).getByText(/Needs your confirmation again/)).toBeTruthy());
+      expect(pillOf(row).textContent).toBe("Allowed, not selected");
+      expect(row.textContent).not.toMatch(/Selected ·/);
+    });
+  }
+
+  it("a row the app's status says is not selected never gets a Selected pill, even if the row says primary", async () => {
+    setDeployment({ sample: false });
+    const rows: RuntimeModel[] = [{ name: "qa-keyed-1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its address needs your confirmation again in Settings › Models.", url: URL_ }];
+    const egress = vi.fn(async () => consentEgress());
+    render(<Overview data={{ ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: rows } }} go={vi.fn()} setup={{ client: new MockDataClient(), egress }} />);
+    const row = screen.getByText("qa-keyed-1", { selector: ".t" }).closest(".row") as HTMLElement;
+    await waitFor(() => expect(pillOf(row).textContent).toBe("Allowed, not selected"));
+  });
+
+  it("without the app's status, a selected row's words choose the pill: key missing or cannot answer now", () => {
+    const rows: RuntimeModel[] = [
+      { name: "a", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key is missing: enter it again in Settings › Models." },
+      { name: "b", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." },
+      { name: "c", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key is missing: the variable LAN_KEY is not set for this app." },
+    ];
+    render(<Overview data={{ ...OVERVIEW, runtime: { ...OVERVIEW.runtime, models: rows } }} go={vi.fn()} />);
+    const label = (n: string) => pillOf(screen.getByText(n, { selector: ".t" }).closest(".row") as HTMLElement).textContent;
+    expect([label("a"), label("b"), label("c")]).toEqual(["Selected · key missing", "Selected · cannot answer now", "Selected · key missing"]);
+  });
+
+  it("the Set up card: no model is selected only because the chosen one needs confirming: the app's words, not the step's text", async () => {
+    const eg = consentEgress();
+    const s = await readSetup({ client: new MockDataClient(), egress: async () => eg });
+    expect(s.model).toBe(false);
+    expect(s.modelWords).toBe(eg.selected_words);                               // as the app says it (its remedy is in it already)
+    setDeployment({ sample: false });
+    render(<SetupChecklist reads={{ client: new MockDataClient(), egress: async () => eg }} go={vi.fn()} where="today" />);
+    const step = (await screen.findByTestId("setup-checklist-today")).querySelector('[data-step="model"]') as HTMLElement;
+    expect(within(step).getByText(eg.selected_words)).toBeTruthy();
+    expect(within(step).queryByText(/Any OpenAI-compatible server/)).toBeNull();
+  });
+
+  it("the Set up card: nothing chosen at all keeps the step's own text", async () => {
+    const eg = { ...EGRESS(), serving: null, selected: null, answering: null, selected_problem: null, selected_words: "No model is selected for Sidekick." };
+    const s = await readSetup({ client: new MockDataClient(), egress: async () => eg });
+    expect(s.model).toBe(false);
+    expect(s.modelWords).toBeUndefined();
   });
 });
