@@ -3,6 +3,10 @@
 Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
 owner.
 
+## 0.5.25
+
+The key line of a saved key that cannot be read now says "It is not removed: once the app's credential store opens again, it is used without being entered again." It no longer claims that nothing needs to be entered again, which is not true when the app's item in the computer's secret store was removed or replaced. 0.5.24 was not tagged or released; this release contains its changes and those of 0.5.22 and 0.5.23.
+
 ## 0.5.24
 
 Wording that does not contradict a kept key: while the credential store is closed, Settings › Models says "New keys cannot be saved right now." (not that keys cannot be kept), and Save anyway after removing a key says "The address was kept although its test did not pass". 0.5.23 was not tagged or released; this release contains its changes and those of 0.5.22.
