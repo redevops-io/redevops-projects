@@ -98,6 +98,8 @@ function keyWords(eg: Egress, e: Endpoint): string {
   // once the store opens (B8-01 N-R2): only that the key is not removed
   if (key === "inaccessible" && problem && problem !== "key_inaccessible") return "Key: saved, but it cannot be read now. It is not removed.";
   if (key === "inaccessible") return "Key: saved, but it cannot be read now. It is not removed: once the app's credential store opens again, it is used without being entered again.";
+  // its file is gone while the store is closed (B8-01 N-FD1): missing, and the API key field is shown only once the store is open
+  if (key === "missing" && eg?.credentials?.available !== true) return "Key: missing. It can be typed again under API key once the app's credential store is open, then Authorize this address again.";
   if (key === "missing") return "Key: missing. Type it again under API key below, then Authorize this address again.";
   return "Key: saved. This app keeps it on this computer and never shows it again.";
 }
