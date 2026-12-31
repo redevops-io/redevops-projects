@@ -1363,6 +1363,8 @@ describe("B8-01: selected is not available, on every screen", () => {
   const top = (over: Record<string, unknown>) => ({ ...EGRESS(), local_only: false, serving: "ep1", selected: "ep1", ...over });
   const INACCESSIBLE_WORDS = `${NAME} is selected, but it cannot answer now: its key cannot be read (the app's credential store is not open).`;
   const MISSING_WORDS = `${NAME} is selected, but its key is missing: enter it again in Settings › Models.`;
+  const MISSING_CLOSED_WORDS = `${NAME} is selected, but its key is missing.`;
+  const MISSING_CLOSED_REMEDY = "It can be entered again in Settings › Models once the app's credential store is open; it is not open now. To keep a key: press Start & open in the app's window again.";
   const CONSENT_WORDS = `${NAME} needs your confirmation again: nothing is sent there until you confirm it in Settings › Models.`;
   const HTTPS_RULE = "a key is sent only over https:// to an address outside this computer and its private network";
   const HTTPS_REMEDY = "Use the server's https:// address in Settings › Models.";
@@ -1404,6 +1406,14 @@ describe("B8-01: selected is not available, on every screen", () => {
       pill: "Selected · key missing", tone: "warn", line: `${MISSING_WORDS} Enter the key again in Settings › Models.`, keyLine: /^Key: missing\. Type it again/,
       done: false, stepWords: `${MISSING_WORDS} Enter the key again in Settings › Models.`,
       summary: { label: "Selected · key missing", tone: "warn", why: "Selected, but it cannot answer now: its key is missing." } },
+    { name: "missing while the store is closed (its key file is gone: B8-01 N-FD1)",
+      egress: top({ answering: null, selected_problem: "key_missing", selected_words: `${MISSING_CLOSED_WORDS} ${MISSING_CLOSED_REMEDY}`, selected_remedy: MISSING_CLOSED_REMEDY, credentials: CLOSED,
+        endpoints: [ep({ key_stored: true, selected: true, key: "missing", usable: false, problem: "key_missing", problem_words: `Its key is missing. ${MISSING_CLOSED_REMEDY}`, in_use: false, serves_questions: false }), spare] }),
+      model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key is missing, and the app's credential store is not open, so it cannot be entered again yet." },
+      pill: "Selected · key missing", tone: "warn", line: `${MISSING_CLOSED_WORDS} ${MISSING_CLOSED_REMEDY}`,
+      keyLine: /^Key: missing\. It can be typed again under API key once the app's credential store is open, then Authorize this address again\.$/,
+      done: false, stepWords: `${MISSING_CLOSED_WORDS} ${MISSING_CLOSED_REMEDY}`,
+      summary: { label: "Selected · key missing", tone: "warn", why: "Selected, but it cannot answer now: its key is missing, and the app's credential store is not open, so it cannot be entered again yet." } },
     { name: "needs_consent",
       egress: top({ answering: null, selected_problem: "needs_consent", selected_words: CONSENT_WORDS, selected_remedy: null, credentials: OPEN,
         endpoints: [ep({ key_stored: true, needs_consent: true, selected: true, key: "readable", usable: false, problem: "needs_consent", problem_words: "It needs your confirmation again.", in_use: false, serves_questions: false }), spare] }),
