@@ -94,7 +94,7 @@ export function baseOf(url: string): string {
 /** the "Key:" line of an authorized address with a saved key, by whether that key can be read now */
 function keyWords(eg: Egress, e: Endpoint): string {
   const key = endpointStatus(eg, e).key;
-  if (key === "inaccessible") return "Key: saved, but it cannot be read now. It is kept: nothing needs to be entered again.";
+  if (key === "inaccessible") return "Key: saved, but it cannot be read now. It is not removed: once the app's credential store opens again, it is used without being entered again.";
   if (key === "missing") return "Key: missing. Type it again under API key below, then Authorize this address again.";
   return "Key: saved. This app keeps it on this computer and never shows it again.";
 }

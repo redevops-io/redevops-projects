@@ -1385,7 +1385,7 @@ describe("B8-01: selected is not available, on every screen", () => {
         endpoints: [ep({ key_stored: true, selected: true, key: "inaccessible", usable: false, problem: "key_inaccessible", problem_words: "Its key cannot be read now.", in_use: false, serves_questions: false }), spare] }),
       model: { name: "m1", role: "primary", state: "warn", detail: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." },
       pill: "Selected · cannot answer now", tone: "warn", line: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
-      keyLine: /^Key: saved, but it cannot be read now\. It is kept: nothing needs to be entered again\.$/, done: false, stepWords: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
+      keyLine: /^Key: saved, but it cannot be read now\. It is not removed: once the app's credential store opens again, it is used without being entered again\.$/, done: false, stepWords: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
       summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." } },
     { name: "missing (the store is open, the saved key is gone)",
       egress: top({ answering: null, selected_problem: "key_missing", selected_words: MISSING_WORDS, selected_remedy: "Enter the key again in Settings › Models.", credentials: OPEN,
