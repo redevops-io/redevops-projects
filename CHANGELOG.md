@@ -3,6 +3,10 @@
 Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
 owner.
 
+## 0.5.27
+
+A saved key whose file is gone is called missing even while the credential store is closed: its key line says "Key: missing. It can be typed again under API key once the app's credential store is open, then Authorize this address again.", because the API key field is shown only while the store is open. It no longer says the key is saved and will be used once the store opens. 0.5.26 was not tagged or released; this release contains its changes and those of 0.5.22 to 0.5.25.
+
 ## 0.5.26
 
 The key line of a saved key that cannot be read now promises that the key is used once the credential store opens only when nothing else stops the row from answering. On a row whose address must be confirmed again, or whose key may not be sent to its plain-http address, it says only "Key: saved, but it cannot be read now. It is not removed." 0.5.25 was not tagged or released; this release contains its changes and those of 0.5.22, 0.5.23 and 0.5.24.
