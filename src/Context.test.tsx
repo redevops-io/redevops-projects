@@ -828,7 +828,7 @@ describe("where your words may go, in an app that keeps the key itself", () => {
       env_words: "An app opened from Finder, the Dock or the App Store does not receive variables set in a shell, so a key cannot be named that way here." };
     const w = world({ egress: { ...EGRESS(), credentials } });
     await openModels(w);
-    expect(await screen.findByText("Keys cannot be kept right now.")).toBeTruthy();
+    expect(await screen.findByText("New keys cannot be saved right now.")).toBeTruthy();
     expect(screen.getByText(/credential store is not open/)).toBeTruthy();
     expect(screen.getByText("To keep a key: quit the app and open it again.")).toBeTruthy();
     expect(screen.getByText(/does not receive variables set in a shell/)).toBeTruthy();
@@ -843,7 +843,7 @@ describe("where your words may go, in an app that keeps the key itself", () => {
       env_words: "The variable must be set where the app is started." };
     const w = world({ egress: { ...EGRESS(), credentials } });
     await openModels(w);
-    expect(await screen.findByText("Keys cannot be kept right now.")).toBeTruthy();
+    expect(await screen.findByText("New keys cannot be saved right now.")).toBeTruthy();
     expect(screen.getByText(/unlock your desktop's keyring/)).toBeTruthy();
     expect(screen.getByText(/Meanwhile, a key can be read from an environment variable you name\. The variable must be set where the app is started\./)).toBeTruthy();
     expect(screen.getByLabelText(/^Environment variable that holds the key/)).toBeTruthy();
@@ -983,7 +983,7 @@ describe("Settings › Models: any OpenAI-compatible server, entered by hand", (
     fireEvent.click(screen.getByRole("button", { name: "Save anyway" }));
     await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
     expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "http://127.0.0.1:8000", categories: ["question"], model: "broken", save_anyway: true });
-    expect(await screen.findByText(/It was kept although its test did not pass: The model did not answer \(HTTP 404\)\.$/)).toBeTruthy();
+    expect(await screen.findByText(/The address was kept although its test did not pass: The model did not answer \(HTTP 404\)\.$/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
     fill("good");
     fireEvent.click(screen.getByRole("button", { name: "Authorize" }));
@@ -1053,7 +1053,7 @@ describe("Settings › Models: review of #81 (F-1 to F-7)", () => {
     await waitFor(() => expect(w.w.to("POST /api/model-egress")).toHaveLength(2));
     expect(w.w.to("POST /api/model-egress")[1].body).toEqual({ url: "http://127.0.0.1:8000/v1", categories: ["app_state"], model: "m", keep_key: true, save_anyway: true });
     // F-6: the app does not test again with Save anyway (check: null); the words of the test that failed are said again
-    expect(await screen.findByText(/Its saved key was kept\. It was kept although its test did not pass: The model did not answer: HTTP 401\.$/)).toBeTruthy();
+    expect(await screen.findByText(/Its saved key was kept\. The address was kept although its test did not pass: The model did not answer: HTTP 401\.$/)).toBeTruthy();
     // removing the key is the person's explicit choice
     fail = false;
     fill("http://127.0.0.1:8000", "m");

@@ -237,7 +237,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
       const kept = r?.authorization?.url;
       // with Save anyway the app does not test again: the words of the test that failed are said again
       const why = r?.check?.words || (anyway ? failWords : "");
-      const tested = anyway ? (why ? ` It was kept although its test did not pass: ${why}` : " It was kept although its test did not pass.") : r?.check?.words ? ` Test: ${r.check.words}` : "";
+      const tested = anyway ? (why ? ` The address was kept although its test did not pass: ${why}` : " The address was kept although its test did not pass.") : r?.check?.words ? ` Test: ${r.check.words}` : "";
       const keyWords = keptSaved && r?.authorization?.key_stored !== false ? " Its saved key was kept." : forgets ? " Its saved key was removed." : "";
       const movedWords = r?.moved_from_env?.words ? ` ${r.moved_from_env.words}` : "";
       setMessage(`Authorized${kept ? ` ${kept}` : ""}. Only the kinds you ticked may be sent there.${keyWords}${movedWords}${tested}`);
@@ -386,7 +386,7 @@ export function ContextEndpoints({ api }: { api: ContextApi }) {
           )}
           {newer && !keeps && (eg?.credentials?.remedy || eg?.credentials?.env_keys === false
             ? <div role="note" className="ctx-warn">
-                <p><strong>Keys cannot be kept right now.</strong> {storeWords}</p>
+                <p><strong>New keys cannot be saved right now.</strong> {storeWords}</p>
                 {eg?.credentials?.remedy && <p>{eg.credentials.remedy}</p>}
                 {envKeys
                   ? <p className="s">Meanwhile, a key can be read from an environment variable you name.{eg?.credentials?.env_words ? ` ${eg.credentials.env_words}` : ""}</p>
