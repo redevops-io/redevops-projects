@@ -1364,6 +1364,9 @@ describe("B8-01: selected is not available, on every screen", () => {
   const INACCESSIBLE_WORDS = `${NAME} is selected, but it cannot answer now: its key cannot be read (the app's credential store is not open).`;
   const MISSING_WORDS = `${NAME} is selected, but its key is missing: enter it again in Settings › Models.`;
   const CONSENT_WORDS = `${NAME} needs your confirmation again: nothing is sent there until you confirm it in Settings › Models.`;
+  const HTTPS_RULE = "a key is sent only over https:// to an address outside this computer and its private network";
+  const HTTPS_REMEDY = "Use the server's https:// address in Settings › Models.";
+  const HTTPS_WORDS = `${NAME} is selected, but it cannot answer now: ${HTTPS_RULE}. ${HTTPS_REMEDY}`;
 
   interface Case {
     name: string; egress: any; model: RuntimeModel;
@@ -1387,6 +1390,13 @@ describe("B8-01: selected is not available, on every screen", () => {
       pill: "Selected · cannot answer now", tone: "warn", line: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
       keyLine: /^Key: saved, but it cannot be read now\. It is not removed: once the app's credential store opens again, it is used without being entered again\.$/, done: false, stepWords: `${INACCESSIBLE_WORDS} ${CLOSED.remedy}`,
       summary: { label: "Selected · cannot answer now", tone: "warn", why: "Selected, but it cannot answer now: its key cannot be read (the app's credential store is not open)." } },
+    { name: "https_required, store closed (a key kept for a plain-http address outside the network: never sent there)",
+      egress: top({ answering: null, selected_problem: "https_required", selected_words: HTTPS_WORDS, selected_remedy: HTTPS_REMEDY, credentials: CLOSED,
+        endpoints: [ep({ key_stored: true, selected: true, key: "inaccessible", usable: false, problem: "https_required", problem_words: `Nothing is sent to it: ${HTTPS_RULE}. ${HTTPS_REMEDY}`, in_use: false, serves_questions: false }), spare] }),
+      model: { name: "m1", role: "primary", state: "warn", detail: `Selected, but it cannot answer now: ${HTTPS_RULE}.` },
+      pill: "Selected · cannot answer now", tone: "warn", line: HTTPS_WORDS,
+      keyLine: /^Key: saved, but it cannot be read now\. It is not removed\.$/, done: false, stepWords: HTTPS_WORDS,
+      summary: { label: "Selected · cannot answer now", tone: "warn", why: `Selected, but it cannot answer now: ${HTTPS_RULE}.` } },
     { name: "missing (the store is open, the saved key is gone)",
       egress: top({ answering: null, selected_problem: "key_missing", selected_words: MISSING_WORDS, selected_remedy: "Enter the key again in Settings › Models.", credentials: OPEN,
         endpoints: [ep({ key_stored: true, selected: true, key: "missing", usable: false, problem: "key_missing", problem_words: "Its key is missing.", in_use: false, serves_questions: false }), spare] }),
