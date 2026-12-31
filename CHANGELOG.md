@@ -3,6 +3,10 @@
 Release notes of the Projects UI, from 0.5.19 on. Each release is a version-bump commit on `main`; from 0.5.14 on, its tag is signed by the release
 owner.
 
+## 0.5.24
+
+Wording that does not contradict a kept key: while the credential store is closed, Settings › Models says "New keys cannot be saved right now." (not that keys cannot be kept), and Save anyway after removing a key says "The address was kept although its test did not pass". 0.5.23 was not tagged or released; this release contains its changes and those of 0.5.22.
+
 ## 0.5.23
 
 The model status follows the credential store: when the store opens again (after an unlock), Settings › Models, Your context, Summary and the Set up card update without a reload, and the selected model answers with its kept key; nothing is entered again. Summary shows one pill per problem: "Selected · cannot answer now" for a key that cannot be read now, "Selected · key missing" for a missing key, and "Selected · needs your confirmation" for an address that needs confirming again. The Set up card says when a model needs your confirmation. 0.5.22 was not tagged or released; this release contains its changes.
